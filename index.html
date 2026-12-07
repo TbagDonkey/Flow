@@ -651,6 +651,30 @@ function drawZ(){
 
 /* ---------- watchlist engine ---------- */
 const WD={};
+/* walls for every watchlist coin: one book snapshot per coin every few minutes, biggest level within 2% of price on each side */
+async function wlDepth(c,m,w){
+  const reqs=[],pair=j=>({b:j.bids,a:j.asks});
+  if(m.bnP)reqs.push(getJ(`https://fapi.binance.com/fapi/v1/depth?symbol=${m.bnP}&limit=500`).then(pair));
+  if(m.bnS)reqs.push(getJ(`https://api.binance.com/api/v3/depth?symbol=${m.bnS}&limit=500`).then(pair));
+  if(!m.bnP&&m.hl)reqs.push(hlInfo({type:'l2Book',coin:m.hl}).then(j=>({b:j.levels[0].map(x=>[x.px,x.sz]),a:j.levels[1].map(x=>[x.px,x.sz])})));
+  const res=(await Promise.allSettled(reqs)).filter(r=>r.status==='fulfilled'&&r.value.b&&r.value.b.length&&r.value.a&&r.value.a.length).map(r=>r.value);
+  const prev=w.dep,t=now();
+  if(!res.length){w.dep=Object.assign({},prev||{},{t,err:reqs.length>0});return}
+  const mid=(+res[0].b[0][0]+ +res[0].a[0][0])/2,bs=nice(mid*.001),lv=new Map();
+  res.forEach(j=>{j.b.forEach(([p,q])=>{p=+p;if(p<mid*.98)return;const k=Math.floor(p/bs),a=lv.get(k)||[0,0];a[0]+=p*+q;lv.set(k,a)});
+    j.a.forEach(([p,q])=>{p=+p;if(p>mid*1.02)return;const k=Math.floor(p/bs),a=lv.get(k)||[0,0];a[1]+=p*+q;lv.set(k,a)})});
+  const vals=[...lv.values()].map(a=>Math.max(a[0],a[1])).filter(v=>v>0).sort((a,b)=>a-b),med=vals[vals.length>>1]||0,thr=Math.max(med*5,whaleDefault(c)*3);
+  const d={t,mid,src:m.bnP||m.bnS?'Binance':'Hyperliquid',gone:{}};
+  ['bid','ask'].forEach(sd=>{let b=null;
+    for(const [k,a] of lv){const isS=sd==='bid'?(k+1)*bs<=mid:k*bs>=mid;if(!isS)continue;const u=sd==='bid'?a[0]:a[1];
+      if(u>=thr&&(!b||u>b.usd))b={price:(k+.5)*bs,usd:u,dist:((k+.5)*bs/mid-1)*100,x:med?u/med:null,since:t}}
+    const pw=prev&&prev[sd];
+    if(b&&pw&&Math.abs(b.price-pw.price)<=bs*1.5)b.since=pw.since;
+    else if(pw&&(!b||Math.abs(b.price-pw.price)>bs*1.5)&&t-pw.since>=60000){const hit=sd==='bid'?mid<=pw.price*1.0005:mid>=pw.price*.9995;d.gone[sd]={price:pw.price,usd:pw.usd,t,status:hit?'filled':'pulled'}}
+    else if(prev&&prev.gone&&prev.gone[sd]&&t-prev.gone[sd].t<6e5)d.gone[sd]=prev.gone[sd];
+    d[sd]=b});
+  w.dep=d;
+}
 const busy=new Set();
 async function loadCoin(c){
   const m=MAP[c]||resolve(c),w=WD[c]||(WD[c]={liq:[]}),ki=KI(st.win),op=OIP(st.win),err=[];
@@ -662,6 +686,7 @@ async function loadCoin(c){
     else if(m.hl)jobs.push(hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:ki.i,startTime:now()-ki.n*ki.m*60000,endTime:now()}}).then(r=>k.h=r,()=>err.push('Hyperliquid candles')));
     const o=w.o||(w.o={});
     if(m.bnP&&(!o[op.p]||now()-o[op.p].t>300000))jobs.push(getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=${op.p}&limit=${op.n}`).then(r=>o[op.p]={t:now(),a:r},()=>err.push('Binance open interest')));
+    if(st.view==='watch'&&(!w.dep||now()-w.dep.t>120000))jobs.push(wlDepth(c,m,w).catch(()=>{}));
     await Promise.all(jobs);
   }finally{k.t=now();w.err=err;busy.delete(c)}
 }
@@ -691,7 +716,7 @@ function wlMetrics(c){
   else if(!m.bnP&&!m.hl)why='Not found on Binance or Hyperliquid.';
   else if(!m.bnP)why='Not on Binance perps, so no taker flow. Price, OI and funding from Hyperliquid'+(hx&&hx.part?', OI building since page opened.':'.');
   return {fundChg:hx?hx.fc:null,pc,px:pp?pp.c:hl?hl.mark:null,spot:sp,perp:pp,oi,oiSrc,fund:f.length?f.reduce((a,b)=>a+b,0)/f.length:null,liqL,liqS,liqBig:bigDefault(c)/2,
-    abs:t3&&t3.v>bigDefault(c)*4?absorbOf(t3.n/t3.v,pc3):0,noSpot:COMMOD.includes(c)||(REF.bnS.size>0&&!m.bnS),loaded:!!k.t,why};
+    abs:t3&&t3.v>bigDefault(c)*4?absorbOf(t3.n/t3.v,pc3):0,dep:w.dep||null,noSpot:COMMOD.includes(c)||(REF.bnS.size>0&&!m.bnS),loaded:!!k.t,why};
 }
 let wlLast=0;
 /* steadied watchlist score: an average per coin and timeframe that moves only when that coin's data refreshes */
@@ -702,7 +727,7 @@ function wlSmooth(c,s,t){const key=c+'|'+st.win,e=WE[key];if(!e||!t){if(t)WE[key
 function wlLean(m){const pt=PT[st.win]||.2;return (m.spot&&!m.spot.thin?m.spot.ratio:0)+(m.perp?m.perp.ratio*.5:0)+(m.pc!=null?Math.max(-1,Math.min(1,m.pc/pt/5))*.3:0)}
 const wlLab=s=>s>=3?'Favour longs':s>=1.5?'Lean long':s<=-3?'Favour shorts':s<=-1.5?'Lean short':'No clear edge',wlK=s=>s>=1.5?'up':s<=-1.5?'dn':'flat';
 const WSK={coin:r=>r.c,px:r=>r.m.px,pc:r=>r.m.pc,spot:r=>r.m.spot?r.m.spot.ratio:null,perp:r=>r.m.perp?r.m.perp.ratio:null,oi:r=>r.m.oi,fund:r=>r.m.fund,
-  liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.b:null};
+  liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,bw:r=>r.m.dep&&r.m.dep.bid?r.m.dep.bid.usd:null,aw:r=>r.m.dep&&r.m.dep.ask?r.m.dep.ask.usd:null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.b:null};
 function renderWatch(force){
   if(st.view!=='watch'||(!force&&now()-wlLast<1500))return;wlLast=now();
   const ki1=KI(st.win),tab=st.wt;
@@ -714,12 +739,17 @@ function renderWatch(force){
   if(G){const d=ws.d;rows.sort((x,y)=>{const a=G(x),b=G(y);if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*d})}
   else rows.sort((x,y)=>{const ld=(y.m.loaded?1:0)-(x.m.loaded?1:0);if(ld&&srt!=='n')return ld;return srt==='n'?x.c.localeCompare(y.c):srt==='-s'?byB(x,y):srt==='a'?(Math.abs(y.b)-Math.abs(x.b)||Math.abs(y.l)-Math.abs(x.l)):byB(y,x)});
   if(tab!=='all')rows=rows.slice(0,15);
+  const wc=(d,sd)=>{if(!d)return '<td class="n mute">…</td>';const x=d[sd],g=d.gone&&d.gone[sd];
+    if(x){const age=now()-x.since,hold=age>=120000?' · holding '+(age>=36e5?(age/36e5).toFixed(1)+'h':Math.round(age/60000)+'m'):'';
+      return `<td class="n ${sd==='bid'?'up':'dn'}" title="${fmtUsd(x.usd)} resting at ${fmtPx(x.price)}${x.x?', '+x.x.toFixed(0)+'x a normal level':''} on ${d.src}">${fmtUsd(x.usd)} <span class="mute">at ${fmtPx(x.price)} (${pct(x.dist,1)})${hold}</span></td>`}
+    if(g)return `<td class="n mute" title="A ${fmtUsd(g.usd)} wall at ${fmtPx(g.price)} ${g.status==='filled'?'was traded through':'disappeared before price reached it, which is often a spoof'}">${g.status==='filled'?'filled':'pulled'} ${fmtUsd(g.usd)} at ${fmtPx(g.price)}</td>`;
+    return `<td class="n mute">${d.err&&!d.mid?'no book':'none'}</td>`};
   const th=(k,t,n)=>`<th class="${n?'n ':''}sortable" tabindex="0" data-k="${k}" aria-sort="${ws&&ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${t}${ws&&ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
   const fl=r=>r==null?'<td class="n mute">–</td>':`<td class="n ${tn(r.net)}">${sUsd(r.net)} <span class="mute">${pct(r.ratio*100,0)}${r.rv!=null?' · '+r.rv.toFixed(1)+'x vol':''}</span></td>`;
-  $('#wlT').innerHTML=`<thead><tr>${th('coin','Coin')}${th('px','Price',1)}${th('pc','Change',1)}${th('spot','Spot flow',1)}${th('perp','Perp flow',1)}${th('oi','OI change',1)}${th('fund','Funding 8h',1)}${th('liq','Liqs L / S',1)}${th('sq','Squeeze setup')}${th('bias','Bias')}<th>Read</th></tr></thead><tbody>`+
-    (rows.length?'':`<tr><td colspan="11" class="mute" style="white-space:normal">${tab==='bull'?'No coin leans long on this timeframe right now.':'No coin leans short on this timeframe right now.'} Try a longer timeframe, or check back in a few minutes.</td></tr>`)+rows.map(({c,m,a,b})=>`<tr data-c="${c}"><td><b>${c}</b></td><td class="n">${fmtPx(m.px)}</td><td class="n ${tn(m.pc)}">${pct(m.pc)}</td>${m.noSpot&&!m.spot?'<td class="n mute">no spot</td>':fl(m.spot)}${fl(m.perp)}<td class="n ${tn(m.oi)}" title="${m.oiSrc}">${pct(m.oi)}</td><td class="n ${m.fund>.03?'dn':m.fund<-.005?'up':''}">${m.fund==null?'–':m.fund.toFixed(4)+'%'}</td><td class="n"><span class="dn">${m.liqL?fmtUsd(m.liqL):'–'}</span> / <span class="up">${m.liqS?fmtUsd(m.liqS):'–'}</span></td><td>${(()=>{const q=a.R.find(r=>r.sq);return q?`<span style="color:${q.sq>0?'#fb923c':'#e879f9'}">${q.sq>0?'Short squeeze':'Long squeeze'}</span>`:'<span class="mute">–</span>'})()}</td><td class="lab">${m.loaded?`<span class="pill ${wlK(b)}" title="Right now ${(a.s>0?'+':'')+a.s.toFixed(1)}, steadied ${(b>0?'+':'')+b.toFixed(1)}">${wlLab(b)} ${(b>0?'+':'')+b.toFixed(1)}</span>`:'<span class="mute">loading</span>'}</td><td class="mute" style="white-space:normal;min-width:220px">${m.loaded?(a.R.length?a.R.slice(0,2).map(r=>r.t).join(' · ')+'. ':'')+(m.why||(a.R.length?'':a.line.charAt(0).toUpperCase()+a.line.slice(1)+'.')):''}</td></tr>`).join('')+'</tbody>';
+  $('#wlT').innerHTML=`<thead><tr>${th('coin','Coin')}${th('px','Price',1)}${th('pc','Change',1)}${th('spot','Spot flow',1)}${th('perp','Perp flow',1)}${th('oi','OI change',1)}${th('fund','Funding 8h',1)}${th('liq','Liqs L / S',1)}${th('bw','Bid wall',1)}${th('aw','Ask wall',1)}${th('sq','Squeeze setup')}${th('bias','Bias')}<th>Read</th></tr></thead><tbody>`+
+    (rows.length?'':`<tr><td colspan="13" class="mute" style="white-space:normal">${tab==='bull'?'No coin leans long on this timeframe right now.':'No coin leans short on this timeframe right now.'} Try a longer timeframe, or check back in a few minutes.</td></tr>`)+rows.map(({c,m,a,b})=>`<tr data-c="${c}"><td><b>${c}</b></td><td class="n">${fmtPx(m.px)}</td><td class="n ${tn(m.pc)}">${pct(m.pc)}</td>${m.noSpot&&!m.spot?'<td class="n mute">no spot</td>':fl(m.spot)}${fl(m.perp)}<td class="n ${tn(m.oi)}" title="${m.oiSrc}">${pct(m.oi)}</td><td class="n ${m.fund>.03?'dn':m.fund<-.005?'up':''}">${m.fund==null?'–':m.fund.toFixed(4)+'%'}</td><td class="n"><span class="dn">${m.liqL?fmtUsd(m.liqL):'–'}</span> / <span class="up">${m.liqS?fmtUsd(m.liqS):'–'}</span></td>${wc(m.dep,'bid')}${wc(m.dep,'ask')}<td>${(()=>{const q=a.R.find(r=>r.sq);return q?`<span style="color:${q.sq>0?'#fb923c':'#e879f9'}">${q.sq>0?'Short squeeze':'Long squeeze'}</span>`:'<span class="mute">–</span>'})()}</td><td class="lab">${m.loaded?`<span class="pill ${wlK(b)}" title="Right now ${(a.s>0?'+':'')+a.s.toFixed(1)}, steadied ${(b>0?'+':'')+b.toFixed(1)}">${wlLab(b)} ${(b>0?'+':'')+b.toFixed(1)}</span>`:'<span class="mute">loading</span>'}</td><td class="mute" style="white-space:normal;min-width:220px">${m.loaded?(a.R.length?a.R.slice(0,2).map(r=>r.t).join(' · ')+'. ':'')+(m.why||(a.R.length?'':a.line.charAt(0).toUpperCase()+a.line.slice(1)+'.')):''}</td></tr>`).join('')+'</tbody>';
   const ki0=KI(st.win),done=WATCH.filter(c=>WD[c]&&WD[c].k&&WD[c].k[ki0.i]&&WD[c].k[ki0.i].t).length;
-  $('#wlNote').textContent=`${done} of ${WATCH.length} coins loaded for this timeframe. Coins with no Binance perp (such as the oil, gold, silver and index markets) use Hyperliquid, whose open interest change builds up from when you opened the page. Liquidations here are Binance only.`;
+  $('#wlNote').textContent=`${done} of ${WATCH.length} coins loaded for this timeframe. Coins with no Binance perp (such as the oil, gold, silver and index markets) use Hyperliquid, whose open interest change builds up from when you opened the page. Liquidations here are Binance only. Walls are the biggest resting level within 2% of price on each side, from Binance spot and perp books (Hyperliquid for coins not on Binance perps), checked every 2 to 3 minutes while this tab is open. Pulled means the wall vanished before price reached it, often a spoof.`;
 }
 function liqAll(){let tries=0;const go=()=>{let ws;try{ws=new WebSocket('wss://fstream.binance.com/market/ws/!forceOrder@arr')}catch(e){return}
   ws.onopen=()=>{tries=0};ws.onmessage=e=>{try{const o=JSON.parse(e.data).o,c=RMAP[o.s];if(!c)return;const w=WD[c]||(WD[c]={liq:[]});w.liq=w.liq||[];w.liq.push({t:o.T,side:o.S==='SELL'?'long':'short',usd:+o.q*+(+o.ap||+o.p)});while(w.liq.length&&w.liq[0].t<now()-25*36e5)w.liq.shift()}catch(err){}};
