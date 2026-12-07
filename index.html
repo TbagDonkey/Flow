@@ -95,7 +95,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
   <section class="band tiles" id="tiles" style="padding-top:0"></section>
   <section class="band" style="padding-top:0">
     <div class="chead"><h2>Price and flow</h2>
-      <div class="legend"><span><i style="background:var(--spot)"></i>Spot CVD</span><span><i style="background:var(--perp)"></i>Perp CVD</span><span><i style="background:#fdba74"></i>Open interest</span><span><i class="dash" style="--c:#22c38e"></i>Bid wall</span><span><i class="dash" style="--c:#f0506e"></i>Ask wall</span><span><i class="dash" style="--c:#9ca3af"></i>Volume node</span><span><i class="dash" style="--c:#e2b55c"></i>Absorption or liquidations</span><span><i class="dash" style="--c:#a78bfa"></i>Options levels</span><span style="color:#fb923c">▲ Short squeeze setup</span><span style="color:#e879f9">▼ Long squeeze setup</span></div>
+      <div class="legend"><span><i style="background:var(--spot)"></i>Spot CVD</span><span><i style="background:var(--perp)"></i>Perp CVD</span><span><i style="background:#fdba74"></i>Open interest</span><span><i class="dash" style="--c:#22c38e"></i>Bid wall</span><span><i class="dash" style="--c:#f0506e"></i>Ask wall</span><span><i style="background:#94a3b8"></i>Volume profile 24h</span><span><i class="dash" style="--c:#e2b55c"></i>Absorption or liquidations</span><span><i class="dash" style="--c:#a78bfa"></i>Options levels</span><span style="color:#fb923c">▲ Short squeeze setup</span><span style="color:#e879f9">▼ Long squeeze setup</span></div>
       <div class="seg" role="group" aria-label="Chart range" id="rng"><button data-r="60">1h</button><button data-r="240">4h</button><button data-r="1440">1d</button></div></div>
     <div class="fig" id="fig"><canvas id="cv"></canvas><div id="tip" class="tip" hidden></div></div>
     <p class="note" id="bfNote"></p>
@@ -137,7 +137,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
       <p><b>Coinbase premium.</b> Coinbase USD spot vs Binance USDT spot. Positive means US spot buyers are paying up. Small values are noise from the USDT rate.</p>
       <p><b>Absorption.</b> Over the last 3 minutes, heavy net selling with price not falling means a passive buyer is soaking it up (and the reverse for buying).</p>
       <p><b>Is the spot bid real?</b> Three checks. Spot volume vs normal compares this window with Binance spot's 24h average: under 0.7x the bid counts for little. Whale CVD counts only trades over the whale size (from $100K on BTC and ETH, $10K on small caps; you can change it under Large prints). If spot is bidding but whales are selling, the verdict turns against longs. A spot bid from small trades alone is marked as retail. Whale CVD is live only, so it fills in from when you open the page. Binance trades are whole orders; Coinbase and Hyperliquid report fills, so a big order there can show as several smaller ones.</p>
-      <p><b>Chart.</b> Candles are price. Below them, cyan is spot CVD and violet is perp CVD, then open interest in orange. The chart uses Binance for CVD and open interest because Binance is the only venue that publishes taker history, so it is full as soon as the page loads; other venues feed the signals live. Dashed lines are levels to watch: green bid walls, red ask walls, grey high-volume price nodes from the last 24 hours, yellow absorption zones and liquidation clusters. Hover the chart for exact values.</p>
+      <p><b>Chart.</b> Candles are price. Below them, cyan is spot CVD and violet is perp CVD, then open interest in orange. The chart uses Binance for CVD and open interest because Binance is the only venue that publishes taker history, so it is full as soon as the page loads; other venues feed the signals live. Dashed lines are levels to watch: green bid walls, red ask walls, grey volume profile levels from the last 24 hours (the most traded price, called the point of control, the edges of the value area where 70% of volume traded, high volume nodes where price tends to stall, and low volume gaps it tends to move through quickly). The bars on the right edge of the price pane show the 24h volume at each price, brightest at the point of control, yellow absorption zones and liquidation clusters. Hover the chart for exact values.</p>
       <p><b>Order size chart.</b> Grey is retail, blue mid-size, pink large, yellow whale. A rising yellow line with a flat grey one means big orders are doing the buying; the reverse means it is mostly small traders.</p>
       <p><b>Walls.</b> A wall is a price level holding at least six times the typical size near price. If it disappears before price gets there, it was pulled, which is often a spoof. If price trades into it and it disappears, it was filled. Walls that hold while price tests them are the levels worth bidding or selling into.</p>
       <p><b>US institutions.</b> The Coinbase premium is the best live read on US funds and ETF desks, which mostly buy on Coinbase. Daily spot ETF flows have no free source a browser can read, so they are not on the page. Check <a href="https://farside.co.uk/btc/" style="color:var(--spot)">Farside</a> for those after the US close.</p>
@@ -388,7 +388,7 @@ async function backfill(c,g,m){
   try{if(m.bnS){const k=await getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1m&limit=1000`);if(g!==st.gen)return;put(k,'bnS');if(k.length){const k2=await getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1m&limit=440&endTime=${+k[0][0]-1}`);if(g!==st.gen)return;put(k2,'bnS')}}}catch(e){}
   try{if(m.bnP){const h=await getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=5m&limit=288`);if(g!==st.gen)return;
     h.forEach(x=>{for(let i=0;i<5;i++){const t=+x.timestamp+i*60000;if(t>=cur)break;const b=bar(t);if(!b.oi.bnP)b.oi.bnP={coins:+x.sumOpenInterest,usd:+x.sumOpenInterestValue}}})}}catch(e){}
-  if(!m.bnP&&m.hl){try{const k=await hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:'1m',startTime:cur-1440*60000,endTime:cur}});if(g!==st.gen)return;k.forEach(x=>{if(x.t<cur){const b=bar(x.t);b.o=+x.o;b.h=+x.h;b.l=+x.l;b.c=+x.c;b.px=+x.c}})}catch(e){}}
+  if(!m.bnP&&m.hl){try{const k=await hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:'1m',startTime:cur-1440*60000,endTime:cur}});if(g!==st.gen)return;k.forEach(x=>{if(x.t<cur){const b=bar(x.t);b.o=+x.o;b.h=+x.h;b.l=+x.l;b.c=+x.c;b.px=+x.c;b.hv=+x.v*+x.c}})}catch(e){}}
   D.bfUntil=cur;draw();
 }
 function startCoin(c){
@@ -550,6 +550,10 @@ function draw(){
   g.lineWidth=1;g.strokeStyle='#1f2428';g.fillStyle='#8d96a0';
   for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){const y=Math.round(yp(v))+.5;g.beginPath();g.moveTo(L,y);g.lineTo(L+iw,y);g.stroke();g.fillText(fmtPx(v),L+iw+6,y+4)}
   P.slice(1).forEach(p=>{g.strokeStyle='#272c32';g.beginPath();g.moveTo(L,p[0]-6.5);g.lineTo(L+iw,p[0]-6.5);g.stroke()});
+  /* volume profile, drawn sideways against the price axis */
+  {const VP=coinVP();if(VP){const mx=Math.max(...VP.arr)||1,pw=Math.min(140,iw*.2);g.globalAlpha=.28;
+    VP.arr.forEach((v,i)=>{const p0=(VP.k0+i)*VP.bs,p1=p0+VP.bs;if(p1<lo||p0>hi)return;const y0=yp(p1),y1=yp(p0),w=v/mx*pw,mid=(p0+p1)/2;
+      g.fillStyle=Math.abs(mid-VP.poc)<VP.bs/2?'#e5e7eb':mid>=VP.val&&mid<=VP.vah?'#94a3b8':'#475569';g.fillRect(L+iw-w,y0,w,Math.max(1,y1-y0-.5))});g.globalAlpha=1}}
   /* levels */
   const LV=levels().filter(l=>l.price>lo&&l.price<hi).slice(0,10),usedY=[];
   LV.forEach(l=>{const y=Math.round(yp(l.price))+.5;if(usedY.some(u=>Math.abs(u-y)<15))return;usedY.push(y);g.strokeStyle=l.col;g.globalAlpha=.75;g.setLineDash([5,4]);g.beginPath();g.moveTo(L,y);g.lineTo(L+iw,y);g.stroke();g.setLineDash([]);g.globalAlpha=1;
@@ -581,15 +585,40 @@ function tipMove(e){const tip=$('#tip');if(!DG){tip.hidden=true;return}const r=$
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.min(r.width-tw-6,x+14)+'px';tip.style.top=Math.max(4,y-90)+'px'}
 $('#fig').addEventListener('mousemove',tipMove);$('#fig').addEventListener('mouseleave',()=>$('#tip').hidden=true);
 
+/* ---------- volume profile ---------- */
+/* rows: candles {h,l,v}. Spreads each candle's volume over its range, then finds the point of control (most traded price),
+   the value area (where 70% traded), high volume nodes (other peaks) and low volume nodes (thin gaps inside value). */
+function vprofile(rows,px){
+  rows=rows.filter(r=>r.v>0&&isFinite(r.h)&&isFinite(r.l)&&r.h>0&&r.l>0);if(rows.length<4||!(px>0))return null;
+  const bs=nice(px*.001),m=new Map();let tot=0;
+  rows.forEach(r=>{const a=Math.floor(Math.min(r.l,r.h)/bs),b=Math.floor(Math.max(r.l,r.h)/bs),n=b-a+1;if(n>400)return;for(let k=a;k<=b;k++)m.set(k,(m.get(k)||0)+r.v/n);tot+=r.v});
+  if(!m.size)return null;const ks=[...m.keys()],k0=Math.min(...ks),k1=Math.max(...ks),arr=[];for(let k=k0;k<=k1;k++)arr.push(m.get(k)||0);
+  const sm=arr.map((v,i)=>(v*2+(arr[i-1]||0)+(arr[i+1]||0))/4);let pi=0;sm.forEach((v,i)=>{if(v>sm[pi])pi=i});
+  let lo=pi,hi=pi,acc=arr[pi];while(acc<tot*.7&&(lo>0||hi<arr.length-1)){const dn=lo>0?arr[lo-1]:-1,up=hi<arr.length-1?arr[hi+1]:-1;if(up>=dn){hi++;acc+=arr[hi]}else{lo--;acc+=arr[lo]}}
+  const P=i=>(k0+i+.5)*bs,band=i=>(arr[i-1]||0)+arr[i]+(arr[i+1]||0),mean=tot/arr.length,pk=[],vl=[];
+  const z=i=>sm[i]??0;
+  for(let i=0;i<sm.length;i++){const v=sm[i];
+    if(v>=z(i-1)&&v>=z(i+1)&&v>=z(i-2)&&v>=z(i+2)&&v>mean*1.2)pk.push({i,v});
+    if(i>lo&&i<hi&&v<=z(i-1)&&v<=z(i+1)&&v<=z(i-2)&&v<=z(i+2)&&v<sm[pi]*.35)vl.push({i,v})}
+  pk.sort((a,b)=>b.v-a.v);const hv=[];for(const q of pk){if(Math.abs(q.i-pi)<=3||hv.some(z=>Math.abs(z.i-q.i)<=3))continue;hv.push(q);if(hv.length>=4)break}
+  vl.sort((a,b)=>a.v-b.v);const lv=[];for(const q of vl){if(lv.some(z=>Math.abs(z.i-q.i)<=3))continue;lv.push(q);if(lv.length>=3)break}
+  return {bs,k0,arr:sm,tot,poc:P(pi),pocV:band(pi),vah:(k0+hi+1)*bs,val:(k0+lo)*bs,hvn:hv.map(q=>({price:P(q.i),v:band(q.i)})),lvn:lv.map(q=>({price:P(q.i),v:band(q.i)}))};
+}
+function coinVP(){const px=refPx();if(!px||!D)return null;if(D.vp&&now()-D.vp.t<15000)return D.vp.p;const from=now()-1440*60000,rows=[];
+  for(const b of D.bars.values()){if(b.t<from)continue;const c=b.c??b.px;if(c==null)continue;let v=0;for(const id in b.v)v+=b.v[id][0]+b.v[id][1];rows.push({h:b.h??c,l:b.l??c,v:v||b.hv||0})}
+  const p=vprofile(rows,px);D.vp={t:now(),p};return p}
+
 /* ---------- levels ---------- */
 function levels(){
   const px=refPx();if(!px)return [];const out=[];
   const walls=[...D.dep.walls.values()].filter(w=>now()-w.first>=30000);
   ['bid','ask'].forEach(sd=>walls.filter(w=>w.side===sd).sort((a,b)=>b.usd-a.usd).slice(0,3).forEach(w=>out.push({kind:sd==='bid'?'Bid wall':'Ask wall',price:w.price,col:sd==='bid'?'#22c38e':'#f0506e',short:`${sd==='bid'?'Bid':'Ask'} wall ${fmtUsd(w.usd)}`,note:`${fmtUsd(w.usd)} resting, holding ${Math.max(1,Math.round((now()-w.first)/60000))} min`+(w.tested?', tested by price':'')})));
-  const vb=nice(px*.002),vol=new Map(),from=now()-1440*60000;
-  for(const b of D.bars.values()){if(b.t<from)continue;const c=b.c??b.px;if(c==null)continue;let v=0;for(const id in b.v)v+=b.v[id][0]+b.v[id][1];const k=Math.floor(c/vb);vol.set(k,(vol.get(k)||0)+v)}
-  const nodes=[...vol].sort((a,b)=>b[1]-a[1]),picked=[];for(const [k,v] of nodes){if(picked.length>=3)break;if(picked.some(p=>Math.abs(p[0]-k)<=2))continue;picked.push([k,v])}
-  picked.forEach(([k,v],i)=>out.push({kind:i?'Volume node':'Most traded price (24h)',price:(k+.5)*vb,col:'#9ca3af',short:i?'Volume node':'Most traded',note:`${fmtUsd(v)} traded around here in the last 24h. Price often reacts here.`}));
+  const vb=nice(px*.002),VP=coinVP();
+  if(VP){out.push({kind:'Point of control (24h)',price:VP.poc,col:'#e5e7eb',short:'POC 24h',note:`Most traded price in the last 24h (${fmtUsd(VP.pocV)} around it). Price is often pulled back here and reacts at it.`});
+    out.push({kind:'Value area high',price:VP.vah,col:'#9ca3af',short:'Value high',note:'Top of the range where 70% of the last 24h volume traded. Holding above it means buyers accept higher prices.'});
+    out.push({kind:'Value area low',price:VP.val,col:'#9ca3af',short:'Value low',note:'Bottom of the 24h value area. Holding below it means sellers are in control.'});
+    VP.hvn.slice(0,3).forEach(h=>out.push({kind:'High volume node',price:h.price,col:'#9ca3af',short:'High volume node',note:`Heavy trading around here (${fmtUsd(h.v)} in 24h). Price tends to slow down and chop at these.`}));
+    VP.lvn.slice(0,2).forEach(h=>out.push({kind:'Low volume node',price:h.price,col:'#64748b',short:'Low volume gap',note:'Little traded here. Price tends to move fast through these gaps.'}))}
   D.absZ.forEach(z=>out.push({kind:z.side==='buyers'?'Absorption, buyers':'Absorption, sellers',price:z.price,col:'#e2b55c',short:z.side==='buyers'?'Buyers absorbed selling':'Sellers absorbed buying',note:`At ${hhmm(z.t)}, ${z.side==='buyers'?'a passive buyer soaked up heavy selling':'a passive seller capped heavy buying'} here.`}));
   const lb=new Map();D.liqs.forEach(l=>{if(!l.px||now()-l.t>4*36e5)return;const k=l.side+Math.floor(l.px/vb),q=lb.get(k)||{side:l.side,usd:0,p:0,n:0};q.usd+=l.usd;q.p+=l.px*l.usd;lb.set(k,q)});
   [...lb.values()].filter(q=>q.usd>=bigThr()).sort((a,b)=>b.usd-a.usd).slice(0,3).forEach(q=>out.push({kind:q.side==='short'?'Short liquidations':'Long liquidations',price:q.p/q.usd,col:'#e2b55c',short:`${q.side==='short'?'Shorts':'Longs'} liquidated ${fmtUsd(q.usd)}`,note:`${fmtUsd(q.usd)} of ${q.side}s force-closed here in the last 4h.`}));
@@ -686,6 +715,9 @@ async function loadCoin(c){
     else if(m.hl)jobs.push(hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:ki.i,startTime:now()-ki.n*ki.m*60000,endTime:now()}}).then(r=>k.h=r,()=>err.push('Hyperliquid candles')));
     const o=w.o||(w.o={});
     if(m.bnP&&(!o[op.p]||now()-o[op.p].t>300000))jobs.push(getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=${op.p}&limit=${op.n}`).then(r=>o[op.p]={t:now(),a:r},()=>err.push('Binance open interest')));
+    if(st.view==='watch'&&(!w.vp||now()-w.vp.t>300000)){const vk=r=>r.map(x=>({h:+x[2],l:+x[3],v:+x[7]})),fail=()=>{w.vp={t:now(),p:null}};
+      if(m.bnP||m.bnS)jobs.push(getJ(m.bnP?`https://fapi.binance.com/fapi/v1/klines?symbol=${m.bnP}&interval=15m&limit=96`:`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=15m&limit=96`).then(r=>{w.vp={t:now(),p:r.length?vprofile(vk(r),+r[r.length-1][4]):null}},fail));
+      else if(m.hl)jobs.push(hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:'15m',startTime:now()-864e5,endTime:now()}}).then(r=>{w.vp={t:now(),p:r.length?vprofile(r.map(x=>({h:+x.h,l:+x.l,v:+x.v*+x.c})),+r[r.length-1].c):null}},fail))}
     if(st.view==='watch'&&(!w.dep||now()-w.dep.t>120000))jobs.push(wlDepth(c,m,w).catch(()=>{}));
     await Promise.all(jobs);
   }finally{k.t=now();w.err=err;busy.delete(c)}
@@ -716,7 +748,7 @@ function wlMetrics(c){
   else if(!m.bnP&&!m.hl)why='Not found on Binance or Hyperliquid.';
   else if(!m.bnP)why='Not on Binance perps, so no taker flow. Price, OI and funding from Hyperliquid'+(hx&&hx.part?', OI building since page opened.':'.');
   return {fundChg:hx?hx.fc:null,pc,px:pp?pp.c:hl?hl.mark:null,spot:sp,perp:pp,oi,oiSrc,fund:f.length?f.reduce((a,b)=>a+b,0)/f.length:null,liqL,liqS,liqBig:bigDefault(c)/2,
-    abs:t3&&t3.v>bigDefault(c)*4?absorbOf(t3.n/t3.v,pc3):0,dep:w.dep||null,noSpot:COMMOD.includes(c)||(REF.bnS.size>0&&!m.bnS),loaded:!!k.t,why};
+    abs:t3&&t3.v>bigDefault(c)*4?absorbOf(t3.n/t3.v,pc3):0,dep:w.dep||null,vp:w.vp?w.vp.p:null,vpT:!!w.vp,noSpot:COMMOD.includes(c)||(REF.bnS.size>0&&!m.bnS),loaded:!!k.t,why};
 }
 let wlLast=0;
 /* steadied watchlist score: an average per coin and timeframe that moves only when that coin's data refreshes */
@@ -727,7 +759,7 @@ function wlSmooth(c,s,t){const key=c+'|'+st.win,e=WE[key];if(!e||!t){if(t)WE[key
 function wlLean(m){const pt=PT[st.win]||.2;return (m.spot&&!m.spot.thin?m.spot.ratio:0)+(m.perp?m.perp.ratio*.5:0)+(m.pc!=null?Math.max(-1,Math.min(1,m.pc/pt/5))*.3:0)}
 const wlLab=s=>s>=3?'Favour longs':s>=1.5?'Lean long':s<=-3?'Favour shorts':s<=-1.5?'Lean short':'No clear edge',wlK=s=>s>=1.5?'up':s<=-1.5?'dn':'flat';
 const WSK={coin:r=>r.c,px:r=>r.m.px,pc:r=>r.m.pc,spot:r=>r.m.spot?r.m.spot.ratio:null,perp:r=>r.m.perp?r.m.perp.ratio:null,oi:r=>r.m.oi,fund:r=>r.m.fund,
-  liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,bw:r=>r.m.dep&&r.m.dep.bid?r.m.dep.bid.usd:null,aw:r=>r.m.dep&&r.m.dep.ask?r.m.dep.ask.usd:null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.b:null};
+  liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,bw:r=>r.m.dep&&r.m.dep.bid?r.m.dep.bid.usd:null,vp:r=>{const p=r.m.vp,x=r.m.px;if(!p||!x)return null;return (x>p.vah?1e3:x<p.val?-1e3:0)+(x/p.poc-1)*100},aw:r=>r.m.dep&&r.m.dep.ask?r.m.dep.ask.usd:null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.b:null};
 function renderWatch(force){
   if(st.view!=='watch'||(!force&&now()-wlLast<1500))return;wlLast=now();
   const ki1=KI(st.win),tab=st.wt;
@@ -744,12 +776,17 @@ function renderWatch(force){
       return `<td class="n ${sd==='bid'?'up':'dn'}" title="${fmtUsd(x.usd)} resting at ${fmtPx(x.price)}${x.x?', '+x.x.toFixed(0)+'x a normal level':''} on ${d.src}">${fmtUsd(x.usd)} <span class="mute">at ${fmtPx(x.price)} (${pct(x.dist,1)})${hold}</span></td>`}
     if(g)return `<td class="n mute" title="A ${fmtUsd(g.usd)} wall at ${fmtPx(g.price)} ${g.status==='filled'?'was traded through':'disappeared before price reached it, which is often a spoof'}">${g.status==='filled'?'filled':'pulled'} ${fmtUsd(g.usd)} at ${fmtPx(g.price)}</td>`;
     return `<td class="n mute">${d.err&&!d.mid?'no book':'none'}</td>`};
+  const vpc=m=>{const p=m.vp,x=m.px||(p&&p.poc);if(!p)return `<td class="mute">${m.vpT?'no data':'…'}</td><td class="mute">${m.vpT?'':'…'}</td>`;
+    const pos=x>p.vah?['Above value','up','Trading above where 70% of the last 24h volume happened: buyers are accepting higher prices.']:x<p.val?['Below value','dn','Trading below where 70% of the last 24h volume happened: sellers are in control.']:['Inside value','','Inside the range where most of the last 24h volume traded: expect two-way chop between the edges.'];
+    const N=p.hvn.concat([{price:p.poc,poc:1}]),up=N.filter(h=>h.price>x*1.0005).sort((a,b)=>a.price-b.price)[0],dn=N.filter(h=>h.price<x*.9995).sort((a,b)=>b.price-a.price)[0],gap=p.lvn.filter(h=>Math.abs(h.price/x-1)<.03).sort((a,b)=>Math.abs(a.price-x)-Math.abs(b.price-x))[0];
+    const nd=(h,ar)=>h?`${ar} ${fmtPx(h.price)} <span class="mute">(${pct((h.price/x-1)*100,1)}${h.poc?', POC':''})</span>`:'';
+    return `<td title="${pos[2]} Value area ${fmtPx(p.val)} to ${fmtPx(p.vah)}."><span class="${pos[1]}">${pos[0]}</span> <span class="mute">· POC ${fmtPx(p.poc)} (${pct((p.poc/x-1)*100,1)})</span></td><td class="n" style="white-space:normal;min-width:170px" title="Nearest high volume nodes above and below price${gap?'. Low volume gap at '+fmtPx(gap.price)+': price tends to move fast through it':''}.">${[nd(up,'↑'),nd(dn,'↓')].filter(Boolean).join('<br>')||'<span class="mute">none</span>'}${gap?`<br><span class="mute">gap ${fmtPx(gap.price)}</span>`:''}</td>`};
   const th=(k,t,n)=>`<th class="${n?'n ':''}sortable" tabindex="0" data-k="${k}" aria-sort="${ws&&ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${t}${ws&&ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
   const fl=r=>r==null?'<td class="n mute">–</td>':`<td class="n ${tn(r.net)}">${sUsd(r.net)} <span class="mute">${pct(r.ratio*100,0)}${r.rv!=null?' · '+r.rv.toFixed(1)+'x vol':''}</span></td>`;
-  $('#wlT').innerHTML=`<thead><tr>${th('coin','Coin')}${th('px','Price',1)}${th('pc','Change',1)}${th('spot','Spot flow',1)}${th('perp','Perp flow',1)}${th('oi','OI change',1)}${th('fund','Funding 8h',1)}${th('liq','Liqs L / S',1)}${th('bw','Bid wall',1)}${th('aw','Ask wall',1)}${th('sq','Squeeze setup')}${th('bias','Bias')}<th>Read</th></tr></thead><tbody>`+
-    (rows.length?'':`<tr><td colspan="13" class="mute" style="white-space:normal">${tab==='bull'?'No coin leans long on this timeframe right now.':'No coin leans short on this timeframe right now.'} Try a longer timeframe, or check back in a few minutes.</td></tr>`)+rows.map(({c,m,a,b})=>`<tr data-c="${c}"><td><b>${c}</b></td><td class="n">${fmtPx(m.px)}</td><td class="n ${tn(m.pc)}">${pct(m.pc)}</td>${m.noSpot&&!m.spot?'<td class="n mute">no spot</td>':fl(m.spot)}${fl(m.perp)}<td class="n ${tn(m.oi)}" title="${m.oiSrc}">${pct(m.oi)}</td><td class="n ${m.fund>.03?'dn':m.fund<-.005?'up':''}">${m.fund==null?'–':m.fund.toFixed(4)+'%'}</td><td class="n"><span class="dn">${m.liqL?fmtUsd(m.liqL):'–'}</span> / <span class="up">${m.liqS?fmtUsd(m.liqS):'–'}</span></td>${wc(m.dep,'bid')}${wc(m.dep,'ask')}<td>${(()=>{const q=a.R.find(r=>r.sq);return q?`<span style="color:${q.sq>0?'#fb923c':'#e879f9'}">${q.sq>0?'Short squeeze':'Long squeeze'}</span>`:'<span class="mute">–</span>'})()}</td><td class="lab">${m.loaded?`<span class="pill ${wlK(b)}" title="Right now ${(a.s>0?'+':'')+a.s.toFixed(1)}, steadied ${(b>0?'+':'')+b.toFixed(1)}">${wlLab(b)} ${(b>0?'+':'')+b.toFixed(1)}</span>`:'<span class="mute">loading</span>'}</td><td class="mute" style="white-space:normal;min-width:220px">${m.loaded?(a.R.length?a.R.slice(0,2).map(r=>r.t).join(' · ')+'. ':'')+(m.why||(a.R.length?'':a.line.charAt(0).toUpperCase()+a.line.slice(1)+'.')):''}</td></tr>`).join('')+'</tbody>';
+  $('#wlT').innerHTML=`<thead><tr>${th('coin','Coin')}${th('px','Price',1)}${th('pc','Change',1)}${th('spot','Spot flow',1)}${th('perp','Perp flow',1)}${th('oi','OI change',1)}${th('fund','Funding 8h',1)}${th('liq','Liqs L / S',1)}${th('bw','Bid wall',1)}${th('aw','Ask wall',1)}${th('vp','Volume profile 24h')}<th class="n">Volume nodes</th>${th('sq','Squeeze setup')}${th('bias','Bias')}<th>Read</th></tr></thead><tbody>`+
+    (rows.length?'':`<tr><td colspan="15" class="mute" style="white-space:normal">${tab==='bull'?'No coin leans long on this timeframe right now.':'No coin leans short on this timeframe right now.'} Try a longer timeframe, or check back in a few minutes.</td></tr>`)+rows.map(({c,m,a,b})=>`<tr data-c="${c}"><td><b>${c}</b></td><td class="n">${fmtPx(m.px)}</td><td class="n ${tn(m.pc)}">${pct(m.pc)}</td>${m.noSpot&&!m.spot?'<td class="n mute">no spot</td>':fl(m.spot)}${fl(m.perp)}<td class="n ${tn(m.oi)}" title="${m.oiSrc}">${pct(m.oi)}</td><td class="n ${m.fund>.03?'dn':m.fund<-.005?'up':''}">${m.fund==null?'–':m.fund.toFixed(4)+'%'}</td><td class="n"><span class="dn">${m.liqL?fmtUsd(m.liqL):'–'}</span> / <span class="up">${m.liqS?fmtUsd(m.liqS):'–'}</span></td>${wc(m.dep,'bid')}${wc(m.dep,'ask')}${vpc(m)}<td>${(()=>{const q=a.R.find(r=>r.sq);return q?`<span style="color:${q.sq>0?'#fb923c':'#e879f9'}">${q.sq>0?'Short squeeze':'Long squeeze'}</span>`:'<span class="mute">–</span>'})()}</td><td class="lab">${m.loaded?`<span class="pill ${wlK(b)}" title="Right now ${(a.s>0?'+':'')+a.s.toFixed(1)}, steadied ${(b>0?'+':'')+b.toFixed(1)}">${wlLab(b)} ${(b>0?'+':'')+b.toFixed(1)}</span>`:'<span class="mute">loading</span>'}</td><td class="mute" style="white-space:normal;min-width:220px">${m.loaded?(a.R.length?a.R.slice(0,2).map(r=>r.t).join(' · ')+'. ':'')+(m.why||(a.R.length?'':a.line.charAt(0).toUpperCase()+a.line.slice(1)+'.')):''}</td></tr>`).join('')+'</tbody>';
   const ki0=KI(st.win),done=WATCH.filter(c=>WD[c]&&WD[c].k&&WD[c].k[ki0.i]&&WD[c].k[ki0.i].t).length;
-  $('#wlNote').textContent=`${done} of ${WATCH.length} coins loaded for this timeframe. Coins with no Binance perp (such as the oil, gold, silver and index markets) use Hyperliquid, whose open interest change builds up from when you opened the page. Liquidations here are Binance only. Walls are the biggest resting level within 2% of price on each side, from Binance spot and perp books (Hyperliquid for coins not on Binance perps), checked every 2 to 3 minutes while this tab is open. Pulled means the wall vanished before price reached it, often a spoof.`;
+  $('#wlNote').textContent=`${done} of ${WATCH.length} coins loaded for this timeframe. Coins with no Binance perp (such as the oil, gold, silver and index markets) use Hyperliquid, whose open interest change builds up from when you opened the page. Liquidations here are Binance only. Walls are the biggest resting level within 2% of price on each side, from Binance spot and perp books (Hyperliquid for coins not on Binance perps), checked every 2 to 3 minutes while this tab is open. Pulled means the wall vanished before price reached it, often a spoof. Volume profile uses the last 24h of 15-minute candles: POC is the most traded price, value is the range where 70% traded, and the nodes are the nearest heavily traded prices above and below, where price often stalls.`;
 }
 function liqAll(){let tries=0;const go=()=>{let ws;try{ws=new WebSocket('wss://fstream.binance.com/market/ws/!forceOrder@arr')}catch(e){return}
   ws.onopen=()=>{tries=0};ws.onmessage=e=>{try{const o=JSON.parse(e.data).o,c=RMAP[o.s];if(!c)return;const w=WD[c]||(WD[c]={liq:[]});w.liq=w.liq||[];w.liq.push({t:o.T,side:o.S==='SELL'?'long':'short',usd:+o.q*+(+o.ap||+o.p)});while(w.liq.length&&w.liq[0].t<now()-25*36e5)w.liq.shift()}catch(err){}};
