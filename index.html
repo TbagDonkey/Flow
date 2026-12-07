@@ -148,8 +148,8 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 
 <main id="vWatch" hidden>
   <section class="band">
-    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Watchlist bias</h1><p class="small" style="margin:0">Click a column header to sort by it, and again to reverse. Binance spot and perp taker flow, open interest from Binance or Hyperliquid, funding from both. Refreshes about once a minute. Click a coin for the live view.</p></div>
-      <label class="small">Sort <select id="wlSort"><option value="s">Most bullish first</option><option value="-s">Most bearish first</option><option value="a">Strongest signal</option><option value="n">A to Z</option></select></label></div>
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Watchlist bias</h1><p class="small" style="margin:0">Bias is a steadied score for the timeframe you pick, so each timeframe can rank coins differently: a coin can be bid hard over the last 15 minutes while still sold over the day. Click a column header to sort by it, and again to reverse. Binance spot and perp taker flow, open interest from Binance or Hyperliquid, funding from both. Refreshes about once a minute. Click a coin for the live view.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Show" id="wlTab"><button data-t="all">All coins</button><button data-t="bull">Most bullish</button><button data-t="bear">Most bearish</button></div><label class="small" id="wlSortL">Sort <select id="wlSort"><option value="s">Most bullish first</option><option value="-s">Most bearish first</option><option value="a">Strongest signal</option><option value="n">A to Z</option></select></label></div></div>
     <div class="scroll"><table id="wlT"></table></div>
     <p class="note" id="wlNote"></p>
   </section>
@@ -167,7 +167,7 @@ const ZCOL=['#9ca3af','#60a5fa','#f472b6','#facc15'],ZNAME=['Retail','Mid-size',
 const $=s=>document.querySelector(s),now=()=>Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k,d){try{const v=localStorage.getItem('flow.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flow.'+k,JSON.stringify(v))}catch(e){}}};
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14);
-const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:location.hash==='#watchlist'?'watch':'coin',gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null)};
+const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:location.hash==='#watchlist'?'watch':'coin',gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:LS.get('wt','all')};
 
 /* ---------- formatting ---------- */
 const fmtUsd=v=>{if(v==null||!isFinite(v))return '–';const a=Math.abs(v),s=v<0?'-':'';return a>=1e9?s+'$'+(a/1e9).toFixed(2)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(2)+'M':a>=1e3?s+'$'+(a/1e3).toFixed(0)+'K':s+'$'+a.toFixed(0)};
@@ -694,18 +694,30 @@ function wlMetrics(c){
     abs:t3&&t3.v>bigDefault(c)*4?absorbOf(t3.n/t3.v,pc3):0,noSpot:COMMOD.includes(c)||(REF.bnS.size>0&&!m.bnS),loaded:!!k.t,why};
 }
 let wlLast=0;
+/* steadied watchlist score: an average per coin and timeframe that moves only when that coin's data refreshes */
+const WE={};
+function wlSmooth(c,s,t){const key=c+'|'+st.win,e=WE[key];if(!e||!t){if(t)WE[key]={v:s,t};return s}
+  if(t>e.t){const tau=Math.min(1800,Math.max(60,st.win*30)),al=1-Math.exp(-(t-e.t)/1000/tau);e.v+=al*(s-e.v);e.t=t}return e.v}
+/* tie-break for equal scores: how one-sided the flow and price move are, instead of alphabetical order */
+function wlLean(m){const pt=PT[st.win]||.2;return (m.spot&&!m.spot.thin?m.spot.ratio:0)+(m.perp?m.perp.ratio*.5:0)+(m.pc!=null?Math.max(-1,Math.min(1,m.pc/pt/5))*.3:0)}
+const wlLab=s=>s>=3?'Favour longs':s>=1.5?'Lean long':s<=-3?'Favour shorts':s<=-1.5?'Lean short':'No clear edge',wlK=s=>s>=1.5?'up':s<=-1.5?'dn':'flat';
 const WSK={coin:r=>r.c,px:r=>r.m.px,pc:r=>r.m.pc,spot:r=>r.m.spot?r.m.spot.ratio:null,perp:r=>r.m.perp?r.m.perp.ratio:null,oi:r=>r.m.oi,fund:r=>r.m.fund,
-  liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.a.s:null};
+  liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.b:null};
 function renderWatch(force){
   if(st.view!=='watch'||(!force&&now()-wlLast<1500))return;wlLast=now();
-  const rows=WATCH.map(c=>{const m=wlMetrics(c);return {c,m,a:assess(m,st.win)}}),srt=$('#wlSort').value;
+  const ki1=KI(st.win),tab=st.wt;
+  let rows=WATCH.map(c=>{const m=wlMetrics(c),a=assess(m,st.win),kk=WD[c]&&WD[c].k&&WD[c].k[ki1.i];return {c,m,a,b:m.loaded?wlSmooth(c,a.s,kk?kk.t:0):0,l:wlLean(m)}});
+  const srt=tab==='bull'?'s':tab==='bear'?'-s':$('#wlSort').value,byB=(x,y)=>(Math.abs(x.b-y.b)>.05?x.b-y.b:x.l-y.l);
+  if(tab==='bull')rows=rows.filter(r=>r.m.loaded&&r.b>=.5);else if(tab==='bear')rows=rows.filter(r=>r.m.loaded&&r.b<=-.5);
+  $('#wlSortL').hidden=tab!=='all';
   const ws=st.ws,G=WSK[ws&&ws.k];
   if(G){const d=ws.d;rows.sort((x,y)=>{const a=G(x),b=G(y);if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*d})}
-  else rows.sort((x,y)=>srt==='n'?x.c.localeCompare(y.c):srt==='-s'?x.a.s-y.a.s:srt==='a'?Math.abs(y.a.s)-Math.abs(x.a.s):y.a.s-x.a.s);
+  else rows.sort((x,y)=>{const ld=(y.m.loaded?1:0)-(x.m.loaded?1:0);if(ld&&srt!=='n')return ld;return srt==='n'?x.c.localeCompare(y.c):srt==='-s'?byB(x,y):srt==='a'?(Math.abs(y.b)-Math.abs(x.b)||Math.abs(y.l)-Math.abs(x.l)):byB(y,x)});
+  if(tab!=='all')rows=rows.slice(0,15);
   const th=(k,t,n)=>`<th class="${n?'n ':''}sortable" tabindex="0" data-k="${k}" aria-sort="${ws&&ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${t}${ws&&ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
   const fl=r=>r==null?'<td class="n mute">–</td>':`<td class="n ${tn(r.net)}">${sUsd(r.net)} <span class="mute">${pct(r.ratio*100,0)}${r.rv!=null?' · '+r.rv.toFixed(1)+'x vol':''}</span></td>`;
   $('#wlT').innerHTML=`<thead><tr>${th('coin','Coin')}${th('px','Price',1)}${th('pc','Change',1)}${th('spot','Spot flow',1)}${th('perp','Perp flow',1)}${th('oi','OI change',1)}${th('fund','Funding 8h',1)}${th('liq','Liqs L / S',1)}${th('sq','Squeeze setup')}${th('bias','Bias')}<th>Read</th></tr></thead><tbody>`+
-    rows.map(({c,m,a})=>`<tr data-c="${c}"><td><b>${c}</b></td><td class="n">${fmtPx(m.px)}</td><td class="n ${tn(m.pc)}">${pct(m.pc)}</td>${m.noSpot&&!m.spot?'<td class="n mute">no spot</td>':fl(m.spot)}${fl(m.perp)}<td class="n ${tn(m.oi)}" title="${m.oiSrc}">${pct(m.oi)}</td><td class="n ${m.fund>.03?'dn':m.fund<-.005?'up':''}">${m.fund==null?'–':m.fund.toFixed(4)+'%'}</td><td class="n"><span class="dn">${m.liqL?fmtUsd(m.liqL):'–'}</span> / <span class="up">${m.liqS?fmtUsd(m.liqS):'–'}</span></td><td>${(()=>{const q=a.R.find(r=>r.sq);return q?`<span style="color:${q.sq>0?'#fb923c':'#e879f9'}">${q.sq>0?'Short squeeze':'Long squeeze'}</span>`:'<span class="mute">–</span>'})()}</td><td class="lab">${m.loaded?`<span class="pill ${a.k}">${a.lab} ${(a.s>0?'+':'')+a.s.toFixed(1)}</span>`:'<span class="mute">loading</span>'}</td><td class="mute" style="white-space:normal;min-width:220px">${m.loaded?(a.R.length?a.R.slice(0,2).map(r=>r.t).join(' · ')+'. ':'')+(m.why||(a.R.length?'':a.line.charAt(0).toUpperCase()+a.line.slice(1)+'.')):''}</td></tr>`).join('')+'</tbody>';
+    (rows.length?'':`<tr><td colspan="11" class="mute" style="white-space:normal">${tab==='bull'?'No coin leans long on this timeframe right now.':'No coin leans short on this timeframe right now.'} Try a longer timeframe, or check back in a few minutes.</td></tr>`)+rows.map(({c,m,a,b})=>`<tr data-c="${c}"><td><b>${c}</b></td><td class="n">${fmtPx(m.px)}</td><td class="n ${tn(m.pc)}">${pct(m.pc)}</td>${m.noSpot&&!m.spot?'<td class="n mute">no spot</td>':fl(m.spot)}${fl(m.perp)}<td class="n ${tn(m.oi)}" title="${m.oiSrc}">${pct(m.oi)}</td><td class="n ${m.fund>.03?'dn':m.fund<-.005?'up':''}">${m.fund==null?'–':m.fund.toFixed(4)+'%'}</td><td class="n"><span class="dn">${m.liqL?fmtUsd(m.liqL):'–'}</span> / <span class="up">${m.liqS?fmtUsd(m.liqS):'–'}</span></td><td>${(()=>{const q=a.R.find(r=>r.sq);return q?`<span style="color:${q.sq>0?'#fb923c':'#e879f9'}">${q.sq>0?'Short squeeze':'Long squeeze'}</span>`:'<span class="mute">–</span>'})()}</td><td class="lab">${m.loaded?`<span class="pill ${wlK(b)}" title="Right now ${(a.s>0?'+':'')+a.s.toFixed(1)}, steadied ${(b>0?'+':'')+b.toFixed(1)}">${wlLab(b)} ${(b>0?'+':'')+b.toFixed(1)}</span>`:'<span class="mute">loading</span>'}</td><td class="mute" style="white-space:normal;min-width:220px">${m.loaded?(a.R.length?a.R.slice(0,2).map(r=>r.t).join(' · ')+'. ':'')+(m.why||(a.R.length?'':a.line.charAt(0).toUpperCase()+a.line.slice(1)+'.')):''}</td></tr>`).join('')+'</tbody>';
   const ki0=KI(st.win),done=WATCH.filter(c=>WD[c]&&WD[c].k&&WD[c].k[ki0.i]&&WD[c].k[ki0.i].t).length;
   $('#wlNote').textContent=`${done} of ${WATCH.length} coins loaded for this timeframe. Coins with no Binance perp (such as the oil, gold, silver and index markets) use Hyperliquid, whose open interest change builds up from when you opened the page. Liquidations here are Binance only.`;
 }
@@ -730,6 +742,9 @@ $('#venT').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)ret
 $('#big').value=st.big||'';$('#big').placeholder=String(bigDefault(st.coin));$('#whale').value=st.whale||'';$('#whale').placeholder=String(whaleDefault(st.coin));
 $('#whale').addEventListener('change',e=>{const v=Math.max(0,+String(e.target.value).replace(/[^0-9.]/g,''))||null;st.whale=v;LS.set('whale',v);renderCoin()});
 $('#big').addEventListener('change',e=>{const v=Math.max(0,+String(e.target.value).replace(/[^0-9.]/g,''))||null;st.big=v;LS.set('big',v);renderCoin()});
+function wlTabSet(){document.querySelectorAll('#wlTab button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===st.wt)))}
+if(!['all','bull','bear'].includes(st.wt))st.wt='all';wlTabSet();
+$('#wlTab').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;st.wt=t;LS.set('wt',t);if(t!=='all'){st.ws=null;LS.set('ws',null)}wlTabSet();renderWatch(true)});
 $('#wlSort').addEventListener('change',()=>{st.ws=null;LS.set('ws',null);renderWatch(true)});
 $('#wlT').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(!h)return;const k=h.dataset.k,cur=st.ws;
   st.ws=cur&&cur.k===k?{k,d:-cur.d}:{k,d:k==='coin'?1:-1};LS.set('ws',st.ws);renderWatch(true)});
