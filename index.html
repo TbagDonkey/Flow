@@ -794,10 +794,12 @@ function renderWatch(force){
   $('#wlNote').textContent=`${done} of ${WATCH.length} coins loaded for this timeframe. Coins with no Binance perp (such as the oil, gold, silver and index markets) use Hyperliquid, whose open interest change builds up from when you opened the page. Liquidations here are Binance only. Walls are the biggest resting level within 2% of price on each side, from Binance spot and perp books (Hyperliquid for coins not on Binance perps), checked every 2 to 3 minutes while this tab is open. Pulled means the wall vanished before price reached it, often a spoof. Volume profile uses the last 24h of 15-minute candles: POC is the most traded price, value is the range where 70% traded, and the nodes are the nearest heavily traded prices above and below, where price often stalls.`;
 }
 /* ---------- pre-move: coins coiled and loading that have not moved yet ----------
-   Fixed 4h lookback on 15m candles against the prior 20h, whatever timeframe is picked. Points for
-   a tight range with quiet volume, open interest building while price is flat, spot buying or selling
-   that price has not followed, crowded funding while OI builds, and a first volume spike. Coins that
-   already moved 5% in 4h are dropped. Only strong setups are shown. */
+   Fixed 4h lookback on 15m candles against the prior 20h, whatever timeframe is picked.
+   Setup score (how loaded): tight range with quiet volume, OI building while price is flat, crowded funding while
+   OI builds, a first volume spike. Direction (which way): spot taker flow plus price structure (24h trend and
+   where price sits against the 24h value area), with crowded funding and perp flow as smaller votes. A coin is
+   listed only when the direction is clear and spot flow does not argue against it. Thin coins stay in, tagged,
+   and their spot flow counts only when it agrees with the structure. Coins already moved 5% in 4h are dropped. */
 const PMS={};
 function preMove(c){
   const w=WD[c]||{},m=MAP[c]||{},R=w.vk,pm=w.pm||{};if(!R||R.length<40)return null;
@@ -808,34 +810,47 @@ function preMove(c){
   const rr=rng(L),base=med([0,1,2,3,4].map(i=>R.slice(i*16,i*16+16)).filter(a=>a.length===16).map(rng)),cr=base?rr/base:null;
   const vbase=med(R.slice(0,n-2).map(x=>x.v)),frac=Math.min(1,Math.max(1/3,(now()-last.t)/9e5)),vx=vbase?Math.max(R[n-2].v,last.v/frac)/vbase:null;
   const q4=L.slice(0,-1).reduce((a,x)=>a+x.v,0)/15,qb=R.slice(0,n-16).reduce((a,x)=>a+x.v,0)/Math.max(1,n-16),vd=qb?q4/qb:null;
+  const v4=L.reduce((a,x)=>a+x.v,0),thin=v4<2e6;
   let oi4=null,oiSrc='';const oh=pm.o;if(oh&&oh.length>8){oi4=(+oh[oh.length-1].sumOpenInterest/+oh[0].sumOpenInterest-1)*100;oiSrc='Binance'}
   else{const hx=hlWin(m.hl,240);if(hx&&hx.oi!=null){oi4=hx.oi;oiSrc=hx.part?'Hyperliquid, since page opened':'Hyperliquid'}}
   const flow=k=>{if(!k||k.length<8)return null;let qv=0,tb=0;k.forEach(x=>{qv+=+x[7];tb+=+x[10]});return qv>whaleDefault(c)*3?(2*tb-qv)/qv:null};
-  const sf=pm.s?flow(pm.s):(!m.bnP&&m.bnS&&L[0].tb!=null?flow(L.map(x=>[0,0,0,0,0,0,0,x.v,0,0,x.tb])):null);
-  const pf=m.bnP&&L[0].tb!=null?flow(L.map(x=>[0,0,0,0,0,0,0,x.v,0,0,x.tb])):null;
+  const asK=a=>a.map(x=>[0,0,0,0,0,0,0,x.v,0,0,x.tb]);
+  const sf=pm.s?flow(pm.s):(!m.bnP&&m.bnS&&L[0].tb!=null?flow(asK(L)):null);
+  const pf=m.bnP&&L[0].tb!=null?flow(asK(L)):null;
   const f=(()=>{const a=[];const bp=m.bnP&&REF.bnP.get(m.bnP);if(bp&&isFinite(bp.r))a.push(bp.r*100*8/(REF.fInt[m.bnP]||8));const hl=m.hl&&REF.hl.get(m.hl);if(hl&&isFinite(hl.f))a.push(hl.f*100*8);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null})();
-  let s=0,d=0;const why=[],flat=Math.abs(ch4)<2;
-  if(cr!=null&&cr<=.85){const p=cr<=.5?2:cr<=.7?1.2:.5;s+=p;why.push(`4h range ${rr.toFixed(1)}%, ${cr.toFixed(1)}x its normal size`);
-    if(vd!=null&&vd<.7){s+=.5;why.push('volume drying up')}}
+  const why=[],flat=Math.abs(ch4)<2,sg=Math.sign;
+  /* setup: how loaded */
+  let s=0;
+  if(cr!=null&&cr<=.85){s+=cr<=.5?2:cr<=.7?1.2:.5;why.push(`4h range ${rr.toFixed(1)}%, ${cr.toFixed(1)}x its normal size`+(vd!=null&&vd<.7?', volume drying up':''));if(vd!=null&&vd<.7)s+=.5}
   if(oi4!=null&&oi4>=2&&flat){s+=oi4>=6?2:oi4>=4?1.5:1;why.push(`OI up ${oi4.toFixed(1)}% while price is flat`)}
-  if(sf!=null&&Math.abs(sf)>=.06&&(sf>0?ch4<1:ch4>-1)){s+=Math.min(1.5,Math.abs(sf)/.08);d+=sf>0?1.5:-1.5;why.push(sf>0?(ch4<=-.3?'spot buying into a dip':'spot quietly buying, price not following yet'):(ch4>=.3?'spot selling into a rise':'spot quietly selling, price not following yet'))}
-  if(oi4!=null&&oi4>=2&&f!=null){if(f<=0){s+=1;d+=1;why.push('shorts crowding (funding negative while OI builds), squeeze fuel above')}else if(f>=.03){s+=1;d-=1;why.push('longs crowding (funding high while OI builds), flush fuel below')}}
-  if(vx!=null&&vx>=2&&Math.abs(ch1)<2){s+=vx>=5?2:vx>=3?1.5:.7;const up=last.c>=R[n-2].o;d+=up?.7:-.7;why.push(`volume waking up, ${vx.toFixed(1)}x normal on the last 15m${up?' with price ticking up':' with price ticking down'}`)}
-  if(pf!=null&&Math.abs(pf)>=.05)d+=pf>0?.5:-.5;
+  let crowd=0;if(oi4!=null&&oi4>=2&&f!=null){if(f<=0)crowd=1;else if(f>=.03)crowd=-1}
+  if(crowd){s+=1;why.push(crowd>0?'shorts crowding (funding negative while OI builds)':'longs crowding (funding high while OI builds)')}
+  if(vx!=null&&vx>=2&&Math.abs(ch1)<2){s+=vx>=5?2:vx>=3?1.5:.7;why.push(`volume waking up, ${vx.toFixed(1)}x normal on the last 15m`)}
+  if(sf!=null&&Math.abs(sf)>=.06)s+=Math.min(1.5,Math.abs(sf)/.08);
   s-=Math.max(0,Math.abs(ch4)-2)*.5;
-  return {c,s,d,ch4,ch24,rr,cr,oi4,oiSrc,sf,f,vx,px,why};
+  /* direction: structure first, then spot flow */
+  const vp=w.vp&&w.vp.p;let st0=0;const sw=[];
+  if(Math.abs(ch24)>=1){st0+=sg(ch24)*(Math.abs(ch24)>=3?1:.5);sw.push(`${ch24>0?'up':'down'} ${Math.abs(ch24).toFixed(1)}% over 24h`)}
+  if(vp){if(px>vp.vah){st0+=1;sw.push('holding above the 24h value area')}else if(px<vp.val){st0-=1;sw.push('stuck below the 24h value area')}else if(Math.abs(px/vp.poc-1)>.003)st0+=px>vp.poc?.3:-.3}
+  let d=st0;const sfOk=sf!=null&&Math.abs(sf)>=.04&&(!thin||sg(sf)===sg(st0));
+  if(sfOk){d+=sg(sf)*Math.min(1.5,Math.abs(sf)/.08);why.push(sf>0?(ch4<=-.3?'spot buying into the dip':'spot buying, price not following yet'):(ch4>=.3?'spot selling into the rise':'spot selling, price not following yet'))}
+  d+=crowd;if(pf!=null&&Math.abs(pf)>=.05)d+=sg(pf)*.5;
+  if(sw.length)why.push(sw.join(', '));
+  const against=sf!=null&&!thin&&Math.abs(sf)>=.04&&sg(sf)!==sg(d);
+  const dir=Math.abs(d)>=1.5&&!against?sg(d):0;
+  return {c,s,d,dir,ch4,ch24,rr,cr,oi4,oiSrc,sf,f,vx,px,thin,why};
 }
 function renderPre(){
   let rows=WATCH.map(preMove).filter(r=>r&&!r.out);const t=now();
-  rows.forEach(r=>{const e=PMS[r.c];if(r.s>=3){if(!e)PMS[r.c]=t}else if(r.s<2.5&&e)delete PMS[r.c]});
-  rows=rows.filter(r=>PMS[r.c]).sort((a,b)=>b.s-a.s).slice(0,8);
-  const dir=d=>d>=1?'<span class="up">Up</span>':d<=-1?'<span class="dn">Down</span>':'<span class="mute">Either way, wait for the break</span>';
-  const ago=c=>{const a=(t-PMS[c])/60000;return a<1?'just now':a<60?Math.round(a)+'m ago':(a/60).toFixed(1)+'h ago'};
-  $('#wlT').innerHTML=`<thead><tr><th>Coin</th><th class="n">Price</th><th class="n">4h change</th><th class="n">Range vs normal</th><th class="n">OI 4h</th><th class="n">Spot flow 4h</th><th class="n">Funding 8h</th><th class="n">Volume now</th><th class="n">Setup</th><th>Likely break</th><th>Why</th></tr></thead><tbody>`+
-    (rows.length?'':`<tr><td colspan="11" class="mute" style="white-space:normal">No coin has a strong setup right now. That is normal: this tab stays empty until something is coiled and loading. Leave it open and check back.</td></tr>`)+
-    rows.map(r=>`<tr data-c="${r.c}"><td><b>${r.c}</b></td><td class="n">${fmtPx(r.px)}</td><td class="n ${tn(r.ch4)}" title="24h ${pct(r.ch24)}">${pct(r.ch4)}</td><td class="n" title="Last 4h high to low ${r.rr.toFixed(2)}%">${r.cr==null?'–':r.cr.toFixed(2)+'x'}</td><td class="n ${tn(r.oi4)}" title="${r.oiSrc}">${pct(r.oi4,1)}</td><td class="n ${tn(r.sf)}">${r.sf==null?'–':pct(r.sf*100,0)}</td><td class="n ${r.f>.03?'dn':r.f!=null&&r.f<=0?'up':''}">${r.f==null?'–':r.f.toFixed(4)+'%'}</td><td class="n">${r.vx==null?'–':r.vx.toFixed(1)+'x'}</td><td class="lab n">${r.s.toFixed(1)} <span class="mute" style="font-weight:400">· ${ago(r.c)}</span></td><td class="lab">${dir(r.d)}</td><td class="mute" style="white-space:normal;min-width:260px">${r.why.join(' · ')}.</td></tr>`).join('')+'</tbody>';
+  rows.forEach(r=>{const e=PMS[r.c];if(r.s>=3&&r.dir){if(!e||e.dir!==r.dir)PMS[r.c]={t,dir:r.dir}}else if(e&&(r.s<2.5||r.dir!==e.dir))delete PMS[r.c]});
+  const ago=c=>{const a=(t-PMS[c].t)/60000;return a<1?'just now':a<60?Math.round(a)+'m ago':(a/60).toFixed(1)+'h ago'};
+  const row=r=>`<tr data-c="${r.c}"><td><b>${r.c}</b>${r.thin?' <span class="mute" title="Under $2M traded in 4h: a few trades can move it, so its spot flow only counts when it agrees with the price structure">thin</span>':''}</td><td class="n">${fmtPx(r.px)}</td><td class="n ${tn(r.ch4)}" title="24h ${pct(r.ch24)}">${pct(r.ch4)}</td><td class="n" title="Last 4h high to low ${r.rr.toFixed(2)}%">${r.cr==null?'–':r.cr.toFixed(2)+'x'}</td><td class="n ${tn(r.oi4)}" title="${r.oiSrc}">${pct(r.oi4,1)}</td><td class="n ${tn(r.sf)}">${r.sf==null?'–':pct(r.sf*100,0)}</td><td class="n ${r.f>.03?'dn':r.f!=null&&r.f<=0?'up':''}">${r.f==null?'–':r.f.toFixed(4)+'%'}</td><td class="n">${r.vx==null?'–':r.vx.toFixed(1)+'x'}</td><td class="lab n">${r.s.toFixed(1)} <span class="mute" style="font-weight:400">· ${ago(r.c)}</span></td><td class="mute" style="white-space:normal;min-width:260px">${r.why.join(' · ')}.</td></tr>`;
+  const sec=(dir,title,empty)=>{const L=rows.filter(r=>PMS[r.c]&&PMS[r.c].dir===dir).sort((a,b)=>b.s-a.s).slice(0,5);
+    return `<tr><td colspan="10" style="padding-top:14px"><b class="${dir>0?'up':'dn'}">${title}</b></td></tr>`+(L.length?L.map(row).join(''):`<tr><td colspan="10" class="mute" style="white-space:normal">${empty}</td></tr>`)};
+  $('#wlT').innerHTML=`<thead><tr><th>Coin</th><th class="n">Price</th><th class="n">4h change</th><th class="n">Range vs normal</th><th class="n">OI 4h</th><th class="n">Spot flow 4h</th><th class="n">Funding 8h</th><th class="n">Volume now</th><th class="n">Setup</th><th>Why</th></tr></thead><tbody>`+
+    sec(1,'Loading up: long setups','No coin is loading up right now. That is normal: leave it open and check back.')+sec(-1,'Loading down: short setups','No coin is loading down right now.')+'</tbody>';
   const done=WATCH.filter(c=>WD[c]&&WD[c].vk).length;
-  $('#wlNote').textContent=`${done} of ${WATCH.length} coins checked. Pre-move looks for coins that are coiled and loading but have not moved yet, on a fixed 4h lookback whatever timeframe you pick. Points for: a 4h range much tighter than normal with volume drying up, open interest building while price is flat, spot buying or selling that price has not followed, crowded funding while OI builds (squeeze fuel), and a first volume spike before price moves. Coins up or down 5% or more in 4h are left out because the move has already happened. Only coins scoring 3 or more show, at most 8, and they stay listed until the score drops under 2.5. Likely break leans on spot flow and crowding; when it says either way, trade the break of the range. Data refreshes every 5 minutes while the watchlist is open. This moves the odds, it does not predict: expect false starts and use a stop.`;
+  $('#wlNote').textContent=`${done} of ${WATCH.length} coins checked. Pre-move looks for coins that are coiled and loading but have not moved yet, on a fixed 4h lookback whatever timeframe you pick. Setup is how loaded a coin is: a 4h range much tighter than normal with volume drying up, open interest building while price is flat, crowded funding while OI builds, a first volume spike, and strong spot flow. Direction comes from spot flow and price structure (the 24h trend and whether price holds above or below where most of the last 24h traded). A coin is only listed when the direction is clear and spot flow does not argue against it, so long and short setups are kept apart. Thin coins (under $2M traded in 4h) stay in, tagged, and their spot flow only counts when it agrees with the structure. Coins up or down 5% or more in 4h are left out. At most 5 per side, scoring 3 or more; a coin stays until its score drops under 2.5 or its direction changes. Data refreshes every 5 minutes while the watchlist is open. This moves the odds, it does not predict: trade the break of the range with a stop.`;
 }
 function liqAll(){let tries=0;const go=()=>{let ws;try{ws=new WebSocket('wss://fstream.binance.com/market/ws/!forceOrder@arr')}catch(e){return}
   ws.onopen=()=>{tries=0};ws.onmessage=e=>{try{const o=JSON.parse(e.data).o,c=RMAP[o.s];if(!c)return;const w=WD[c]||(WD[c]={liq:[]});w.liq=w.liq||[];w.liq.push({t:o.T,side:o.S==='SELL'?'long':'short',usd:+o.q*+(+o.ap||+o.p)});while(w.liq.length&&w.liq[0].t<now()-25*36e5)w.liq.shift()}catch(err){}};
