@@ -78,7 +78,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
   <div class="brand">Flow</div>
   <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button></div>
   <label class="small">Coin <select id="coin" aria-label="Coin"></select></label><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
-  <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="240">4h</button><button data-w="1440">1d</button></div>
+  <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button></div>
 </header>
 
 <main id="vCoin">
@@ -137,7 +137,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
       <p><b>Coinbase premium.</b> Coinbase USD spot vs Binance USDT spot. Positive means US spot buyers are paying up. Small values are noise from the USDT rate.</p>
       <p><b>Absorption.</b> Over the last 3 minutes, heavy net selling with price not falling means a passive buyer is soaking it up (and the reverse for buying).</p>
       <p><b>Is the spot bid real?</b> Three checks. Spot volume vs normal compares this window with Binance spot's 24h average: under 0.7x the bid counts for little. Whale CVD counts only trades over the whale size (from $100K on BTC and ETH, $10K on small caps; you can change it under Large prints). If spot is bidding but whales are selling, the verdict turns against longs. A spot bid from small trades alone is marked as retail. Whale CVD is live only, so it fills in from when you open the page. Binance trades are whole orders; Coinbase and Hyperliquid report fills, so a big order there can show as several smaller ones.</p>
-      <p><b>Chart.</b> Candles are price, one candle per timeframe you pick at the top (1m up to 1d). Below them, cyan is spot CVD and violet is perp CVD, then open interest in orange. The chart uses Binance for CVD and open interest because Binance is the only venue that publishes taker history, so it is full as soon as the page loads; other venues feed the signals live. Dashed lines are levels to watch: green bid walls, red ask walls, grey volume profile levels from the last 24 hours (the most traded price, called the point of control, the edges of the value area where 70% of volume traded, high volume nodes where price tends to stall, and low volume gaps it tends to move through quickly). The bars on the right edge of the price pane show the 24h volume at each price, brightest at the point of control, yellow absorption zones and liquidation clusters. Hover the chart for exact values.</p>
+      <p><b>Chart.</b> Candles are price, one candle per timeframe you pick at the top (1m up to 1w). On 1w the signals cover the last 7 days from Binance hourly history. Below them, cyan is spot CVD and violet is perp CVD, then open interest in orange. The chart uses Binance for CVD and open interest because Binance is the only venue that publishes taker history, so it is full as soon as the page loads; other venues feed the signals live. Dashed lines are levels to watch: green bid walls, red ask walls, grey volume profile levels from the last 24 hours (the most traded price, called the point of control, the edges of the value area where 70% of volume traded, high volume nodes where price tends to stall, and low volume gaps it tends to move through quickly). The bars on the right edge of the price pane show the 24h volume at each price, brightest at the point of control, yellow absorption zones and liquidation clusters. Hover the chart for exact values.</p>
       <p><b>Order size chart.</b> Grey is retail, blue mid-size, pink large, yellow whale. A rising yellow line with a flat grey one means big orders are doing the buying; the reverse means it is mostly small traders.</p>
       <p><b>Walls.</b> A wall is a price level holding at least six times the typical size near price. If it disappears before price gets there, it was pulled, which is often a spoof. If price trades into it and it disappears, it was filled. Walls that hold while price tests them are the levels worth bidding or selling into.</p>
       <p><b>US institutions.</b> The Coinbase premium is the best live read on US funds and ETF desks, which mostly buy on Coinbase. Daily spot ETF flows have no free source a browser can read, so they are not on the page. Check <a href="https://farside.co.uk/btc/" style="color:var(--spot)">Farside</a> for those after the US close.</p>
@@ -175,8 +175,10 @@ const sUsd=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+fmtUsd(v);
 const fmtPx=p=>{if(p==null||!isFinite(p))return '–';const d=p>=1000?1:p>=10?2:p>=1?3:p>=.01?5:8;return p.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
 const pct=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+v.toFixed(d)+'%';
 const tn=v=>v==null||!isFinite(v)||v===0?'':v>0?'up':'dn';
-const WTF={1:'1m',5:'5m',15:'15m',30:'30m',60:'1h',240:'4h',1440:'1d'};
-const tLab=(t,u)=>{const d=new Date(t),md=d.toLocaleDateString(undefined,{month:'short',day:'numeric'});return u>=864e5?md:(d.getHours()===0&&d.getMinutes()===0&&u>=36e5)?md:hhmm(t)};
+const WTF={1:'1m',5:'5m',15:'15m',30:'30m',60:'1h',120:'2h',240:'4h',720:'12h',1440:'1d',10080:'1w'};
+/* candle bucket start; weeks start Monday 00:00 UTC like Binance (the epoch was a Thursday) */
+const bk=(t,W)=>{const s=W*60000,o=W===10080?4*864e5:0;return Math.floor((t-o)/s)*s+o};
+const tLab=(t,u)=>{const d=new Date(t),md=d.toLocaleDateString(undefined,u>=6048e5?{month:'short',day:'numeric',year:'2-digit'}:{month:'short',day:'numeric'});return u>=864e5?md:(d.getHours()===0&&d.getMinutes()===0&&u>=36e5)?md:hhmm(t)};
 const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const hms=t=>{const d=new Date(t);return hhmm(t)+':'+String(d.getSeconds()).padStart(2,'0')};
 
@@ -235,10 +237,10 @@ function smooth(a,has){const key=st.coin+'|'+st.win+'|'+(has?1:0),t=now();
   const c=nextRank(BS.ema,BS.rank);
   if(c!==BS.rank){if(BS.cand!==c){BS.cand=c;BS.cs=t}if(t-BS.cs>=hold){BS.rank=c;BS.since=t;BS.cand=null}}else BS.cand=null;
   return BS}
-const PT={1:.05,5:.1,15:.2,30:.3,60:.4,240:.8,1440:1.5},OT={1:.08,5:.15,15:.3,30:.45,60:.6,240:1.2,1440:2.5};
-const WLAB={1:'1 minute',5:'5 minutes',15:'15 minutes',30:'30 minutes',60:'1 hour',240:'4 hours',1440:'24 hours'};
+const PT={1:.05,5:.1,15:.2,30:.3,60:.4,120:.55,240:.8,720:1.1,1440:1.5,10080:4},OT={1:.08,5:.15,15:.3,30:.45,60:.6,120:.85,240:1.2,720:1.8,1440:2.5,10080:6};
+const WLAB={1:'1 minute',5:'5 minutes',15:'15 minutes',30:'30 minutes',60:'1 hour',120:'2 hours',240:'4 hours',720:'12 hours',1440:'24 hours',10080:'7 days'};
 const KI=W=>W<=60?{i:'1m',m:1,n:241}:W<=240?{i:'5m',m:5,n:289}:{i:'1h',m:60,n:169};
-const OIP=W=>W<=60?{p:'5m',m:5,n:13}:W<=240?{p:'15m',m:15,n:17}:{p:'1h',m:60,n:25};
+const OIP=W=>W<=60?{p:'5m',m:5,n:13}:W<=240?{p:'15m',m:15,n:17}:W<=1440?{p:'1h',m:60,n:25}:{p:'4h',m:240,n:43};
 function assess(m,W){
   const R=[];let s=0;const add=(p,t,why,k)=>{s+=p;R.push({p,t,why,k:k||(p>0?'up':p<0?'dn':'warn')})};
   const pt=PT[W]||.2,ot=OT[W]||.3,up=m.pc!=null&&m.pc>pt,dn=m.pc!=null&&m.pc<-pt;
@@ -395,18 +397,22 @@ async function backfill(c,g,m){
 }
 /* chart candles follow the timeframe picker. Up to 15m they are built from the 1m history (24h);
    30m and up also load that interval's Binance klines and open interest (Hyperliquid candles if no Binance perp) for older candles */
-const CHN={1:120,5:144,15:96,30:120,60:120,240:120,1440:120},HKI={30:'30m',60:'1h',240:'4h',1440:'1d'};
-async function loadHK(g){const W=st.win,iv=HKI[W];if(!iv||!D||g!==st.gen)return;const m=MAP[st.coin]||{},n=CHN[W],rows=new Map(),row=t=>rows.get(t)||(rows.set(t,{t,o:null,h:null,l:null,c:null,ds:0,dp:0,oi:null}),rows.get(t));
+const CHN={1:120,5:144,15:96,30:120,60:120,120:120,240:120,720:120,1440:120,10080:104},HKI={30:'30m',60:'1h',120:'2h',240:'4h',720:'12h',1440:'1d',10080:'1w'};
+async function loadHK(g){const W=st.win,iv=HKI[W];if(!iv||!D||g!==st.gen)return;const m=MAP[st.coin]||{},n=CHN[W],rows=new Map(),row=t0=>{const t=bk(t0,W);return rows.get(t)||(rows.set(t,{t,o:null,h:null,l:null,c:null,ds:0,dp:0,oi:null}),rows.get(t))};
   const put=(k,sp)=>k.forEach(x=>{const r=row(+x[0]),qv=+x[7],tb=+x[10];if(sp)r.ds+=2*tb-qv;else r.dp+=2*tb-qv;if(!sp||r.o==null){r.o=+x[1];r.h=+x[2];r.l=+x[3];r.c=+x[4]}});
   const jobs=[];
   if(m.bnP)jobs.push(getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=${m.bnP}&interval=${iv}&limit=${n}`).then(k=>({k,sp:0}),()=>null));
   if(m.bnS)jobs.push(getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=${iv}&limit=${n}`).then(k=>({k,sp:1}),()=>null));
-  const oiJ=m.bnP?getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=${iv}&limit=${Math.min(n,500)}`).catch(()=>null):null;
+  const oiJ=m.bnP?getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=${W>1440?'1d':iv}&limit=${W>1440?30:Math.min(n,500)}`).catch(()=>null):null;
+  /* 7-day signal window: 1h klines and 4h open interest, since the 1m history only covers 24h */
+  const wkJ=W>1440?Promise.all([m.bnS?getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1h&limit=168`).catch(()=>null):null,m.bnP?getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=${m.bnP}&interval=1h&limit=168`).catch(()=>null):null,m.bnP?getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=4h&limit=43`).catch(()=>null):null]):null;
   const hlJ=!m.bnP&&m.hl?hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:iv,startTime:now()-n*W*60000,endTime:now()}}).catch(()=>null):null;
-  const res=await Promise.all(jobs),oi=await oiJ,hk=await hlJ;if(g!==st.gen||W!==st.win)return;
+  const res=await Promise.all(jobs),oi=await oiJ,hk=await hlJ,wk=await wkJ;if(g!==st.gen||W!==st.win)return;
+  if(wk){const tk=a=>a&&a.length?a.reduce((z,x)=>{const qv=+x[7],tb=+x[10];z[0]+=tb;z[1]+=qv-tb;return z},[0,0]):null,s=tk(wk[0]),p=tk(wk[1]),pk=wk[1]&&wk[1].length?wk[1]:wk[0];
+    D.wk={w:W,s,p,o:pk&&pk.length?+pk[0][1]:null,oi:wk[2]&&wk[2].length?+wk[2][Math.max(0,wk[2].length-43)].sumOpenInterest:null}}
   res.filter(r=>r).sort((a,b)=>a.sp-b.sp).forEach(r=>put(r.k,r.sp));
   if(hk)hk.forEach(x=>{const r=row(+x.t);if(r.o==null){r.o=+x.o;r.h=+x.h;r.l=+x.l;r.c=+x.c}});
-  if(oi)oi.forEach(x=>{const t=Math.floor(+x.timestamp/(W*60000))*W*60000;if(rows.has(t))rows.get(t).oi=+x.sumOpenInterest});
+  if(oi)oi.forEach(x=>{const t=bk(+x.timestamp,W);if(rows.has(t))rows.get(t).oi=+x.sumOpenInterest});
   D.hk={w:W,rows};draw()}
 function startCoin(c){
   st.gen++;st.socks.forEach(w=>{try{w.close()}catch(e){}});st.socks=[];st.timers.forEach(clearInterval);st.timers=[];
@@ -421,6 +427,9 @@ function coinMetrics(){
   for(const b of bars){if(b.t+60000<=from)continue;if(!first&&b.px!=null)first=b;
     for(const id in b.oi)if(!oiStart[id]&&b.oi[id])oiStart[id]=b.oi[id];
     for(const id in b.v){if(!st.on[id])continue;const[x,y]=b.v[id];if(KIND[id]==='spot'){sb+=x;ss+=y;hs=1}else{pb+=x;ps+=y;hp=1}}}
+  /* 7 days is longer than the 1m history: use Binance 1h klines and 4h open interest loaded for it */
+  const WK=W>1440&&D.wk&&D.wk.w===W?D.wk:null;
+  if(WK){if(WK.s){[sb,ss]=WK.s;hs=1}if(WK.p){[pb,ps]=WK.p;hp=1}if(WK.o)first={px:WK.o};if(WK.oi)oiStart.bnP={coins:WK.oi}}
   const px=refPx(),pc=first&&px?(px/first.px-1)*100:null;
   let wSum=0,oSum=0,oTot=0;
   for(const id of ['bnP','by','hl','bf']){const V=D.V[id];if(!V.oi||!st.on[id])continue;oTot+=V.oi.usd;const s0=oiStart[id];if(s0&&s0.coins>0){wSum+=V.oi.usd;oSum+=V.oi.usd*(V.oi.coins/s0.coins-1)*100}}
@@ -551,13 +560,13 @@ let DG=null;
 function draw(){
   if(st.view!=='coin'||!D)return;
   const {g,W,H}=setup($('#cv'),$('#fig'));
-  const Wn=st.win,step=Wn*60000,t1=Math.floor(now()/step)*step,t0=t1-((CHN[Wn]||120)-1)*step,R=(t1-t0)/60000+Wn;$('#cTf').textContent=(WTF[Wn]||Wn+'m')+' candles, follows the timeframe picker';
+  const Wn=st.win,step=Wn*60000,t1=bk(now(),Wn),t0=t1-((CHN[Wn]||120)-1)*step,R=(t1-t0)/60000+Wn;$('#cTf').textContent=(WTF[Wn]||Wn+'m')+' candles, follows the timeframe picker';
   const m=MAP[st.coin]||{},spI=m.bnS?['bnS']:['cb','kc'],ppI=m.bnP?['bnP']:['by','hl','bf'],oiI=m.bnP?'bnP':m.hl?'hl':'by';
   const C=[];let cur=null;const SB=sorted();
   /* older candles from the interval's klines, newer ones (fully covered by the 1m history) from the 1m bars so the last candle stays live */
-  const liveFrom=SB.length?Math.ceil(SB[0].t/step)*step:Infinity,HK=D.hk&&D.hk.w===Wn?D.hk.rows:null;
+  const liveFrom=SB.length?bk(SB[0].t+step-1,Wn):Infinity,HK=D.hk&&D.hk.w===Wn?D.hk.rows:null;
   if(HK)[...HK.values()].filter(r=>r.t>=t0&&r.t<liveFrom).sort((a,b)=>a.t-b.t).forEach(r=>C.push({...r}));
-  for(const b of SB){if(b.t<t0||(HK&&b.t<liveFrom))continue;const gt=Math.floor(b.t/step)*step;
+  for(const b of SB){if(b.t<t0||(HK&&b.t<liveFrom))continue;const gt=bk(b.t,Wn);
     if(!cur||cur.t!==gt){cur={t:gt,o:null,h:-Infinity,l:Infinity,c:null,ds:0,dp:0,oi:null};C.push(cur)}
     const o=b.o??b.px,c=b.c??b.px;if(o!=null&&c!=null){if(cur.o==null)cur.o=o;cur.c=c;cur.h=Math.max(cur.h,b.h??Math.max(o,c));cur.l=Math.min(cur.l,b.l??Math.min(o,c))}
     spI.forEach(id=>{const v=b.v[id];if(v)cur.ds+=v[0]-v[1]});ppI.forEach(id=>{const v=b.v[id];if(v)cur.dp+=v[0]-v[1]});
@@ -583,7 +592,7 @@ function draw(){
   const bw=Math.max(1,Math.min(14,slot*.66));
   PC.forEach(c=>{const x=xc(c.t),up=c.c>=c.o,col=up?'#22c38e':'#f0506e';g.strokeStyle=col;g.fillStyle=col;g.beginPath();g.moveTo(Math.round(x)+.5,yp(c.h));g.lineTo(Math.round(x)+.5,yp(c.l));g.stroke();
     const y1=yp(Math.max(c.o,c.c)),y2=yp(Math.min(c.o,c.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))});
-  {const sq={};for(const b of D.bars.values())if(b.sq){const gt=Math.floor(b.t/step)*step;sq[gt]=b.sq}
+  {const sq={};for(const b of D.bars.values())if(b.sq){const gt=bk(b.t,Wn);sq[gt]=b.sq}
     PC.forEach(c=>{const v=sq[c.t];if(!v)return;const x=xc(c.t);g.fillStyle=v>0?'#fb923c':'#e879f9';g.beginPath();if(v>0){const y=yp(c.l)+6;g.moveTo(x,y);g.lineTo(x-5,y+8);g.lineTo(x+5,y+8)}else{const y=yp(c.h)-6;g.moveTo(x,y);g.lineTo(x-5,y-8);g.lineTo(x+5,y-8)}g.fill()})}
   const last=PC[PC.length-1],ly=yp(last.c),lt=fmtPx(last.c);g.fillStyle=last.c>=last.o?'#22c38e':'#f0506e';g.fillRect(L+iw+2,ly-9,g.measureText(lt).width+8,18);g.fillStyle='#0b0d0f';g.fillText(lt,L+iw+6,ly+4);
   /* CVD pane */
@@ -597,7 +606,7 @@ function draw(){
   const ov=C.filter(c=>c.oip!=null).map(c=>c.oip);
   if(ov.length>1){const olo=Math.min(...ov),ohi=Math.max(...ov),opd=(ohi-olo)*.15||.05,yo=v=>P[2][1]-(v-(olo-opd))/((ohi+opd)-(olo-opd))*(P[2][1]-P[2][0]);pl(C,c=>c.oip,yo,'#fdba74',1.6);g.fillStyle='#fdba74';g.fillText(pct(ov[ov.length-1]),L+iw+6,Math.min(P[2][1],Math.max(P[2][0]+8,yo(ov[ov.length-1])+4)))}
   g.fillStyle='#8d96a0';g.fillText(`Open interest change (${VEN.find(v=>v.id===oiI).name})`,L+4,P[2][0]+12);
-  const ts=[15,30,60,120,240,360,720,1440,2880,10080,20160,43200].find(v=>R/v<=Math.max(3,Math.floor(iw/90)))*60000;for(let t=Math.ceil(t0/ts)*ts;t<=t1;t+=ts){const x=xc(t),lb=tLab(t,ts);if(x>L+20&&x<L+iw-20)g.fillText(lb,x-g.measureText(lb).width/2,H-6)}
+  const ts=[15,30,60,120,240,360,720,1440,2880,10080,20160,40320,80640,120960,241920,483840].find(v=>R/v<=Math.max(3,Math.floor(iw/90)))*60000;for(let t=Math.ceil(t0/ts)*ts;t<=t1;t+=ts){const x=xc(t),lb=tLab(t,ts);if(x>L+20&&x<L+iw-20)g.fillText(lb,x-g.measureText(lb).width/2,H-6)}
   DG={C,t0,step,slot,L,iw,W,yp,P};
 }
 function tipMove(e){const tip=$('#tip');if(!DG){tip.hidden=true;return}const r=$('#fig').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,i=Math.floor((x-DG.L)/DG.slot);
