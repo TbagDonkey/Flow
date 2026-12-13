@@ -77,7 +77,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 </style></head><body>
 <header class="top">
   <div class="brand">Flow</div>
-  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tIdx" aria-pressed="false" title="Market indexes: TOTAL, dominance, stablecoins, risk on or off">Indexes</button></div>
+  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button></div>
   <label class="small">Coin <select id="coin" aria-label="Coin"></select></label><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
   <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button></div>
 </header>
@@ -169,27 +169,6 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <p class="note" id="scNote"></p>
   </section>
 </main>
-<main id="vIdx" hidden>
-  <section class="band verdict">
-    <div>
-      <div class="vl"><b>Market regime</b><span id="ixAge" class="small"></span></div>
-      <h1 id="ixHead" class="flat">Loading market indexes…</h1>
-      <p id="ixSub">Where money is moving across crypto: into Bitcoin, into alts, or out to stablecoins.</p>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="small">Read over the last</span><div class="seg" role="group" aria-label="Read window" id="ixWin"><button data-h="1">1h</button><button data-h="24">24h</button><button data-h="168">7d</button></div></div>
-    <ul class="why" id="ixWhy"></ul>
-  </section>
-  <section class="band" style="padding-top:0">
-    <div class="scroll"><table id="ixT" class="sc"></table></div>
-    <p class="note">Click an index to chart it. Change columns: market caps and ratios in %, dominance in percentage points (hover for the % move). The Reading column follows the window picked above.</p>
-  </section>
-  <section class="band" style="padding-top:0">
-    <div class="chead"><h2 id="ixCt">Chart</h2><div class="seg" role="group" aria-label="Chart range" id="ixRng"><button data-h="1">1h</button><button data-h="24">24h</button><button data-h="168">7d</button><button data-h="720">30d</button></div></div>
-    <div class="legend" style="margin-bottom:6px"><span><i style="background:var(--spot)"></i>Recorded (every 15 minutes, plus live while open)</span><span><i class="dash" style="--c:#8d96a0"></i>Estimated from CoinGecko 1h, 24h and 7d changes</span></div>
-    <div class="fig sz" id="ixfig" style="min-height:300px"><canvas id="ixcv"></canvas><div id="ixtip" class="tip" hidden></div></div>
-    <p class="note" id="ixNote"></p>
-  </section>
-</main>
 <footer id="srcs"></footer>
 
 <script>
@@ -202,8 +181,10 @@ const OICOL={bnP:'#fdba74',by:'#fb7185',hl:'#2dd4bf',bf:'#a3e635'};
 const ZCOL=['#9ca3af','#60a5fa','#f472b6','#facc15'],ZNAME=['Retail','Mid-size','Large','Whale'];
 const $=s=>document.querySelector(s),now=()=>Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k,d){try{const v=localStorage.getItem('flow.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flow.'+k,JSON.stringify(v))}catch(e){}}};
+/* Indexes tab removed for now: drop its saved history */
+try{['ixh','ixw','ixr','ixs'].forEach(k=>localStorage.removeItem('flow.'+k))}catch(e){}
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14);
-const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':h==='#indexes'?'idx':'coin';
+const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':'coin';
 const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:viewOf(location.hash),gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:LS.get('wt','all')};
 
 /* ---------- formatting ---------- */
@@ -1055,162 +1036,18 @@ function renderLog(all){
       `<tr><td colspan="7" class="mute" style="white-space:normal">${HIST.fl?'No coin has flagged in the last 24 hours.':'Nothing yet. Saved history has not loaded, so this fills while the page is open.'}</td></tr>`)+'</tbody>';
 }
 
-/* ---------- Indexes (TradingView-style market indexes from CoinGecko) ----------
-   Now: /global total market cap + /coins/markets top 250 (incl. stablecoins). Past values (1h, 24h, 7d ago) are rebuilt per coin:
-   24h from CoinGecko's own market cap change, 1h and 7d from price change (supply assumed flat), TOTAL scaled by the top 250.
-   Stablecoin supply 7d from market_chart for USDT and USDC. History beyond that is recorded in localStorage while the page is open. */
-const IX={c:null,t:0,last:0,busy:false,err:null,sup:null,supT:0,w:LS.get('ixw',24),r:LS.get('ixr',24),sel:LS.get('ixs','USDT.D+USDC.D'),H:LS.get('ixh',[]),hv:null};
-const IXD=[
-  {g:'Market caps'},
-  {k:'TOTAL',n:'Total crypto market cap',u:'usd',f:c=>c.T,m:['Money coming into crypto','Money leaving crypto']},
-  {k:'TOTAL2',n:'Total excluding BTC',u:'usd',f:c=>c.T-c.btc,m:['Alts plus ETH being bid','Alts plus ETH being sold']},
-  {k:'TOTAL3',n:'Total excluding BTC and ETH',u:'usd',f:c=>c.T-c.btc-c.eth,m:['Alts being bid','Alts being sold']},
-  {k:'OTHERS',n:'Total excluding the top 10',u:'usd',f:c=>c.T-c.top10,m:['Small caps being bid','Small caps being sold']},
-  {g:'Dominance (share of total)'},
-  {k:'BTC.D',n:'Bitcoin dominance',u:'d',f:c=>c.btc/c.T*100,m:['Money crowding into Bitcoin','Money rotating out of Bitcoin']},
-  {k:'ETH.D',n:'Ether dominance',u:'d',f:c=>c.eth/c.T*100,m:['ETH outpacing the market','ETH lagging the market']},
-  {k:'SOL.D',n:'Solana dominance',u:'d',f:c=>c.sol/c.T*100,m:['SOL outpacing the market','SOL lagging the market']},
-  {k:'OTHERS.D',n:'Share outside the top 10',u:'d',f:c=>(c.T-c.top10)/c.T*100,m:['Small caps outperforming: alt appetite','Small caps underperforming']},
-  {g:'Stablecoins (rising = risk off)'},
-  {k:'USDT.D',n:'Tether dominance',u:'d',inv:1,f:c=>c.usdt/c.T*100,m:['Money parking in USDT: risk off','USDT being spent: risk on']},
-  {k:'USDC.D',n:'USDC dominance',u:'d',inv:1,f:c=>c.usdc/c.T*100,m:['Money parking in USDC: risk off','USDC being spent: risk on']},
-  {k:'USDT.D+USDC.D',n:'Stablecoin share',u:'d',inv:1,f:c=>(c.usdt+c.usdc)/c.T*100,m:['Money hiding in stables: risk off','Stables being deployed: risk on']},
-  {g:'Ratios'},
-  {k:'OTHERS/BTC',n:'Small caps priced in BTC',u:'btc',f:c=>c.bp?(c.T-c.top10)/c.bp:null,m:['Small caps beating Bitcoin','Small caps losing to Bitcoin']},
-  {k:'ETH/BTC',n:'Ether priced in BTC',u:'r',f:c=>c.bp&&c.ep?c.ep/c.bp:null,m:['ETH beating Bitcoin','ETH losing to Bitcoin']},
-  {k:'BTC/GOLD',n:'Bitcoin in ounces of gold (PAXG)',u:'oz',f:c=>c.bp&&c.gp?c.bp/c.gp:null,m:['Bitcoin beating gold','Gold beating Bitcoin']}
-];
-const IXK=IXD.filter(d=>d.k),IXM=Object.fromEntries(IXK.map(d=>[d.k,d])),IXW=[1,24,168],IXL={1:'1h',24:'24h',168:'7d'};
-const fBig=v=>v==null||!isFinite(v)?'–':v>=1e12?'$'+(v/1e12).toFixed(3)+'T':v>=1e9?'$'+(v/1e9).toFixed(2)+'B':fmtUsd(v);
-function fIx(d,v){if(v==null||!isFinite(v))return '–';return d.u==='usd'?fBig(v):d.u==='d'?v.toFixed(2)+'%':d.u==='btc'?(v>=1e6?(v/1e6).toFixed(3)+'M':Math.round(v).toLocaleString('en-US'))+' BTC':d.u==='oz'?v.toFixed(2)+' oz':v.toFixed(5)}
-function ixBuild(G,m,gold){
-  const T0=G.total_market_cap&&G.total_market_cap.usd,tc=G.market_cap_change_percentage_24h_usd;if(!(T0>0)||!m.length)throw new Error('empty CoinGecko answer');
-  const pc=(x,h)=>h===1?x.price_change_percentage_1h_in_currency:h===24?x.price_change_percentage_24h_in_currency:x.price_change_percentage_7d_in_currency;
-  const mcAt=(x,h)=>{if(!x||!(x.market_cap>0))return 0;if(!h)return x.market_cap;if(h===24&&x.market_cap_change_24h!=null)return x.market_cap-x.market_cap_change_24h;const p=pc(x,h);return p==null?x.market_cap:x.market_cap/(1+p/100)};
-  const pxAt=(x,h)=>{if(!x||!(x.current_price>0))return null;if(!h)return x.current_price;const p=pc(x,h);return p==null?x.current_price:x.current_price/(1+p/100)};
-  const by=id=>m.find(x=>x.id===id),B=by('bitcoin'),E=by('ethereum'),S=by('solana'),UT=by('tether'),UC=by('usd-coin');
-  const top=m.filter(x=>x.market_cap>0).sort((a,b)=>b.market_cap-a.market_cap),top10=top.slice(0,10),sum=h=>top.reduce((s,x)=>s+mcAt(x,h),0),s0=sum(0);
-  const C={};
-  for(const h of [0,...IXW]){
-    const T=!h?T0:h===24&&tc!=null?T0/(1+tc/100):T0*sum(h)/s0;
-    C[h]={T,btc:mcAt(B,h),eth:mcAt(E,h),sol:mcAt(S,h),usdt:mcAt(UT,h),usdc:mcAt(UC,h),top10:top10.reduce((s,x)=>s+mcAt(x,h),0),bp:pxAt(B,h),ep:pxAt(E,h),gp:pxAt(gold,h)}}
-  const sp=IX.sup;if(sp){if(sp.usdt&&sp.usdt.d7)C[168].usdt=sp.usdt.d7;if(sp.usdc&&sp.usdc.d7)C[168].usdc=sp.usdc.d7}
-  const V={};for(const h in C){V[h]={};for(const d of IXK){const v=d.f(C[h]);V[h][d.k]=v!=null&&isFinite(v)?v:null}}
-  return {V,C,top10:top10.map(x=>clean(x.symbol)),gold:gold?gold.symbol.toUpperCase():null,n:top.length};
-}
-function ixRec(V){
-  const t=now(),H=IX.H,l=H[H.length-1];if(l&&t-l.t<110000)return;
-  const v={};for(const k in V)if(V[k]!=null)v[k]=+V[k].toPrecision(7);H.push({t,v});ixPrune();
-}
-/* keep 2-minute points for 24h, about one per 15 minutes before that, 30 days at most */
-function ixPrune(){const t=now(),out=[];let lastOld=0;for(const p of IX.H.sort((a,b)=>a.t-b.t)){if(p.t<t-30*864e5)continue;if(p.t<t-864e5){if(p.t-lastOld<12*60000)continue;lastOld=p.t}out.push(p)}
-  IX.H=out;LS.set('ixh',out)}
-async function ixSupply(){
-  if(now()-IX.supT<30*60000)return;IX.supT=now();
-  const one=id=>getJ(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=8&interval=daily`).then(j=>{const a=(j.market_caps||[]).filter(p=>p[1]>0);if(a.length<2)return null;const e=a[a.length-1],at=ms=>a.reduce((b,p)=>Math.abs(p[0]-(e[0]-ms))<Math.abs(b[0]-(e[0]-ms))?p:b);return {now:e[1],d7:at(7*864e5)[1],d1:at(864e5)[1]}},()=>null);
-  const [usdt,usdc]=await Promise.all([one('tether'),one('usd-coin')]);if(usdt||usdc)IX.sup={usdt,usdc};
-}
-async function ixRun(){
-  if(IX.busy)return;IX.busy=true;IX.last=now();
-  try{
-    const cg='https://api.coingecko.com/api/v3/';
-    const [g,m]=await Promise.all([getJ(cg+'global',null,'CoinGecko'),getJ(cg+'coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&price_change_percentage=1h,24h,7d',null,'CoinGecko')]);
-    let gold=m.find(x=>x.id==='pax-gold')||m.find(x=>x.id==='tether-gold');
-    if(!gold)try{gold=(await getJ(cg+'coins/markets?vs_currency=usd&ids=pax-gold&price_change_percentage=1h,24h,7d'))[0]}catch(e){}
-    await ixSupply().catch(()=>{});
-    IX.c=ixBuild(g.data||{},m,gold);IX.t=now();IX.err=null;ixRec(IX.c.V[0]);
-  }catch(e){IX.err=e.message}finally{IX.busy=false}
-  renderIdx();drawIx();renderSrc();
-}
-function ixCh(k,h){const V=IX.c&&IX.c.V,a=V&&V[0][k],b=V&&V[h]&&V[h][k];if(a==null||b==null||!b)return null;return {a:a-b,p:(a/b-1)*100}}
-function renderIdx(){
-  if(st.view!=='idx')return;
-  document.querySelectorAll('#ixWin button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===IX.w)));
-  document.querySelectorAll('#ixRng button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===IX.r)));
-  const age=IX.t?Math.round((now()-IX.t)/60000):null;$('#ixAge').textContent=IX.err&&!IX.c?'':age==null?'':'CoinGecko, updated '+(age<1?'just now':age+' min ago');
-  if(!IX.c){$('#ixHead').textContent=IX.err?'CoinGecko did not answer':'Loading market indexes…';$('#ixHead').className='flat';$('#ixSub').textContent=IX.err?`(${IX.err}). The free feed allows a few calls a minute; it retries shortly.`:'';$('#ixT').innerHTML='';$('#ixWhy').innerHTML='';return}
-  const w=IX.w,TH={1:{d:.04,p:.4},24:{d:.12,p:1.5},168:{d:.35,p:3}}[w],ch=k=>ixCh(k,w),A=k=>{const c=ch(k);return c?c.a:0},P=k=>{const c=ch(k);return c?c.p:0};
-  const dS=A('USDT.D+USDC.D'),dT=P('TOTAL'),dT3=P('TOTAL3'),dB=A('BTC.D'),dO=A('OTHERS.D'),eb=P('ETH/BTC'),bg=P('BTC/GOLD'),wl=IXL[w];
-  let head,cls,sub;
-  const altLead=dB<-TH.d/2&&(dO>0||dT3>dT),btcLead=dB>TH.d/2&&dT3<dT;
-  if(dS>TH.d&&dT<-TH.p){head='Risk off: money is hiding in stablecoins';cls='dn';sub='The market is falling and the stablecoin share is rising, so sellers are cashing out rather than rotating. Longs fight the tide; wait for stables to stop climbing.'}
-  else if(dS<-TH.d&&dT>TH.p){cls='up';if(altLead){head='Risk on, alts leading';sub='Stablecoins are being spent and money is moving past Bitcoin into alts. This is the backdrop where alt longs with spot bids work best.'}
-    else if(btcLead){head='Risk on, Bitcoin leading';sub='Fresh money is coming in but mostly into Bitcoin. BTC longs have the wind; alts may lag until Bitcoin dominance rolls over.'}
-    else{head='Risk on across the board';sub='Stablecoins are being deployed and the whole market is rising. Favour longs over shorts.'}}
-  else if(dS>TH.d){head='Leaning risk off: stablecoin share rising';cls='dn';sub='Money is drifting into stables even though the market has not broken down. Be pickier with longs.'}
-  else if(dS<-TH.d){head='Leaning risk on: stables being spent';cls='up';sub='The stablecoin share is falling, which usually means money is buying coins. Dips are more likely to be bought.'}
-  else if(btcLead&&dT3<-TH.p/2){head='Alts bleeding into Bitcoin';cls='dn';sub='Bitcoin is holding up while alts sell off. Alt longs are swimming upstream; BTC is the safer long if any.'}
-  else if(altLead&&dT3>TH.p/2){head='Alts outperforming';cls='up';sub='Money is rotating out of Bitcoin into alts while stables stay flat. Alt longs have the edge.'}
-  else{head='No clear rotation';cls='flat';sub='Stablecoins, Bitcoin dominance and alt share are all roughly flat over this window. Trade the individual coin, not the market.'}
-  $('#ixHead').textContent=head;$('#ixHead').className=cls;$('#ixSub').textContent=sub+` (last ${wl})`;
-  const why=[],pp=v=>(v>0?'+':'')+v.toFixed(2)+' pts';
-  const add=(c,b,s)=>why.push(`<li class="${c}"><b>${b}</b><span>${s}</span></li>`);
-  add(dS>TH.d?'dn':dS<-TH.d?'up':'',`Stablecoin share ${pp(dS)}`,dS>TH.d?'Money parking in USDT and USDC: risk off.':dS<-TH.d?'Stables being spent on coins: risk on.':'Flat: no flight to safety.');
-  add(dT>TH.p?'up':dT<-TH.p?'dn':'',`TOTAL ${pct(dT,1)}`,dT>TH.p?'Money flowing into crypto.':dT<-TH.p?'Money leaving crypto.':'Market cap about flat.');
-  add(dB>TH.d?'warn':dB<-TH.d?'up':'',`BTC dominance ${pp(dB)}`,dB>TH.d?(dT<0?'Alts falling faster than Bitcoin.':'Bitcoin taking the flows.'):dB<-TH.d?'Money rotating from Bitcoin to alts.':'No rotation in or out of Bitcoin.');
-  add(dO>TH.d/2?'up':dO<-TH.d/2?'dn':'',`OTHERS.D ${pp(dO)}`,dO>TH.d/2?'Small caps outperforming: alt appetite is on.':dO<-TH.d/2?'Small caps underperforming: alt appetite is off.':'Small caps moving with the market.');
-  if(Math.abs(eb)>TH.p/2)add(eb>0?'up':'dn',`ETH/BTC ${pct(eb,1)}`,eb>0?'ETH beating Bitcoin, often the first step of an alt rotation.':'ETH losing to Bitcoin: alt season is not starting from here.');
-  if(IX.c.V[0]['BTC/GOLD']!=null&&Math.abs(bg)>TH.p/2)add(bg>0?'up':'dn',`BTC/GOLD ${pct(bg,1)}`,bg>0?'Bitcoin beating gold: risk appetite over safety.':'Gold beating Bitcoin: the wider world is defensive.');
-  const sp=IX.sup;if(sp&&sp.usdt&&sp.usdc){const d7=(sp.usdt.now-sp.usdt.d7)+(sp.usdc.now-sp.usdc.d7),d1=(sp.usdt.now-sp.usdt.d1)+(sp.usdc.now-sp.usdc.d1);
-    add(d7>5e8?'up':d7<-5e8?'dn':'',`Stablecoin supply ${sUsd(d7)} in 7d`,(d7>5e8?'USDT and USDC being minted: new money arriving, fuel for buying.':d7<-5e8?'USDT and USDC being redeemed: money leaving crypto for good.':'Supply about flat.')+` ${sUsd(d1)} in the last day.`)}
-  $('#ixWhy').innerHTML=why.join('');
-  const cc=(d,h)=>{const c=ixCh(d.k,h);if(!c)return '<td class="n mute">–</td>';const hl=h===w?'font-weight:600;':'';
-    return d.u==='d'?`<td class="n ${tn(c.a)}" style="${hl}" title="${pct(c.p,2)} over ${IXL[h]}">${(c.a>0?'+':'')+c.a.toFixed(Math.abs(c.a)<.1?3:2)}</td>`:`<td class="n ${tn(c.p)}" style="${hl}" title="${d.u==='usd'?sUsd(c.a)+' ':''}over ${IXL[h]}">${pct(c.p,2)}</td>`};
-  const read=d=>{const c=ixCh(d.k,w);if(!c)return '<td></td>';const big=d.u==='d'?Math.abs(c.a)>=(d.k==='BTC.D'||d.inv?TH.d:TH.d/3):Math.abs(c.p)>=TH.p/2;if(!big)return '<td class="small mute">Flat</td>';const upish=c.a>0,good=d.inv?!upish:upish;return `<td class="small" style="white-space:normal;min-width:200px"><span class="${good?'up':'dn'}">${d.m[upish?0:1]}</span></td>`};
-  $('#ixT').innerHTML='<thead><tr><th>Index</th><th class="n">Value</th><th class="n">1h</th><th class="n">24h</th><th class="n">7d</th><th>Reading ('+wl+')</th></tr></thead><tbody>'+
-    IXD.map(d=>d.g?`<tr style="cursor:default"><td colspan="6" class="small mute" style="padding-top:14px">${d.g}</td></tr>`:`<tr data-ix="${d.k}"${d.k===IX.sel?' style="background:#1c2126"':''}><td><b>${d.k}</b> <span class="mute small">${d.n}</span></td><td class="n">${fIx(d,IX.c.V[0][d.k])}</td>${IXW.map(h=>cc(d,h)).join('')}${read(d)}</tr>`).join('')+'</tbody>';
-  $('#ixNote').textContent=`TOTAL is CoinGecko's total crypto market cap, which counts more coins than TradingView, so TOTAL and OTHERS read higher there while dominance figures land close. OTHERS is everything outside today's top 10 (${IX.c.top10.join(', ')}). BTC/GOLD uses ${IX.c.gold||'PAXG (not available right now)'} as the gold price. 1h and 7d changes are rebuilt from each coin's price change (supply assumed flat, except USDT and USDC whose real 7d supply is used), 24h from CoinGecko's market cap change. The free feed has no index history, so the solid line is recorded: every 15 minutes by the saved-history recorder on GitHub, whether or not this page is open, and about once a minute while this tab is open. 30 days are kept.${HIST.fl?'':' Saved history has not loaded, so the line only covers time this page was open.'}`;
-}
-function ixSeries(k,h){
-  const from=now()-h*36e5,R=IX.H.filter(p=>p.t>=from&&p.v[k]!=null).map(p=>({t:p.t,v:p.v[k]}));
-  const E=[];if(IX.c){for(const w of IXW)if(w<=h&&IX.c.V[w][k]!=null)E.push({t:IX.t-w*36e5,v:IX.c.V[w][k],e:1});if(IX.c.V[0][k]!=null)E.push({t:IX.t,v:IX.c.V[0][k]})}
-  return {R,E:E.sort((a,b)=>a.t-b.t)};
-}
-function drawIx(){
-  if(st.view!=='idx')return;const d=IXM[IX.sel]||IXM['USDT.D+USDC.D'];IX.sel=d.k;$('#ixCt').textContent=d.k+': '+d.n;
-  const {g,W,H}=setup($('#ixcv'),$('#ixfig'));const {R,E}=ixSeries(d.k,IX.r);IX.hv={pts:[]};
-  if(!R.length&&E.length<2){g.fillStyle='#8d96a0';g.fillText(IX.c?'Not enough data for this range yet.':'Loading…',16,28);return}
-  const all=R.concat(E),t1=now(),t0=t1-IX.r*36e5,vs=all.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);const pd=(hi-lo)*.12||Math.abs(hi)*.002||1;lo-=pd;hi+=pd;
-  g.font='12px "IBM Plex Sans",system-ui,sans-serif';const Rr=Math.max(70,g.measureText(fIx(d,hi)).width+14),L=8,T=10,B=22,iw=W-L-Rr,ih=H-T-B;
-  const x=t=>L+(t-t0)/(t1-t0)*iw,y=v=>T+ih-(v-lo)/(hi-lo)*ih;
-  const tick=nice((hi-lo)/4);g.fillStyle='#8d96a0';g.strokeStyle='#22272d';
-  for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){const yy=y(v);g.beginPath();g.moveTo(L,yy);g.lineTo(L+iw,yy);g.stroke();g.fillText(fIx(d,v),L+iw+6,yy+4)}
-  const ts=IX.r<=1?15*60000:IX.r<=24?4*36e5:IX.r<=168?864e5:5*864e5;for(let t=Math.ceil(t0/ts)*ts;t<=t1;t+=ts){const xx=x(t);if(xx>L+20&&xx<L+iw-20)g.fillText(IX.r>24?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):hhmm(t),xx-16,H-6)}
-  if(E.length>1){g.strokeStyle='#8d96a0';g.setLineDash([4,4]);g.lineWidth=1.4;g.beginPath();E.forEach((p,i)=>i?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();g.setLineDash([]);
-    E.forEach(p=>{if(!p.e)return;g.beginPath();g.arc(x(p.t),y(p.v),3.5,0,7);g.fillStyle='#171a1e';g.fill();g.stroke()})}
-  if(R.length){g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();R.forEach((p,i)=>i&&p.t-R[i-1].t<45*60000?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();if(R.length===1){g.fillStyle='#38bdf8';g.beginPath();g.arc(x(R[0].t),y(R[0].v),3,0,7);g.fill()}}
-  g.lineWidth=1;IX.hv={pts:all.map(p=>({x:x(p.t),y:y(p.v),p})),d};
-}
-function ixTip(e){const h=IX.hv,tip=$('#ixtip');if(!h||!h.pts||!h.pts.length){tip.hidden=true;return}const r=$('#ixfig').getBoundingClientRect(),mx=e.clientX-r.left;
-  let b=null;for(const q of h.pts)if(!b||Math.abs(q.x-mx)<Math.abs(b.x-mx))b=q;if(!b||Math.abs(b.x-mx)>40){tip.hidden=true;return}
-  const dt=new Date(b.p.t);tip.textContent=`${dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${hhmm(b.p.t)}\n${h.d.k} ${fIx(h.d,b.p.v)}${b.p.e?'\nestimated':''}`;tip.hidden=false;
-  tip.style.left=Math.min(b.x+12,r.width-tip.offsetWidth-4)+'px';tip.style.top=Math.max(4,b.y-40)+'px'}
-$('#ixfig').addEventListener('mousemove',ixTip);$('#ixfig').addEventListener('mouseleave',()=>$('#ixtip').hidden=true);
-$('#ixWin').addEventListener('click',e=>{const h=+e.target.dataset.h;if(!h)return;IX.w=h;LS.set('ixw',h);renderIdx()});
-$('#ixRng').addEventListener('click',e=>{const h=+e.target.dataset.h;if(!h)return;IX.r=h;LS.set('ixr',h);renderIdx();drawIx()});
-$('#ixT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ix]');if(!tr)return;IX.sel=tr.dataset.ix;LS.set('ixs',IX.sel);renderIdx();drawIx()});
-
 /* ---------- saved history ----------
    .github/workflows/record.yml records every 15 minutes, page open or not, into the repo's data branch:
-   index values (30 days), the Top 500 list and signal log, Hyperliquid and Bybit open interest and funding,
+   the Top 500 list and signal log, Hyperliquid and Bybit open interest and funding,
    and each watchlist coin's 24h volume profile and biggest walls (with how long they have held).
    Loaded on open and every 5 minutes, then merged with what this page records live. */
-const HIST={base:'https://raw.githubusercontent.com/TbagDonkey/Flow/data/',fl:null,ixT:0};
+const HIST={base:'https://raw.githubusercontent.com/TbagDonkey/Flow/data/',fl:null};
 const durS=ms=>ms>=36e5?(ms/36e5).toFixed(ms<36e6?1:0)+'h':Math.max(1,Math.round(ms/60000))+' min';
 async function histLoad(){
   const q='?t='+Math.floor(now()/120000);
-  const [ix,fl]=await Promise.allSettled([getJ(HIST.base+'indexes.json'+q),getJ(HIST.base+'flow.json'+q)]);
-  try{if(ix.status==='fulfilled')histIx(ix.value)}catch(e){}
+  const [fl]=await Promise.allSettled([getJ(HIST.base+'flow.json'+q)]);
   try{if(fl.status==='fulfilled')histFlow(fl.value)}catch(e){}
   const t=fl.status==='fulfilled'&&fl.value.t;SRC['Saved history']=t?'recorded '+durS(now()-t)+' ago':(fl.reason&&String(fl.reason.message).startsWith('HTTP')?'not recorded yet':'did not load');renderSrc();
-}
-function histIx(j){
-  if(!j||!j.t||!j.t.length||j.t[j.t.length-1]<=HIST.ixT)return;HIST.ixT=j.t[j.t.length-1];
-  const ks=Object.keys(j.k),have=new Set(IX.H.map(p=>Math.round(p.t/3e5)));
-  j.t.forEach((t,i)=>{if(have.has(Math.round(t/3e5)))return;const v={};ks.forEach(k=>{const x=j.k[k][i];if(x!=null)v[k]=x});IX.H.push({t,v})});ixPrune();
-  const l=j.last;if(l&&l.V&&(!IX.c||IX.t<l.t)&&now()-l.t<6*36e5){IX.c={V:l.V,top10:l.top10||[],gold:l.gold,n:l.n};IX.t=l.t}
-  if(l&&l.sup&&!IX.sup)IX.sup=l.sup;
-  renderIdx();drawIx();
 }
 function histMerge(h,pts,keep){const first=h.length?h[0].t:Infinity,add=pts.filter(p=>p.t<first-60000&&p.t>=now()-keep);return add.length?add.concat(h):h}
 function histFlow(j){
@@ -1238,16 +1075,16 @@ function wliqSave(){const o={},t=now();for(const c in WD){const l=(WD[c].liq||[]
 function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(const c in a.o){const w=WD[c]||(WD[c]={liq:[]});w.liq=a.o[c].filter(x=>t-x[0]<25*36e5).map(x=>({t:x[0],side:x[1]?'long':'short',usd:x[2]})).concat(w.liq||[])}}
 
 /* ---------- UI wiring ---------- */
-const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',idx:'#indexes'};
-function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
+const VH={coin:'#coin',watch:'#watchlist',scan:'#top500'};
+function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
-  if(v==='coin'){renderCoin();draw();drawH();drawZ()}else if(v==='watch')renderWatch(true);else if(v==='idx'){renderIdx();drawIx();if(now()-IX.last>55000)ixRun()}else{renderScan(true);if(REF.ready)scRun()}}
+  if(v==='coin'){renderCoin();draw();drawH();drawZ()}else if(v==='watch')renderWatch(true);else{renderScan(true);if(REF.ready)scRun()}}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
 function fillCoins(){const list=[...WATCH].sort();if(!list.includes(st.coin))list.unshift(st.coin);$('#coin').innerHTML=list.map(c=>`<option value="${c}">${c}</option>`).join('');$('#coin').value=st.coin}
 fillCoins();
 $('#coin').addEventListener('change',e=>{const c=clean(e.target.value);if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#coinX').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=clean(e.target.value);e.target.value='';if(c&&c!==st.coin){startCoin(c);setView('coin')}});
-$('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');$('#tIdx').onclick=()=>setView('idx');
+$('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');
 $('#scMine').checked=!!SC.mine;$('#scMine').addEventListener('change',e=>{SC.mine=e.target.checked;LS.set('scm',SC.mine);renderScan(true)});
 $('#scQ').addEventListener('input',e=>{SC.q=clean(e.target.value);renderScan(true)});
 $('#scT').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(!h)return;const k=h.dataset.k,cur=SC.ws;SC.ws=cur.k===k?{k,d:-cur.d}:{k,d:k==='coin'||k==='r'||k==='f8'?1:-1};LS.set('scs',SC.ws);renderScan(true)});
@@ -1268,7 +1105,7 @@ $('#wlT').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if
 $('#wlT').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('th[data-k]')){e.preventDefault();e.target.click()}});
 $('#wlT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 addEventListener('hashchange',()=>setView(viewOf(location.hash)));
-const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#ixfig'));
+const ro=new ResizeObserver(()=>{draw();drawH();drawZ()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));
 segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===st.zk)));
 function renderSrc(){const parts=Object.entries(SRC).map(([k,v])=>`${k}: ${v}`);$('#srcs').textContent='Public exchange data, no keys. '+(parts.length?'Sources: '+parts.join(' · ')+'.':'')}
 
@@ -1279,7 +1116,6 @@ addEventListener('pagehide',()=>{aoiSave();wliqSave()});
   await loadRefs();renderSrc();
   startCoin(st.coin);
   liqAll();sweep();scHL();if(st.view==='scan')scRun(true);setInterval(()=>{if(st.view==='scan')scRun()},5000);
-  setInterval(()=>{const a=now()-IX.last;if(a>(st.view==='idx'?60000:300000))ixRun();else if(st.view==='idx')renderIdx()},5000);
   setInterval(()=>{if(!D)return;const px=refPx(),b=bar(now());if(px!=null)b.px=px;if(D.V.cb.px&&D.V.bnS.px)b.cbp=(D.V.cb.px/D.V.bnS.px-1)*100;{const fl=['bnP','by','hl','bf'].filter(id=>st.on[id]&&D.V[id].fund!=null&&isFinite(D.V[id].fund)).map(id=>D.V[id].fund);if(fl.length)b.f=fl.reduce((x,y)=>x+y,0)/fl.length}for(const id of ['bnP','by','hl','bf']){const V=D.V[id];if(V.oi&&V.oi.coins>0)b.oi[id]={coins:V.oi.coins,usd:V.oi.usd}}
     for(const v of VEN){const V=D.V[v.id];if(V.status==='live'&&now()-V.last>120000)setV(v.id,'quiet','no trades in the last 2 minutes');}
     const cut=now()-1450*60000;for(const k of D.bars.keys())if(k<cut)D.bars.delete(k);
