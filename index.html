@@ -162,6 +162,8 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
       <div><h2>Spot bidding</h2><p class="small" style="margin:0 0 6px">Binance spot volume in the last hour at 2x a normal hour or more, with taker buys above 55%. "Early" means up less than 10% on the day.</p><div class="scroll"><table id="scA" class="sc"></table></div></div>
       <div><h2>Short squeeze</h2><p class="small" style="margin:0 0 6px">Funding at -0.015% per 8h or lower (averaged over Binance, Bybit and Hyperliquid) while price rises. Shorts adding is fuel still to burn; shorts closing means the squeeze has started.</p><div class="scroll"><table id="scB" class="sc"></table></div></div>
     </div>
+    <h2 style="margin-top:24px">Signal log, last 24 hours</h2><p class="small" style="margin:0 0 6px">Every coin that flagged spot bidding or a short squeeze, recorded every 15 minutes even while this page is closed, plus anything seen while it was open. Price change is from when it was first flagged.</p>
+    <div class="scroll" style="max-height:40vh;overflow-y:auto"><table id="scL" class="sc"></table></div>
     <div class="chead" style="margin-top:24px"><h2 style="margin:0">All coins</h2><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><input id="scQ" placeholder="Find a coin" autocomplete="off" spellcheck="false" aria-label="Find a coin" style="width:10em;text-transform:uppercase"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="scMine" style="min-height:20px;width:20px"> Only where I trade (Binance or KuCoin spot, Hyperliquid or Blofin perps)</label></div></div>
     <div class="scroll" style="max-height:75vh;overflow-y:auto"><table id="scT" class="sc"></table></div>
     <p class="note" id="scNote"></p>
@@ -182,8 +184,8 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <p class="note">Click an index to chart it. Change columns: market caps and ratios in %, dominance in percentage points (hover for the % move). The Reading column follows the window picked above.</p>
   </section>
   <section class="band" style="padding-top:0">
-    <div class="chead"><h2 id="ixCt">Chart</h2><div class="seg" role="group" aria-label="Chart range" id="ixRng"><button data-h="1">1h</button><button data-h="24">24h</button><button data-h="168">7d</button></div></div>
-    <div class="legend" style="margin-bottom:6px"><span><i style="background:var(--spot)"></i>Recorded while this page was open</span><span><i class="dash" style="--c:#8d96a0"></i>Estimated from CoinGecko 1h, 24h and 7d changes</span></div>
+    <div class="chead"><h2 id="ixCt">Chart</h2><div class="seg" role="group" aria-label="Chart range" id="ixRng"><button data-h="1">1h</button><button data-h="24">24h</button><button data-h="168">7d</button><button data-h="720">30d</button></div></div>
+    <div class="legend" style="margin-bottom:6px"><span><i style="background:var(--spot)"></i>Recorded (every 15 minutes, plus live while open)</span><span><i class="dash" style="--c:#8d96a0"></i>Estimated from CoinGecko 1h, 24h and 7d changes</span></div>
     <div class="fig sz" id="ixfig" style="min-height:300px"><canvas id="ixcv"></canvas><div id="ixtip" class="tip" hidden></div></div>
     <p class="note" id="ixNote"></p>
   </section>
@@ -451,7 +453,7 @@ async function loadHK(g){const W=st.win,iv=HKI[W];if(!iv||!D||g!==st.gen)return;
   D.hk={w:W,rows};draw()}
 function startCoin(c){
   st.gen++;st.socks.forEach(w=>{try{w.close()}catch(e){}});st.socks=[];st.timers.forEach(clearInterval);st.timers=[];
-  st.coin=c;LS.set('coin',c);fillCoins();$('#big').placeholder=String(bigDefault(c));$('#whale').placeholder=String(whaleDefault(c));resetD();connect(c);renderCoin();draw();
+  st.coin=c;LS.set('coin',c);fillCoins();$('#big').placeholder=String(bigDefault(c));$('#whale').placeholder=String(whaleDefault(c));resetD();aoiLoad();connect(c);renderCoin();draw();
   const g=st.gen;loadHK(g);st.timers.push(setInterval(()=>loadHK(g),60000));
 }
 
@@ -690,6 +692,7 @@ function levels(){
   const o=D.opt;if(o&&!o.err){if(o.cw)out.push({kind:'Options call wall',price:o.cw.k,col:'#a78bfa',short:`Call wall ${fmtUsd(o.cw.c)}`,note:`${fmtUsd(o.cw.c)} of calls at this strike (next 35 days). Can act as resistance.`});
     if(o.pw)out.push({kind:'Options put wall',price:o.pw.k,col:'#a78bfa',short:`Put wall ${fmtUsd(o.pw.p)}`,note:`${fmtUsd(o.pw.p)} of puts at this strike (next 35 days). Can act as support.`});
     if(o.mp)out.push({kind:'Max pain',price:o.mp,col:'#a78bfa',short:`Max pain ${dstr(o.me)}`,note:`Price tends to drift here into the ${dstr(o.me)} expiry.`})}
+  histWalls(out);
   return out.sort((a,b)=>Math.abs(a.price-px)-Math.abs(b.price-px));
 }
 
@@ -928,7 +931,7 @@ function liqAll(){let tries=0;const go=()=>{let ws;try{ws=new WebSocket('wss://f
    Short squeeze: funding from Binance, Bybit and Hyperliquid in one call each, normalised to 8h, against price over the
    last hour. Open interest change says whether shorts are still adding (fuel) or already closing (squeeze underway). */
 const SC={cg:null,cgT:0,cgErr:null,b24:[],b24T:0,b1h:new Map(),b1hT:0,byL:[],byT:0,kc:new Set(),kcT:0,bnS:new Map(),bnP:new Map(),by:new Map(),hl:new Map(),bf:new Set(),
-  tk:new Map(),oi:new Map(),hist:new Map(),last:0,busy:false,ws:LS.get('scs',{k:'r',d:1}),q:'',mine:LS.get('scm',false),rlast:0};
+  tk:new Map(),oi:new Map(),hist:new Map(),last:0,busy:false,ws:LS.get('scs',{k:'r',d:1}),q:'',mine:LS.get('scm',false),rlast:0,log:LS.get('sclog',[])};
 const SC_SKIP=new Set('USDT USDC DAI FDUSD TUSD USDE USDS PYUSD USD1 USDD FRAX USDP GUSD BUSD RLUSD USDX USDG USD0 SUSDE SUSDS EURC EURS USDB USDF USDAI BFUSD USYC USTB BUIDL OUSG USDTB USDO USR DEUSD CRVUSD GHO LUSD SUSD AUSD USDY USDL USDM XSGD EURT WBTC WETH STETH WSTETH WEETH EETH CBBTC RETH METH CMETH WBETH LBTC SOLVBTC CLBTC BTCB WBNB JITOSOL MSOL BNSOL JUPSOL BBSOL SSOL EZETH RSETH PUFETH OSETH SWETH ETHX SAVAX TBTC KBTC FBTC UNIBTC PUMPBTC ENZOBTC SOLVBTCBBN LSETH OETH SFRXETH FRXETH STKAAVE'.split(' '));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SCPRE=/^(1000000|100000|10000|1000|1M)(?=[A-Z])/;
@@ -1023,6 +1026,7 @@ function renderScan(force){
     (A.length?A.map(r=>`<tr data-c="${r.s}">${coin(r)}${cell(r.h1)}${cell(r.d1)}${vC(r)}${bC(r)}<td>${early(r)}</td></tr>`).join(''):none(6,loading?'Loading…':'No coin has spot volume at 2x normal with buyers in control right now.'))+'</tbody>';
   $('#scB').innerHTML='<thead><tr><th>Coin</th><th class="n">1h</th><th class="n">24h</th><th class="n">Funding 8h</th><th class="n">OI 1h</th><th></th></tr></thead><tbody>'+
     (B.length?B.map(r=>`<tr data-c="${r.s}">${coin(r)}${cell(r.h1)}${cell(r.d1)}${fC(r)}${oC(r)}<td class="small" style="white-space:normal;min-width:160px">${r.oi==null?'<span class="mute">OI change pending</span>':r.oi>1?'<span class="up">shorts adding</span>':r.oi<-1?'<span class="warn">shorts closing</span>':'<span class="mute">OI flat</span>'} ${early(r)}</td></tr>`).join(''):none(6,loading?'Loading…':'No coin has deeply negative funding with price rising right now.'))+'</tbody>';
+  scLog(A,'sp');scLog(B,'sq');renderLog(all);
   let rows=all;const q=SC.q;if(q)rows=rows.filter(r=>r.s.includes(q)||String(r.n).toUpperCase().includes(q));if(SC.mine)rows=rows.filter(r=>r.mine);
   const ws=SC.ws,G=SCK[ws.k]||SCK.r;rows.sort((x,y)=>{const a=G(x),b=G(y);if(a==null&&b==null)return (x.r||1e9)-(y.r||1e9);if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*ws.d});
   const th=(k,t,n,tip)=>`<th class="${n?'n ':''}sortable" tabindex="0" data-k="${k}"${tip?` title="${tip}"`:''} aria-sort="${ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${t}${ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
@@ -1032,6 +1036,23 @@ function renderScan(force){
   const nb=all.filter(r=>r.b).length,nf=all.filter(r=>r.f8!=null).length,age=SC.cgT?Math.round((now()-SC.cgT)/60000):null;
   $('#scNote').textContent=(SC.cg?`${all.length} coins from the CoinGecko top 500 (stablecoins and wrapped or staked tokens left out)${age!=null?', list updated '+(age<1?'just now':age+' min ago'):''}. `:`CoinGecko did not answer${SC.cgErr?' ('+SC.cgErr+')':''}, so this is every coin on Binance spot and Hyperliquid instead. `)+
     `${nb} are on Binance spot, which is where spot volume and buyers come from; the rest show CoinGecko price change only. ${nf} have perp funding. Buyers are checked for up to 25 volume standouts every few minutes. OI 1h is Binance for coins listed there; Hyperliquid and Bybit open interest change builds up from when you opened the page. Funding of -0.015% per 8h or lower means shorts are paying longs.`;
+}
+
+/* signal log: the page's own sightings (kept in this browser) merged with the recorder's */
+function scLog(list,k){const t=now(),L=SC.log;let ch=false;
+  for(const r of list){const sc=k==='sp'?r.sp:r.sq,snap={px:r.px,h1:r.h1,d1:r.d1,surge:r.surge,buy:r.buy,f8:r.f8,oi:r.oi},e=L.find(q=>q.s===r.s&&q.k===k&&t-q.l<2*36e5);
+    if(e){if(t-e.l<60000)continue;e.l=t;if(sc>e.peak){e.peak=sc;e.at=snap}}else L.push({s:r.s,k,f:t,l:t,peak:sc,at:snap,first:snap});ch=true}
+  if(ch){SC.log=L.filter(e=>e.l>=t-48*36e5);LS.set('sclog',SC.log)}}
+function renderLog(all){
+  const t=now(),M=new Map(),put=e=>{if(e.l<t-864e5)return;const key=e.s+e.k,o=M.get(key);if(!o||e.f<o.f)M.set(key,Object.assign({},e,{l:Math.max(e.l,o?o.l:0)}));else o.l=Math.max(o.l,e.l)};
+  ((HIST.fl&&HIST.fl.sig)||[]).forEach(put);SC.log.forEach(put);
+  const cur=new Map(all.map(r=>[r.s,r])),ago=x=>{const m=Math.round((t-x)/60000);return m<2?'just now':m<60?m+' min ago':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m ago'};
+  const L=[...M.values()].sort((a,b)=>b.l-a.l).slice(0,40);
+  const det=e=>{const a=e.at||{};return e.k==='sp'?`${a.surge!=null?(+a.surge).toFixed(1)+'x volume':''}${a.buy!=null?', '+Math.round(a.buy*100)+'% buyers':''}`:`${a.f8!=null?'funding '+(+a.f8).toFixed(3)+'%':''}${a.oi!=null?', OI '+pct(a.oi,1):''}`};
+  $('#scL').innerHTML='<thead><tr><th>Coin</th><th>Signal</th><th>First seen</th><th>Last seen</th><th class="n">Price then</th><th class="n">Since then</th><th>At its strongest</th></tr></thead><tbody>'+
+    (L.length?L.map(e=>{const r=cur.get(e.s),p0=e.first&&e.first.px,ch=r&&r.px&&p0?(r.px/p0-1)*100:null,live=t-e.l<20*60000;
+      return `<tr data-c="${e.s}"><td><b>${e.s}</b></td><td><span class="pill${live?' up':''}">${e.k==='sp'?'Spot bidding':'Squeeze'}</span>${live?'':' <span class="mute small">ended</span>'}</td><td class="small">${hhmm(e.f)} <span class="mute">${ago(e.f)}</span></td><td class="small">${hhmm(e.l)} <span class="mute">${ago(e.l)}</span></td><td class="n">${fmtPx(p0)}</td>${ch==null?'<td class="n mute">–</td>':`<td class="n ${tn(ch)}">${pct(ch,1)}</td>`}<td class="small mute">${det(e)}</td></tr>`}).join(''):
+      `<tr><td colspan="7" class="mute" style="white-space:normal">${HIST.fl?'No coin has flagged in the last 24 hours.':'Nothing yet. Saved history has not loaded, so this fills while the page is open.'}</td></tr>`)+'</tbody>';
 }
 
 /* ---------- Indexes (TradingView-style market indexes from CoinGecko) ----------
@@ -1079,11 +1100,11 @@ function ixBuild(G,m,gold){
 }
 function ixRec(V){
   const t=now(),H=IX.H,l=H[H.length-1];if(l&&t-l.t<110000)return;
-  const v={};for(const k in V)if(V[k]!=null)v[k]=+V[k].toPrecision(7);H.push({t,v});
-  /* keep 2-minute points for 24h, one per 15 minutes before that, 14 days at most */
-  const out=[];let lastOld=0;for(const p of H){if(p.t<t-14*864e5)continue;if(p.t<t-864e5){if(p.t-lastOld<15*60000)continue;lastOld=p.t}out.push(p)}
-  IX.H=out;LS.set('ixh',out);
+  const v={};for(const k in V)if(V[k]!=null)v[k]=+V[k].toPrecision(7);H.push({t,v});ixPrune();
 }
+/* keep 2-minute points for 24h, about one per 15 minutes before that, 30 days at most */
+function ixPrune(){const t=now(),out=[];let lastOld=0;for(const p of IX.H.sort((a,b)=>a.t-b.t)){if(p.t<t-30*864e5)continue;if(p.t<t-864e5){if(p.t-lastOld<12*60000)continue;lastOld=p.t}out.push(p)}
+  IX.H=out;LS.set('ixh',out)}
 async function ixSupply(){
   if(now()-IX.supT<30*60000)return;IX.supT=now();
   const one=id=>getJ(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=8&interval=daily`).then(j=>{const a=(j.market_caps||[]).filter(p=>p[1]>0);if(a.length<2)return null;const e=a[a.length-1],at=ms=>a.reduce((b,p)=>Math.abs(p[0]-(e[0]-ms))<Math.abs(b[0]-(e[0]-ms))?p:b);return {now:e[1],d7:at(7*864e5)[1],d1:at(864e5)[1]}},()=>null);
@@ -1138,7 +1159,7 @@ function renderIdx(){
   const read=d=>{const c=ixCh(d.k,w);if(!c)return '<td></td>';const big=d.u==='d'?Math.abs(c.a)>=(d.k==='BTC.D'||d.inv?TH.d:TH.d/3):Math.abs(c.p)>=TH.p/2;if(!big)return '<td class="small mute">Flat</td>';const upish=c.a>0,good=d.inv?!upish:upish;return `<td class="small" style="white-space:normal;min-width:200px"><span class="${good?'up':'dn'}">${d.m[upish?0:1]}</span></td>`};
   $('#ixT').innerHTML='<thead><tr><th>Index</th><th class="n">Value</th><th class="n">1h</th><th class="n">24h</th><th class="n">7d</th><th>Reading ('+wl+')</th></tr></thead><tbody>'+
     IXD.map(d=>d.g?`<tr style="cursor:default"><td colspan="6" class="small mute" style="padding-top:14px">${d.g}</td></tr>`:`<tr data-ix="${d.k}"${d.k===IX.sel?' style="background:#1c2126"':''}><td><b>${d.k}</b> <span class="mute small">${d.n}</span></td><td class="n">${fIx(d,IX.c.V[0][d.k])}</td>${IXW.map(h=>cc(d,h)).join('')}${read(d)}</tr>`).join('')+'</tbody>';
-  $('#ixNote').textContent=`TOTAL is CoinGecko's total crypto market cap, which counts more coins than TradingView, so TOTAL and OTHERS read higher there while dominance figures land close. OTHERS is everything outside today's top 10 (${IX.c.top10.join(', ')}). BTC/GOLD uses ${IX.c.gold||'PAXG (not available right now)'} as the gold price. 1h and 7d changes are rebuilt from each coin's price change (supply assumed flat, except USDT and USDC whose real 7d supply is used), 24h from CoinGecko's market cap change. The free feed has no index history, so the solid line is recorded while this page is open (kept for 14 days in this browser); it updates about once a minute on this tab and every 5 minutes otherwise.`;
+  $('#ixNote').textContent=`TOTAL is CoinGecko's total crypto market cap, which counts more coins than TradingView, so TOTAL and OTHERS read higher there while dominance figures land close. OTHERS is everything outside today's top 10 (${IX.c.top10.join(', ')}). BTC/GOLD uses ${IX.c.gold||'PAXG (not available right now)'} as the gold price. 1h and 7d changes are rebuilt from each coin's price change (supply assumed flat, except USDT and USDC whose real 7d supply is used), 24h from CoinGecko's market cap change. The free feed has no index history, so the solid line is recorded: every 15 minutes by the saved-history recorder on GitHub, whether or not this page is open, and about once a minute while this tab is open. 30 days are kept.${HIST.fl?'':' Saved history has not loaded, so the line only covers time this page was open.'}`;
 }
 function ixSeries(k,h){
   const from=now()-h*36e5,R=IX.H.filter(p=>p.t>=from&&p.v[k]!=null).map(p=>({t:p.t,v:p.v[k]}));
@@ -1154,10 +1175,10 @@ function drawIx(){
   const x=t=>L+(t-t0)/(t1-t0)*iw,y=v=>T+ih-(v-lo)/(hi-lo)*ih;
   const tick=nice((hi-lo)/4);g.fillStyle='#8d96a0';g.strokeStyle='#22272d';
   for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){const yy=y(v);g.beginPath();g.moveTo(L,yy);g.lineTo(L+iw,yy);g.stroke();g.fillText(fIx(d,v),L+iw+6,yy+4)}
-  const ts=IX.r<=1?15*60000:IX.r<=24?4*36e5:864e5;for(let t=Math.ceil(t0/ts)*ts;t<=t1;t+=ts){const xx=x(t);if(xx>L+20&&xx<L+iw-20)g.fillText(IX.r>24?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):hhmm(t),xx-16,H-6)}
+  const ts=IX.r<=1?15*60000:IX.r<=24?4*36e5:IX.r<=168?864e5:5*864e5;for(let t=Math.ceil(t0/ts)*ts;t<=t1;t+=ts){const xx=x(t);if(xx>L+20&&xx<L+iw-20)g.fillText(IX.r>24?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):hhmm(t),xx-16,H-6)}
   if(E.length>1){g.strokeStyle='#8d96a0';g.setLineDash([4,4]);g.lineWidth=1.4;g.beginPath();E.forEach((p,i)=>i?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();g.setLineDash([]);
     E.forEach(p=>{if(!p.e)return;g.beginPath();g.arc(x(p.t),y(p.v),3.5,0,7);g.fillStyle='#171a1e';g.fill();g.stroke()})}
-  if(R.length){g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();R.forEach((p,i)=>i&&p.t-R[i-1].t<20*60000?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();if(R.length===1){g.fillStyle='#38bdf8';g.beginPath();g.arc(x(R[0].t),y(R[0].v),3,0,7);g.fill()}}
+  if(R.length){g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();R.forEach((p,i)=>i&&p.t-R[i-1].t<45*60000?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();if(R.length===1){g.fillStyle='#38bdf8';g.beginPath();g.arc(x(R[0].t),y(R[0].v),3,0,7);g.fill()}}
   g.lineWidth=1;IX.hv={pts:all.map(p=>({x:x(p.t),y:y(p.v),p})),d};
 }
 function ixTip(e){const h=IX.hv,tip=$('#ixtip');if(!h||!h.pts||!h.pts.length){tip.hidden=true;return}const r=$('#ixfig').getBoundingClientRect(),mx=e.clientX-r.left;
@@ -1168,6 +1189,53 @@ $('#ixfig').addEventListener('mousemove',ixTip);$('#ixfig').addEventListener('mo
 $('#ixWin').addEventListener('click',e=>{const h=+e.target.dataset.h;if(!h)return;IX.w=h;LS.set('ixw',h);renderIdx()});
 $('#ixRng').addEventListener('click',e=>{const h=+e.target.dataset.h;if(!h)return;IX.r=h;LS.set('ixr',h);renderIdx();drawIx()});
 $('#ixT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ix]');if(!tr)return;IX.sel=tr.dataset.ix;LS.set('ixs',IX.sel);renderIdx();drawIx()});
+
+/* ---------- saved history ----------
+   .github/workflows/record.yml records every 15 minutes, page open or not, into the repo's data branch:
+   index values (30 days), the Top 500 list and signal log, Hyperliquid and Bybit open interest and funding,
+   and each watchlist coin's 24h volume profile and biggest walls (with how long they have held).
+   Loaded on open and every 5 minutes, then merged with what this page records live. */
+const HIST={base:'https://raw.githubusercontent.com/TbagDonkey/Flow/data/',fl:null,ixT:0};
+const durS=ms=>ms>=36e5?(ms/36e5).toFixed(ms<36e6?1:0)+'h':Math.max(1,Math.round(ms/60000))+' min';
+async function histLoad(){
+  const q='?t='+Math.floor(now()/120000);
+  const [ix,fl]=await Promise.allSettled([getJ(HIST.base+'indexes.json'+q),getJ(HIST.base+'flow.json'+q)]);
+  try{if(ix.status==='fulfilled')histIx(ix.value)}catch(e){}
+  try{if(fl.status==='fulfilled')histFlow(fl.value)}catch(e){}
+  const t=fl.status==='fulfilled'&&fl.value.t;SRC['Saved history']=t?'recorded '+durS(now()-t)+' ago':(fl.reason&&String(fl.reason.message).startsWith('HTTP')?'not recorded yet':'did not load');renderSrc();
+}
+function histIx(j){
+  if(!j||!j.t||!j.t.length||j.t[j.t.length-1]<=HIST.ixT)return;HIST.ixT=j.t[j.t.length-1];
+  const ks=Object.keys(j.k),have=new Set(IX.H.map(p=>Math.round(p.t/3e5)));
+  j.t.forEach((t,i)=>{if(have.has(Math.round(t/3e5)))return;const v={};ks.forEach(k=>{const x=j.k[k][i];if(x!=null)v[k]=x});IX.H.push({t,v})});ixPrune();
+  const l=j.last;if(l&&l.V&&(!IX.c||IX.t<l.t)&&now()-l.t<6*36e5){IX.c={V:l.V,top10:l.top10||[],gold:l.gold,n:l.n};IX.t=l.t}
+  if(l&&l.sup&&!IX.sup)IX.sup=l.sup;
+  renderIdx();drawIx();
+}
+function histMerge(h,pts,keep){const first=h.length?h[0].t:Infinity,add=pts.filter(p=>p.t<first-60000&&p.t>=now()-keep);return add.length?add.concat(h):h}
+function histFlow(j){
+  if(!j||!j.t)return;HIST.fl=j;
+  if(j.cg&&j.cg.a&&j.cg.a.length&&(!SC.cg||SC.cgT<j.cg.t)){SC.cg=j.cg.a;SC.cgT=j.cg.t}
+  for(const n in j.hl||{}){const P=j.hl[n].map(a=>({t:a[0]*60000,px:a[1],oi:a[2],f:a[3]})),base=n.split(':').pop().replace(/^k(?=[A-Z])/,'');
+    if(WSET.has(base))REF.hlH.set(n,histMerge(REF.hlH.get(n)||[],P,25*36e5));
+    if(!n.includes(':'))SC.hist.set('hl:'+base,histMerge(SC.hist.get('hl:'+base)||[],P.map(p=>({t:p.t,oi:p.oi})),9e6))}
+  for(const b in j.by||{})SC.hist.set('by:'+b,histMerge(SC.hist.get('by:'+b)||[],j.by[b].map(a=>({t:a[0]*60000,oi:a[1]})),9e6));
+  for(const c in j.lv||{}){const o=j.lv[c],w=WD[c]||(WD[c]={liq:[]});
+    if(o.vp&&(!w.vp||!w.vp.p||w.vp.t<o.t))w.vp={t:o.t,p:o.vp};
+    if(o.dep&&(!w.dep||w.dep.t<o.dep.t))w.dep=o.dep}
+  renderWatch(true);renderScan(true);
+}
+/* lasting walls from the recorder for the coin on screen, if they have held 30 minutes or more */
+function histWalls(out){
+  const o=HIST.fl&&HIST.fl.lv&&HIST.fl.lv[st.coin],d=o&&o.dep;if(!d||now()-d.t>45*60000)return;
+  ['bid','ask'].forEach(sd=>{const w=d[sd];if(!w||d.t-w.since<30*60000)return;if(out.some(q=>/wall/i.test(q.kind)&&Math.abs(q.price/w.price-1)<.002))return;const held=durS(d.t-w.since);
+    out.push({kind:sd==='bid'?'Lasting bid wall':'Lasting ask wall',price:w.price,col:sd==='bid'?'#22c38e':'#f0506e',short:`${sd==='bid'?'Bid':'Ask'} wall held ${held}`,note:`${fmtUsd(w.usd)} resting on ${d.src}, in place for at least ${held} (checked every 15 minutes, last ${durS(now()-d.t)} ago).`})});
+}
+/* areas of interest for the coin on screen (absorption zones, liquidation clusters) and watchlist liquidations, kept in this browser */
+function aoiSave(){if(!D)return;const t=now();LS.set('aoi.'+st.coin,{t,absZ:D.absZ,liqs:D.liqs.filter(l=>t-l.t<4*36e5).slice(0,100)})}
+function aoiLoad(){const a=LS.get('aoi.'+st.coin,null),t=now();if(!a||t-a.t>4*36e5)return;D.absZ=(a.absZ||[]).filter(z=>t-z.t<4*36e5);D.liqs=(a.liqs||[]).filter(l=>t-l.t<4*36e5)}
+function wliqSave(){const o={},t=now();for(const c in WD){const l=(WD[c].liq||[]).filter(x=>t-x.t<25*36e5);if(l.length)o[c]=l.slice(-300).map(x=>[x.t,x.side==='long'?1:0,Math.round(x.usd)])}LS.set('wliq',{t,o})}
+function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(const c in a.o){const w=WD[c]||(WD[c]={liq:[]});w.liq=a.o[c].filter(x=>t-x[0]<25*36e5).map(x=>({t:x[0],side:x[1]?'long':'short',usd:x[2]})).concat(w.liq||[])}}
 
 /* ---------- UI wiring ---------- */
 const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',idx:'#indexes'};
@@ -1204,8 +1272,10 @@ const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx()});ro.observe($(
 segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===st.zk)));
 function renderSrc(){const parts=Object.entries(SRC).map(([k,v])=>`${k}: ${v}`);$('#srcs').textContent='Public exchange data, no keys. '+(parts.length?'Sources: '+parts.join(' · ')+'.':'')}
 
-resetD();setView(st.view);
+resetD();setView(st.view);wliqLoad();
+addEventListener('pagehide',()=>{aoiSave();wliqSave()});
 (async()=>{
+  histLoad();setInterval(histLoad,300000);setInterval(()=>{aoiSave();wliqSave()},30000);
   await loadRefs();renderSrc();
   startCoin(st.coin);
   liqAll();sweep();scHL();if(st.view==='scan')scRun(true);setInterval(()=>{if(st.view==='scan')scRun()},5000);

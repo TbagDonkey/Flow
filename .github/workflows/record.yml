@@ -1,0 +1,45 @@
+# Records dashboard history every 15 minutes into the `data` branch, so index.html has it the moment it opens.
+# The branch is rewritten as one commit each run, so the repo does not grow.
+name: Record history
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: record-history
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load saved history
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
+      - name: Record
+        env:
+          CG_KEY: ${{ secrets.CG_KEY }}
+        run: node scripts/record.mjs out
+      - name: Save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b data
+          git add -A
+          git -c user.name='flow-history' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "History $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+      - name: Keep the schedule alive
+        # GitHub pauses scheduled workflows in repos with no activity for 60 days; re-enabling each run prevents that
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/record.yml/enable" || true
