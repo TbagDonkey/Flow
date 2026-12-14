@@ -112,7 +112,7 @@ for (const c of shown) {
   for (const tf of DVC.TFS) {
     const e = CS.get(c + '|' + tf); if (!e) continue;
     for (const side of ['bull', 'bear']) {
-      const s = e.sc.sides[side].setup; if (!s) continue; const nr = DVC.near(L, s.pb, e.sc.atr, 1); if (!nr.length) continue;
+      const s = e.sc.sides[side].setup; if (!s) continue; if (px == null || Math.abs(px - s.pb) > 3 * e.sc.atr) continue; const nr = DVC.near(L, s.pb, e.sc.atr, 1); if (!nr.length) continue;
       live.push({ c, tf, side, state: s.state, pb: s.pb, bt: s.bt, lvl: nr[0].name, lp: nr[0].p, px });
       const key = s.state === 'trig' || s.state === 'trig_live' ? c + '|' + tf + '|' + side + '|' + s.tb + '|T' : c + '|' + tf + '|' + side + '|' + s.ta + '|F'; // one forming ping per leg
       if (s.state === 'set' || s.state === 'trig' || SENT[key]) continue; SENT[key] = T0; const bull = side === 'bull';
