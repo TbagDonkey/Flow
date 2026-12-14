@@ -2,7 +2,7 @@
    Run by .github/workflows/record.yml every 15 minutes. Usage: node scripts/record.mjs <data dir>
    Writes one file into the data dir (the `data` branch), read by index.html from raw.githubusercontent.com:
      flow.json     Top 500 universe, Hyperliquid and Bybit price / open interest / funding series,
-                   Top 500 signal log, and areas of interest per watchlist coin (24h volume profile, lasting walls)
+                   Top 500 signal log, and areas of interest per watchlist coin (24h volume profile, lasting walls, book imbalance samples)
    No keys needed. CG_KEY (a free CoinGecko demo key) is used if the repo has that secret.
    Exchanges that block GitHub's US runners (Binance answers 451) are tried, then skipped or swapped for a mirror. */
 import fs from 'node:fs';
@@ -210,8 +210,12 @@ async function doLevels() {
         d[sd] = b
       });
       o.dep = d;
+      /* book imbalance within 0.5% of price (bids minus asks over both), kept 25h so the page's book card has samples from while it was closed */
+      let bu = 0, au = 0; ok.forEach(j => { j.b.forEach(([p, q]) => { p = +p; if (p >= mid * .995) bu += p * +q }); j.a.forEach(([p, q]) => { p = +p; if (p <= mid * 1.005) au += p * +q }) });
+      if (bu + au > 0) o.bk = ((prev && prev.bk) || []).filter(x => x[0] >= tm(T - 25 * H)).concat([[tm(T), r6((bu - au) / (bu + au))]]);
     } else if (prev && prev.dep && T - prev.dep.t < 2 * H) o.dep = prev.dep;
     if (!o.vp && prev && prev.vp && T - prev.t < 2 * H) { o.vp = prev.vp; o.vpSrc = prev.vpSrc }
+    if (!o.bk && prev && prev.bk) o.bk = prev.bk.filter(x => x[0] >= tm(T - 25 * H));
     if (o.vp || o.dep) lvOut[c] = o;
   });
 }
