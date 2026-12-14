@@ -1,0 +1,47 @@
+# Divergence scanner for the Scanner tab: scans the watchlist and indexes, keeps POCs per exchange and the trigger log
+# in the `scan` branch (rewritten as one commit each run), and pings Discord when a coin has a divergence at a level.
+# Discord needs the repo secret DISCORD_WEBHOOK (Settings > Secrets and variables > Actions). GitHub runs schedules late
+# when busy, so pings can lag; the page itself scans live while it is open.
+name: Divergence scanner
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: divergence-scanner
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load saved state
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin scan; then git archive FETCH_HEAD | tar -x -C out; fi
+      - name: Scan
+        env:
+          CG_KEY: ${{ secrets.CG_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node scripts/scan.mjs out
+      - name: Save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b scan
+          git add -A
+          git -c user.name='flow-scanner' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Scan $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" scan
+      - name: Keep the schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/scan.yml/enable" || true
