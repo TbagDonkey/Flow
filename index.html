@@ -191,14 +191,6 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <p class="note" id="dvNote"></p>
     <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="dvSetB"></div></details>
     <details class="help" style="margin-top:8px" id="dvLogD"><summary>Trigger log and hit rates</summary><div id="dvLog"></div></details>
-    <details class="help" style="margin-top:8px"><summary>How it works</summary>
-      <p><b>Divergence.</b> RSI 14 on candle closes. A leg starts when RSI closes at 30 or lower (70 or higher for bearish). A bullish divergence is a lower low in price while RSI stays above its earlier low, after RSI has bounced. RSI closing back through 50 resets it, so a new one can form. Scalp: 5m, 15m, 30m. Swing: 4h, 12h, 1d, 1w, 1M.</p>
-      <p><b>States.</b> Forming: the open candle is making the divergence. Div in: a closed candle made it; it triggers when a later candle closes above that candle's body (below, for bearish). Triggered: that close happened. Win: price reaches the next POC on the other side. Fail: a close beyond the divergence low (high).</p>
-      <p><b>Levels.</b> POCs per exchange (Binance spot, Bybit, OKX, Coinbase, Hyperliquid) on your settings: new and naked 1D, 2D, 3D, 5D, 1W, 2W, 1M, and tapped 2D to 1M (nearest above and below, gone after 2 taps). Profiles are 24 rows from daily candles since 2023-09-01; 1D POCs use hourly candles, as one daily candle has no shape. Also Monday high and low, and the weekly, monthly and yearly opens. Near = within the chosen number of ATRs (14, on the divergence's timeframe) of the divergence low or high, with price still within 3 times that distance. Monday's high and low count once Monday has closed.</p>
-      <p><b>Flow.</b> For each setup at a level: spot CVD between the two lows (net buying into a lower low is a CVD divergence, ticked), perp flow, open interest, funding at the low, absorption on the low candle, and whether the turn is spot buying or just positions closing. Each counts for, against or neutral. The log keeps every trigger with its flow reading and result, so the hit rates show whether the flow calls it.</p>
-      <p><b>Indexes.</b> TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D are built from the top 30 coins' Binance candles weighted by supply and scaled to CoinGecko's live total, so they get divergences on every timeframe straight away. They have no volume, so no POCs or flow: only Monday high/low and the opens.</p>
-      <p><b>When the page is closed.</b> A GitHub job scans the watchlist and the indexes, keeps the log, and posts to Discord when a coin is at a level, if the repo has a DISCORD_WEBHOOK secret.</p>
-    </details>
   </section>
 </main>
 <footer id="srcs"></footer>
@@ -1570,7 +1562,7 @@ function dvSettings(){const o=DV.o,cb=(g,k,lab,on)=>`<label class="small" style=
   $('#dvSetB').innerHTML=row('Timeframes',DVC.TFS.map(t=>cb('tf',t,t+(DVC.TF[t].g==='scalp'?' scalp':' swing'),o.tf[t])).join(''))+
     row('Exchanges for POCs',DVC.VENS.map(v=>cb('ven',v,DVC.VEN[v],o.ven[v])).join(''))+
     row('New POCs',DVC.PER.map(p=>cb('new',p,p,o.new[p])).join(''))+row('Naked POCs',DVC.PER.map(p=>cb('naked',p,p,o.naked[p])).join(''))+
-    row('Tapped POCs (nearest above and below, gone after 2 taps)',DVC.TAPPER.map(p=>cb('tapped',p,p,o.tapped[p])).join(''))+
+    row('Tapped POCs',DVC.TAPPER.map(p=>cb('tapped',p,p,o.tapped[p])).join(''))+
     row('Other levels',cb('x','mon','Monday high / low',o.mon)+cb('x','wo','Weekly open',o.wo)+cb('x','mo','Monthly open',o.mo)+cb('x','yo','Yearly open',o.yo))+
     row('List',cb('x','idx','Indexes (TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D, USDC.D)',o.idx)+`<label class="small">Near a level = within <select id="dvK" style="min-height:30px">${[.5,1,1.5,2].map(k=>`<option value="${k}"${o.k===k?' selected':''}>${k}</option>`).join('')}</select> ATR of the divergence's timeframe</label>`)}
 function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)))}
