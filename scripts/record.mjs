@@ -133,7 +133,7 @@ async function doBinance() {
   if (bnPrem.size) try { (await getJ('https://fapi.binance.com/fapi/v1/fundingInfo')).forEach(x => bnFInt[x.symbol] = +x.fundingIntervalHours || 8) } catch (e) { }
 }
 
-/* ---- Top 500 signal log: the same two signals as the scanner, logged with first and last time seen ---- */
+/* ---- Top 500 signal log: the same three signals as the scanner (spot bidding, spot selling, squeeze), logged with first and last time seen ---- */
 const sigLog = (oldFl.sig || []).filter(e => e.l >= T - 48 * H);
 async function doSignals() {
   const cgA = cgList && cgList.a; if (!cgA || !bn24.length) return;
@@ -168,6 +168,8 @@ async function doSignals() {
     if (r.surge != null && r.v1 >= 150e3 && r.surge >= 1.8 && r.buy != null) {
       let sp = Math.log2(r.surge) * 1.5 + (r.buy - .5) * 20; if (r.h1 != null) sp += Math.max(-1.5, Math.min(1.5, r.h1 / 2)); if (r.d1 > 25) sp -= 1.5;
       if (sp >= 2.5 && r.buy >= .55 && !(r.h1 < -1)) log(r, 'sp', sp, { surge: r6(r.surge), buy: r6(r.buy), v1: r6(r.v1) });
+      let ss = Math.log2(r.surge) * 1.5 + (.5 - r.buy) * 20; if (r.d1 != null && r.d1 < -25) ss -= 1.5;
+      if (ss >= 2.5 && r.buy <= .45) log(r, 'ss', ss, { surge: r6(r.surge), buy: r6(r.buy), v1: r6(r.v1) });
     }
     if (r.f8 != null && r.f8 <= -.015 && r.h1 != null && (r.h1 >= .3 || (r.d1 >= 2 && r.h1 > -.3))) {
       const oi = oiH(r.s); const sq = Math.min(5, -r.f8 / .02) + Math.min(3, Math.max(0, r.h1)) + (r.d1 > 0 ? Math.min(1, r.d1 / 10) : 0) + (oi != null && oi > 1 ? .5 : 0);

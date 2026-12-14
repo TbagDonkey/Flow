@@ -157,12 +157,13 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 </main>
 <main id="vScan" hidden>
   <section class="band">
-    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Top 500 scanner</h1><p class="small" style="margin:0;max-width:95ch">The top 500 coins by market cap, scanned for two early signs of a move. Spot bidding: the last hour of spot volume well above normal with buyers in control. Short squeeze: funding deeply negative while price climbs, so shorts are paying to stay in a trade that is going against them. Refreshes about once a minute while this tab is open. Click a coin for the live view.</p></div></div>
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Top 500 scanner</h1><p class="small" style="margin:0;max-width:95ch">The top 500 coins by market cap, scanned for early signs of a move. Spot bidding: the last hour of spot volume well above normal with buyers in control. Spot selling: the same spike with sellers in control, and whether price is holding or giving way. Short squeeze: funding deeply negative while price climbs, so shorts are paying to stay in a trade that is going against them. Refreshes about once a minute while this tab is open. Click a coin for the live view.</p></div></div>
     <div class="grid2" style="margin-top:14px">
       <div><h2>Spot bidding</h2><p class="small" style="margin:0 0 6px">Binance spot volume in the last hour at 2x a normal hour or more, with taker buys above 55%. "Early" means up less than 10% on the day.</p><div class="scroll"><table id="scA" class="sc"></table></div></div>
+      <div><h2>Spot selling</h2><p class="small" style="margin:0 0 6px">Binance spot volume in the last hour at 2x a normal hour or more, with taker sells above 55%. "Price holding" means someone is absorbing the selling; "price dropping" means sellers are winning.</p><div class="scroll"><table id="scS" class="sc"></table></div></div>
       <div><h2>Short squeeze</h2><p class="small" style="margin:0 0 6px">Funding at -0.015% per 8h or lower (averaged over Binance, Bybit and Hyperliquid) while price rises. Shorts adding is fuel still to burn; shorts closing means the squeeze has started.</p><div class="scroll"><table id="scB" class="sc"></table></div></div>
     </div>
-    <h2 style="margin-top:24px">Signal log, last 24 hours</h2><p class="small" style="margin:0 0 6px">Every coin that flagged spot bidding or a short squeeze, recorded every 15 minutes even while this page is closed, plus anything seen while it was open. Price change is from when it was first flagged.</p>
+    <h2 style="margin-top:24px">Signal log, last 24 hours</h2><p class="small" style="margin:0 0 6px">Every coin that flagged spot bidding, spot selling or a short squeeze, recorded every 15 minutes even while this page is closed, plus anything seen while it was open. Price change is from when it was first flagged.</p>
     <div class="scroll" style="max-height:40vh;overflow-y:auto"><table id="scL" class="sc"></table></div>
     <div class="chead" style="margin-top:24px"><h2 style="margin:0">All coins</h2><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><input id="scQ" placeholder="Find a coin" autocomplete="off" spellcheck="false" aria-label="Find a coin" style="width:10em;text-transform:uppercase"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="scMine" style="min-height:20px;width:20px"> Only where I trade (Binance or KuCoin spot, Hyperliquid or Blofin perps)</label></div></div>
     <div class="scroll" style="max-height:75vh;overflow-y:auto"><table id="scT" class="sc"></table></div>
@@ -962,8 +963,9 @@ function scRow(x){
   const where=[b&&'Binance spot',SC.kc.has(s)&&'KuCoin spot',hn&&'Hyperliquid',SC.bf.has(s)&&'Blofin',bp&&'Binance perp',by&&'Bybit'].filter(Boolean);
   const mine=!!(b||SC.kc.has(s)||hn||SC.bf.has(s));
   let sp=null;if(surge!=null&&v1>=150e3&&surge>=1.8){sp=Math.log2(surge)*1.5;if(tk)sp+=(tk.buy-.5)*20;if(h1!=null)sp+=Math.max(-1.5,Math.min(1.5,h1/2));if(d1>25)sp-=1.5}
+  let ss=null;if(surge!=null&&v1>=150e3&&surge>=1.8){ss=Math.log2(surge)*1.5;if(tk)ss+=(.5-tk.buy)*20;if(d1!=null&&d1<-25)ss-=1.5}
   let sq=null;if(f8!=null&&f8<=-.015&&h1!=null&&(h1>=.3||(d1>=2&&h1>-.3))){sq=Math.min(5,-f8/.02)+Math.min(3,Math.max(0,h1))+(d1>0?Math.min(1,d1/10):0)+(oi!=null&&oi>1?.5:0)}
-  return {s,n:x.n,r:x.r,px,h1,d1,w1:x.w1,v1,surge,buy:tk?tk.buy:null,net:tk?tk.net:null,F,f8,oi,where,mine,sp,sq,sig:Math.max(sp||0,sq||0)||null,b,bp}
+  return {s,n:x.n,r:x.r,px,h1,d1,w1:x.w1,v1,surge,buy:tk?tk.buy:null,net:tk?tk.net:null,F,f8,oi,where,mine,sp,ss,sq,sig:Math.max(sp||0,ss||0,sq||0)||null,b,bp}
 }
 /* stage 2: taker buys for volume standouts, Binance open interest for squeeze candidates; capped per pass for rate limits */
 async function scConfirm(rows){
@@ -999,19 +1001,25 @@ function renderScan(force){
   const oC=r=>r.oi==null?'<td class="n mute">–</td>':`<td class="n ${tn(r.oi)}" title="${oiR(r)||'Open interest about flat over the last hour.'}">${pct(r.oi,1)}</td>`;
   const coin=r=>`<td><b>${r.s}</b> <span class="mute small">${r.r?'#'+r.r:''}</span></td>`;
   const A=all.filter(r=>r.sp!=null&&r.sp>=2.5&&r.buy!=null&&r.buy>=.55&&!(r.h1<-1)).sort((a,b)=>b.sp-a.sp).slice(0,12);
+  const S=all.filter(r=>r.ss!=null&&r.ss>=2.5&&r.buy!=null&&r.buy<=.45).sort((a,b)=>b.ss-a.ss).slice(0,12);
   const B=all.filter(r=>r.sq!=null&&r.sq>=2).sort((a,b)=>b.sq-a.sq).slice(0,12);
   const early=r=>r.d1==null?'':r.d1>=20?`<span class="warn">already up ${r.d1.toFixed(0)}% today</span>`:r.d1<10?'<span class="up">early</span>':'';
   const none=(n,t)=>`<tr><td colspan="${n}" class="mute" style="white-space:normal">${t}</td></tr>`;
   const loading=!SC.b1hT&&!SC.byT;
   $('#scA').innerHTML='<thead><tr><th>Coin</th><th class="n">1h</th><th class="n">24h</th><th class="n">Spot volume 1h</th><th class="n">Buyers 1h</th><th></th></tr></thead><tbody>'+
     (A.length?A.map(r=>`<tr data-c="${r.s}">${coin(r)}${cell(r.h1)}${cell(r.d1)}${vC(r)}${bC(r)}<td>${early(r)}</td></tr>`).join(''):none(6,loading?'Loading…':'No coin has spot volume at 2x normal with buyers in control right now.'))+'</tbody>';
+  const sC=r=>`<td class="n dn" title="Taker sells were ${((1-r.buy)*100).toFixed(0)}% of Binance spot volume in the last hour, net ${sUsd(r.net)}">${((1-r.buy)*100).toFixed(0)}% <span class="mute">${sUsd(r.net)}</span></td>`;
+  const hold=r=>r.h1==null?'':r.h1>-.5?'<span class="warn">price holding</span> <span class="mute">selling absorbed</span>':'<span class="dn">price dropping</span>';
+  const late=r=>r.d1!=null&&r.d1<=-20?` <span class="mute">already down ${(-r.d1).toFixed(0)}% today</span>`:'';
+  $('#scS').innerHTML='<thead><tr><th>Coin</th><th class="n">1h</th><th class="n">24h</th><th class="n">Spot volume 1h</th><th class="n">Sellers 1h</th><th></th></tr></thead><tbody>'+
+    (S.length?S.map(r=>`<tr data-c="${r.s}">${coin(r)}${cell(r.h1)}${cell(r.d1)}${vC(r)}${sC(r)}<td class="small" style="white-space:normal;min-width:140px">${hold(r)}${late(r)}</td></tr>`).join(''):none(6,loading?'Loading…':'No coin has spot volume at 2x normal with sellers in control right now.'))+'</tbody>';
   $('#scB').innerHTML='<thead><tr><th>Coin</th><th class="n">1h</th><th class="n">24h</th><th class="n">Funding 8h</th><th class="n">OI 1h</th><th></th></tr></thead><tbody>'+
     (B.length?B.map(r=>`<tr data-c="${r.s}">${coin(r)}${cell(r.h1)}${cell(r.d1)}${fC(r)}${oC(r)}<td class="small" style="white-space:normal;min-width:160px">${r.oi==null?'<span class="mute">OI change pending</span>':r.oi>1?'<span class="up">shorts adding</span>':r.oi<-1?'<span class="warn">shorts closing</span>':'<span class="mute">OI flat</span>'} ${early(r)}</td></tr>`).join(''):none(6,loading?'Loading…':'No coin has deeply negative funding with price rising right now.'))+'</tbody>';
-  scLog(A,'sp');scLog(B,'sq');renderLog(all);
+  scLog(A,'sp');scLog(S,'ss');scLog(B,'sq');renderLog(all);
   let rows=all;const q=SC.q;if(q)rows=rows.filter(r=>r.s.includes(q)||String(r.n).toUpperCase().includes(q));if(SC.mine)rows=rows.filter(r=>r.mine);
   const ws=SC.ws,G=SCK[ws.k]||SCK.r;rows.sort((x,y)=>{const a=G(x),b=G(y);if(a==null&&b==null)return (x.r||1e9)-(y.r||1e9);if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*ws.d});
   const th=(k,t,n,tip)=>`<th class="${n?'n ':''}sortable" tabindex="0" data-k="${k}"${tip?` title="${tip}"`:''} aria-sort="${ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${t}${ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
-  const sig=r=>{const t=[];if(r.sp!=null&&r.sp>=2.5&&r.buy!=null&&r.buy>=.55)t.push('<span class="pill up">Spot bidding</span>');else if(r.surge>=2)t.push('<span class="pill">Volume spike</span>');if(r.sq!=null&&r.sq>=2)t.push('<span class="pill up">Squeeze</span>');else if(r.f8!=null&&r.f8<=-.03)t.push('<span class="pill">Shorts crowded</span>');return t.join(' ')};
+  const sig=r=>{const t=[];if(r.sp!=null&&r.sp>=2.5&&r.buy!=null&&r.buy>=.55)t.push('<span class="pill up">Spot bidding</span>');else if(r.ss!=null&&r.ss>=2.5&&r.buy!=null&&r.buy<=.45)t.push('<span class="pill dn">Spot selling</span>');else if(r.surge>=2)t.push('<span class="pill">Volume spike</span>');if(r.sq!=null&&r.sq>=2)t.push('<span class="pill up">Squeeze</span>');else if(r.f8!=null&&r.f8<=-.03)t.push('<span class="pill">Shorts crowded</span>');return t.join(' ')};
   $('#scT').innerHTML=`<thead><tr>${th('r','#',1)}${th('coin','Coin')}${th('px','Price',1)}${th('h1','1h',1)}${th('d1','24h',1)}${th('w1','7d',1)}${th('surge','Spot volume 1h',1,'Binance spot volume in the last hour against a normal hour of the last 24h')}${th('buy','Buyers 1h',1,'Share of Binance spot volume from takers buying, checked for coins with a volume spike')}${th('f8','Funding 8h',1,'Average funding per 8h across Binance, Bybit and Hyperliquid')}${th('oi','OI 1h',1)}${th('sig','Signal')}<th>Trade on</th></tr></thead><tbody>`+
     (rows.length?rows.map(r=>`<tr data-c="${r.s}"><td class="n mute">${r.r||''}</td><td><b>${r.s}</b> <span class="mute small">${esc(r.n)}</span></td><td class="n">${fmtPx(r.px)}</td>${cell(r.h1)}${cell(r.d1)}${cell(r.w1)}${vC(r)}${bC(r)}${fC(r)}${oC(r)}<td>${sig(r)}</td><td class="small mute" style="white-space:normal;min-width:180px">${r.where.join(', ')||'none of the tracked venues'}</td></tr>`).join(''):none(12,SC.cg||SC.b24.length?'No coin matches.':'Loading…'))+'</tbody>';
   const nb=all.filter(r=>r.b).length,nf=all.filter(r=>r.f8!=null).length,age=SC.cgT?Math.round((now()-SC.cgT)/60000):null;
@@ -1021,7 +1029,7 @@ function renderScan(force){
 
 /* signal log: the page's own sightings (kept in this browser) merged with the recorder's */
 function scLog(list,k){const t=now(),L=SC.log;let ch=false;
-  for(const r of list){const sc=k==='sp'?r.sp:r.sq,snap={px:r.px,h1:r.h1,d1:r.d1,surge:r.surge,buy:r.buy,f8:r.f8,oi:r.oi},e=L.find(q=>q.s===r.s&&q.k===k&&t-q.l<2*36e5);
+  for(const r of list){const sc=k==='sp'?r.sp:k==='ss'?r.ss:r.sq,snap={px:r.px,h1:r.h1,d1:r.d1,surge:r.surge,buy:r.buy,f8:r.f8,oi:r.oi},e=L.find(q=>q.s===r.s&&q.k===k&&t-q.l<2*36e5);
     if(e){if(t-e.l<60000)continue;e.l=t;if(sc>e.peak){e.peak=sc;e.at=snap}}else L.push({s:r.s,k,f:t,l:t,peak:sc,at:snap,first:snap});ch=true}
   if(ch){SC.log=L.filter(e=>e.l>=t-48*36e5);LS.set('sclog',SC.log)}}
 function renderLog(all){
@@ -1029,10 +1037,10 @@ function renderLog(all){
   ((HIST.fl&&HIST.fl.sig)||[]).forEach(put);SC.log.forEach(put);
   const cur=new Map(all.map(r=>[r.s,r])),ago=x=>{const m=Math.round((t-x)/60000);return m<2?'just now':m<60?m+' min ago':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m ago'};
   const L=[...M.values()].sort((a,b)=>b.l-a.l).slice(0,40);
-  const det=e=>{const a=e.at||{};return e.k==='sp'?`${a.surge!=null?(+a.surge).toFixed(1)+'x volume':''}${a.buy!=null?', '+Math.round(a.buy*100)+'% buyers':''}`:`${a.f8!=null?'funding '+(+a.f8).toFixed(3)+'%':''}${a.oi!=null?', OI '+pct(a.oi,1):''}`};
+  const det=e=>{const a=e.at||{};return e.k==='sp'?`${a.surge!=null?(+a.surge).toFixed(1)+'x volume':''}${a.buy!=null?', '+Math.round(a.buy*100)+'% buyers':''}`:e.k==='ss'?`${a.surge!=null?(+a.surge).toFixed(1)+'x volume':''}${a.buy!=null?', '+Math.round((1-a.buy)*100)+'% sellers':''}${a.h1!=null?', price '+(a.h1>-.5?'holding':'dropping'):''}`:`${a.f8!=null?'funding '+(+a.f8).toFixed(3)+'%':''}${a.oi!=null?', OI '+pct(a.oi,1):''}`};
   $('#scL').innerHTML='<thead><tr><th>Coin</th><th>Signal</th><th>First seen</th><th>Last seen</th><th class="n">Price then</th><th class="n">Since then</th><th>At its strongest</th></tr></thead><tbody>'+
     (L.length?L.map(e=>{const r=cur.get(e.s),p0=e.first&&e.first.px,ch=r&&r.px&&p0?(r.px/p0-1)*100:null,live=t-e.l<20*60000;
-      return `<tr data-c="${e.s}"><td><b>${e.s}</b></td><td><span class="pill${live?' up':''}">${e.k==='sp'?'Spot bidding':'Squeeze'}</span>${live?'':' <span class="mute small">ended</span>'}</td><td class="small">${hhmm(e.f)} <span class="mute">${ago(e.f)}</span></td><td class="small">${hhmm(e.l)} <span class="mute">${ago(e.l)}</span></td><td class="n">${fmtPx(p0)}</td>${ch==null?'<td class="n mute">–</td>':`<td class="n ${tn(ch)}">${pct(ch,1)}</td>`}<td class="small mute">${det(e)}</td></tr>`}).join(''):
+      return `<tr data-c="${e.s}"><td><b>${e.s}</b></td><td><span class="pill${live?(e.k==='ss'?' dn':' up'):''}">${e.k==='sp'?'Spot bidding':e.k==='ss'?'Spot selling':'Squeeze'}</span>${live?'':' <span class="mute small">ended</span>'}</td><td class="small">${hhmm(e.f)} <span class="mute">${ago(e.f)}</span></td><td class="small">${hhmm(e.l)} <span class="mute">${ago(e.l)}</span></td><td class="n">${fmtPx(p0)}</td>${ch==null?'<td class="n mute">–</td>':`<td class="n ${tn(ch)}">${pct(ch,1)}</td>`}<td class="small mute">${det(e)}</td></tr>`}).join(''):
       `<tr><td colspan="7" class="mute" style="white-space:normal">${HIST.fl?'No coin has flagged in the last 24 hours.':'Nothing yet. Saved history has not loaded, so this fills while the page is open.'}</td></tr>`)+'</tbody>';
 }
 
