@@ -186,7 +186,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 <main id="vDiv" hidden>
   <section class="band">
     <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Divergence scanner</h1><p class="small" style="margin:0;max-width:95ch">RSI divergences into POCs and key levels, refreshing all the time. A coin jumps to the top, highlighted, when a divergence is forming, waiting or triggering near a level, with price still close to it. Alerts fire only then, with the level and the price. Click a coin for its live flow.</p></div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button></div><div class="seg" role="group" aria-label="List" id="dvMode"><button data-m="list">All coins</button><button data-m="active" title="Every coin in a divergence off a POC that RSI has not yet reset through 50">Active divs</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
     <div class="scroll" style="margin-top:12px"><table id="dvT" class="sc"></table></div>
     <p class="note" id="dvNote"></p>
     <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="dvSetB"></div></details>
@@ -1286,14 +1286,20 @@ function scanSide(cs,R,nC,sd){
       if(A.done){A.done=false;A.mx=r}A.p=p;A.pi=i}
     if(r<A.r){A.r=r;A.ri=i;A.mx=r}
     return 'armed'};
-  for(let i=15;i<nC;i++){S.T=null;const ev=step(S,i,true);if(ev==='trig')trig.push(S.T)}
+  /* S.last = the newest divergence in the leg still running (RSI not back through 50): set, or triggered and not failed */
+  for(let i=15;i<nC;i++){S.T=null;const ev=step(S,i,true);if(ev==='trig')trig.push(S.T);
+    if(ev==='div')S.last={k:'set',ia:S.B.ai,pa:S.B.ap,ra:S.B.ar,ib:S.B.i,pb:S.B.p,rb:S.B.r,bt:S.B.bt};
+    else if(ev==='trig')S.last=Object.assign({k:'trig'},S.T);
+    else if(ev==='broken'||ev==='stale'||ev==='reset'||!S.A)S.last=null;
+    else if(S.last&&S.last.k==='trig'&&C(i)<S.last.pb)S.last=null}
   const cl=o=>o&&Object.assign({},o),closed={A:cl(S.A),B:cl(S.B)};let live=null;
   if(nC<cs.length){const L={A:cl(S.A),B:cl(S.B)};live=step(L,nC,false);if(live==='div')closed.liveB=L.B;if(live==='trig')closed.liveT=L.T}
   const un=v=>sd>0?v:-v;
   const fix=t=>t&&{side:sd>0?'bull':'bear',ia:t.ia,pa:un(t.pa),ra:sd>0?t.ra:100-t.ra,ib:t.ib,pb:un(t.pb),rb:sd>0?t.rb:100-t.rb,bt:un(t.bt),it:t.it};
   const B=closed.B&&{side:sd>0?'bull':'bear',ia:closed.B.ai,pa:un(closed.B.ap),ra:sd>0?closed.B.ar:100-closed.B.ar,ib:closed.B.i,pb:un(closed.B.p),rb:sd>0?closed.B.r:100-closed.B.r,bt:un(closed.B.bt)};
   const LB=closed.liveB&&{side:sd>0?'bull':'bear',ia:closed.liveB.ai,pa:un(closed.liveB.ap),ra:sd>0?closed.liveB.ar:100-closed.liveB.ar,ib:closed.liveB.i,pb:un(closed.liveB.p),rb:sd>0?closed.liveB.r:100-closed.liveB.r,bt:un(closed.liveB.bt)};
-  return {armed:!!closed.A,B,live,LB,LT:fix(closed.liveT),trig:trig.map(fix)};
+  const LG=S.last&&Object.assign(fix(S.last),{k:S.last.k});
+  return {armed:!!closed.A,B,live,LB,LT:fix(closed.liveT),trig:trig.map(fix),leg:LG};
 }
 /* scan one coin + timeframe. Returns the current setup (forming / set / about to trigger / triggered recently) for each side */
 function divScan(cs,tf,now){
@@ -1307,7 +1313,8 @@ function divScan(cs,tf,now){
     else if(s.B)st=Object.assign({state:'set'},s.B);
     else if(lastT&&nC-1-lastT.it<3)st=Object.assign({state:'trig'},lastT);
     if(st){st.tf=tf;st.tb=cs[st.ib].t;st.ta=cs[st.ia]?cs[st.ia].t:st.tb;st.ext=st.state==='forming'?st.pb:st.pb;st.closeAt=tfEnd(cs[cs.length-1].t,tf)}
-    out.sides[side]={armed:s.armed,setup:st}}
+    let leg=null;if(s.leg){leg=Object.assign({state:s.leg.k,tf,tb:cs[s.leg.ib].t},s.leg);if(s.leg.k==='trig'){leg.tt=tfEnd(cs[s.leg.it].t,tf);leg.entry=cs[s.leg.it].c}}
+    out.sides[side]={armed:s.armed,setup:st,leg}}
   return out}
 /* trade result after a trigger: win at the target, fail on a close beyond the div low, expired after 60 candles */
 function outcome(cs,t,target){
@@ -1528,8 +1535,24 @@ const SIDE=s=>s==='bull'?'Bullish':'Bearish';
 const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+'m':m<1440?Math.floor(m/60)+'h '+(m%60)+'m':Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h'};
 function dvState(s){const side=s.side==='bull',cl=mins(s.closeAt-now());
   return s.state==='forming'?`div forming, candle closes in ${cl}`:s.state==='set'?`div in, triggers on a close ${side?'above':'below'} ${dvP(s.bt)}`:s.state==='trig_live'?`triggers if it closes here (in ${cl})`:`triggered ${mins(now()-s.tt)} ago`}
+/* Active divs: every coin whose newest divergence started at a POC and whose RSI leg has not closed back through 50 */
+function dvActive(list){const out=[];
+  for(const c of list){const px=dvPx(c),L=dvLv(c).filter(x=>x.poc||isIdx(c));
+    for(const tf of DVC.TFS){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
+      for(const side of ['bull','bear']){const g=e.sc.sides[side].leg;if(!g)continue;const nr=DVC.near(L,g.pb,e.sc.atr,DV.o.k);if(!nr.length)continue;
+        out.push(Object.assign({},g,{c,px,atr:e.sc.atr,rsi:e.sc.rsi,lv:nr,key:c+'|'+tf+'|'+side+'|'+g.tb,closeAt:DVC.tfEnd(e.cs[e.cs.length-1].t,tf)}))}}}
+  return out.sort((a,b)=>((b.state==='trig')-(a.state==='trig'))||(DVC.TF[b.tf].ms-DVC.TF[a.tf].ms))}
+function dvRenderActive(list){const A=dvActive(list);
+  const body=A.map(s=>{DV.cur=s.c;const bull=s.side==='bull',x=s.lv[0],idx=isIdx(s.c);
+    const mv=s.state==='trig'&&s.px!=null&&s.atr?((bull?1:-1)*(s.px-s.entry)/s.atr):null;
+    const stt=s.state==='trig'?`triggered ${mins(now()-s.tt)} ago at ${dvP(s.entry)}${mv!=null?` <span class="${mv>=0?'up':'dn'}">${mv>=0?'+':''}${mv.toFixed(1)} ATR since</span>`:''}`:`div in, triggers on a close ${bull?'above':'below'} ${dvP(s.bt)}`;
+    const r=s.rsi,f=idx?null:dvFlow(Object.assign({},s,{state:s.state==='trig'?'trig':'set'}));
+    return `<tr${idx?'':` data-c="${s.c}"`}><td><b>${s.c}</b>${idx?' <span class="mute small">index</span>':''}</td><td class="n">${s.px==null?'…':dvP(s.px)}</td><td style="white-space:normal;min-width:240px"><span class="pill ${bull?'up':'dn'}">${s.tf} ${SIDE(s.side)}</span> <span class="small">${stt}</span></td><td style="white-space:normal;min-width:200px">${esc(x.name)} <b>${dvP(x.p)}</b> <span class="mute small">${x.d.toFixed(1)} ATR from the ${bull?'low':'high'} ${dvP(s.pb)}</span></td><td class="n">${r==null?'–':r.toFixed(0)} <span class="mute small">${r==null?'':(bull?r>=50:r<=50)?'past 50, resets if it closes there':Math.abs(50-r).toFixed(0)+' to 50'}</span></td><td>${idx?'<span class="mute small">–</span>':f?`<span class="pill ${f.verdict==='backs'?'up':f.verdict==='against'?'dn':''}" title="${esc(f.c.map(y=>(y.v>0?'+ ':y.v<0?'- ':'0 ')+y.t).join('\n'))}">${DVC.VERDICT[f.verdict]}</span>${f.cvd?' <span class="up small">CVD ✓</span>':''}`:'<span class="mute small">reading…</span>'}</td></tr>`}).join('');
+  $('#dvT').innerHTML='<thead><tr><th>Coin</th><th class="n">Price</th><th>Divergence</th><th>POC it came off</th><th class="n">RSI now</th><th>Flow</th></tr></thead><tbody>'+(body||'<tr><td colspan="6" class="mute" style="white-space:normal">No coin is in a divergence off a POC right now. POCs load for a coin once its RSI hits 30 or 70.</td></tr>')+'</tbody>';
+  $('#dvNote').textContent=`${A.length} active: divergences that started within ${DV.o.k} ATR of a POC, still set or triggered and not failed, with RSI not yet back through 50. Triggered first, then higher timeframes.`}
 function dvRender(force){
   if(st.view!=='div'||(!force&&now()-DV.rlast<1500))return;DV.rlast=now();
+  if(DV.o.mode==='active'){const {shown}=dvCoins();dvRenderActive(shown.concat(DV.o.idx?DVC.IDX:[]));dvLogRender();return}
   const {shown}=dvCoins(),list=shown.concat(DV.o.idx?DVC.IDX:[]),rows=list.map(dvRow).filter(r=>r.px!=null||(!isIdx(r.c)&&(!DV.uni.bn||dvPrim(r.c))));
   const score=r=>r.top?(r.top.at?100:50)+ST_RANK[r.top.state]*10:r.armed.length?10:0;
   rows.sort((a,b)=>score(b)-score(a)||(a.nlp==null)-(b.nlp==null)||Math.abs(a.nlp||0)-Math.abs(b.nlp||0));
@@ -1565,7 +1588,7 @@ function dvSettings(){const o=DV.o,cb=(g,k,lab,on)=>`<label class="small" style=
     row('Tapped POCs',DVC.TAPPER.map(p=>cb('tapped',p,p,o.tapped[p])).join(''))+
     row('Other levels',cb('x','mon','Monday high / low',o.mon)+cb('x','wo','Weekly open',o.wo)+cb('x','mo','Monthly open',o.mo)+cb('x','yo','Yearly open',o.yo))+
     row('List',cb('x','idx','Indexes (TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D, USDC.D)',o.idx)+`<label class="small">Near a level = within <select id="dvK" style="min-height:30px">${[.5,1,1.5,2].map(k=>`<option value="${k}"${o.k===k?' selected':''}>${k}</option>`).join('')}</select> ATR of the divergence's timeframe</label>`)}
-function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)))}
+function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)));document.querySelectorAll('#dvMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===(DV.o.mode||'list'))))}
 /* what the GitHub scanner saved: POCs per exchange, its trigger log, global market caps */
 async function dvRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/scan/scan.json?t='+Math.floor(now()/60000));if(j&&j.t){DV.rec=j;if(j.g&&!DV.g)DV.g=j.g;SRC['GitHub scanner']='ran '+durS(now()-j.t)+' ago';dvRender(true)}}catch(e){SRC['GitHub scanner']='not saved yet'}}
 
@@ -1602,6 +1625,7 @@ $('#wlT').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.ta
 $('#wlT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 
 dvSettings();dvUniSet();$('#dvAl').checked=!!DV.o.alert;
+$('#dvMode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;DV.o.mode=m;dvSave();dvUniSet();dvRender(true)});
 $('#dvUni').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u)return;DV.o.uni=u;dvSave();dvUniSet();dvRender(true);dvRun()});
 $('#dvAl').addEventListener('change',async e=>{DV.o.alert=e.target.checked;dvSave();if(DV.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
 $('#dvSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='dvK'){DV.o.k=+t.value;dvSave();dvRender(true);return}const g=t.dataset.g,k=t.dataset.k;if(!g)return;if(g==='x')DV.o[k]=t.checked;else DV.o[g][k]=t.checked;dvSave();dvRender(true);if(k==='idx')dvRun()});
