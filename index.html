@@ -185,7 +185,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 </main>
 <main id="vDiv" hidden>
   <section class="band">
-    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Divergence scanner</h1><p class="small" style="margin:0;max-width:95ch">RSI divergences into POCs and key levels, refreshing all the time. A coin jumps to the top, highlighted, when a divergence is forming, waiting or triggering near a level. Alerts fire only then, with the level and the price. Click a coin for its live flow.</p></div>
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Divergence scanner</h1><p class="small" style="margin:0;max-width:95ch">RSI divergences into POCs and key levels, refreshing all the time. A coin jumps to the top, highlighted, when a divergence is forming, waiting or triggering near a level, with price still close to it. Alerts fire only then, with the level and the price. Click a coin for its live flow.</p></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
     <div class="scroll" style="margin-top:12px"><table id="dvT" class="sc"></table></div>
     <p class="note" id="dvNote"></p>
@@ -194,7 +194,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <details class="help" style="margin-top:8px"><summary>How it works</summary>
       <p><b>Divergence.</b> RSI 14 on candle closes. A leg starts when RSI closes at 30 or lower (70 or higher for bearish). A bullish divergence is a lower low in price while RSI stays above its earlier low, after RSI has bounced. RSI closing back through 50 resets it, so a new one can form. Scalp: 5m, 15m, 30m. Swing: 4h, 12h, 1d, 1w, 1M.</p>
       <p><b>States.</b> Forming: the open candle is making the divergence. Div in: a closed candle made it; it triggers when a later candle closes above that candle's body (below, for bearish). Triggered: that close happened. Win: price reaches the next POC on the other side. Fail: a close beyond the divergence low (high).</p>
-      <p><b>Levels.</b> POCs per exchange (Binance spot, Bybit, OKX, Coinbase, Hyperliquid) on your settings: new and naked 1D, 2D, 3D, 5D, 1W, 2W, 1M, and tapped 2D to 1M (nearest above and below, gone after 2 taps). Profiles are 24 rows from daily candles since 2023-09-01; 1D POCs use hourly candles, as one daily candle has no shape. Also Monday high and low, and the weekly, monthly and yearly opens. Near = within the chosen number of ATRs (14, on the divergence's timeframe) of the divergence low or high.</p>
+      <p><b>Levels.</b> POCs per exchange (Binance spot, Bybit, OKX, Coinbase, Hyperliquid) on your settings: new and naked 1D, 2D, 3D, 5D, 1W, 2W, 1M, and tapped 2D to 1M (nearest above and below, gone after 2 taps). Profiles are 24 rows from daily candles since 2023-09-01; 1D POCs use hourly candles, as one daily candle has no shape. Also Monday high and low, and the weekly, monthly and yearly opens. Near = within the chosen number of ATRs (14, on the divergence's timeframe) of the divergence low or high, with price still within 3 times that distance. Monday's high and low count once Monday has closed.</p>
       <p><b>Flow.</b> For each setup at a level: spot CVD between the two lows (net buying into a lower low is a CVD divergence, ticked), perp flow, open interest, funding at the low, absorption on the low candle, and whether the turn is spot buying or just positions closing. Each counts for, against or neutral. The log keeps every trigger with its flow reading and result, so the hit rates show whether the flow calls it.</p>
       <p><b>Indexes.</b> TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D are built from the top 30 coins' Binance candles weighted by supply and scaled to CoinGecko's live total, so they get divergences on every timeframe straight away. They have no volume, so no POCs or flow: only Monday high/low and the opens.</p>
       <p><b>When the page is closed.</b> A GitHub job scans the watchlist and the indexes, keeps the log, and posts to Discord when a coin is at a level, if the repo has a DISCORD_WEBHOOK secret.</p>
@@ -1369,7 +1369,8 @@ function levels(lv,live,px,prim,o){const out=[],T=Date.now(),PL={'1D':'Daily','2
       out.push(L)}
     out.push(...Object.values(tap))}
   if(prim){const ws=pStart(T,'1W'),mon=prim.d&&prim.d.find(k=>k.t===ws);
-    if(mon&&(!o||o.mon)){const lv=T<ws+DAY?' (forming)':'';out.push({p:mon.h,name:'Monday high'+lv,kind:'mon'},{p:mon.l,name:'Monday low'+lv,kind:'mon'})}
+    /* Monday's range counts once Monday has closed (while it forms, its low is just today's low) */
+    if(mon&&(!o||o.mon)&&T>=ws+DAY)out.push({p:mon.h,name:'Monday high',kind:'mon'},{p:mon.l,name:'Monday low',kind:'mon'})
     const wk=prim.w&&prim.w[prim.w.length-1];if(wk&&pStart(wk.t,'1W')===ws&&(!o||o.wo))out.push({p:wk.o,name:'Weekly open',kind:'open'});
     const ms=pStart(T,'1M'),mo=prim.m&&prim.m.find(k=>k.t===ms);if(mo&&(!o||o.mo))out.push({p:mo.o,name:'Monthly open',kind:'open'});
     const ys=Date.UTC(new Date(T).getUTCFullYear(),0,1),yo=prim.m&&prim.m.find(k=>k.t===ys);if(yo&&(!o||o.yo))out.push({p:yo.o,name:'Yearly open',kind:'open'})}
@@ -1495,7 +1496,7 @@ async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;
     for(const tf of DVC.TFS)dvIdx(tf);
     /* POCs for coins with a leg in play */
     const want=all.filter(c=>!isIdx(c)&&DVC.TFS.some(tf=>{const e=DV.cs.get(c+'|'+tf);return e&&e.sc&&(e.sc.sides.bull.armed||e.sc.sides.bear.armed||e.sc.sides.bull.setup||e.sc.sides.bear.setup)}));
-    for(const c of want.slice(0,12))await dvLevels(c);
+    want.sort((a,b)=>dvRow(b).S.length-dvRow(a).S.length);for(const c of want.slice(0,20))await dvLevels(c);
     await dvTrades();
   }finally{DV.busy=false;dvRender(true);renderSrc()}}
 /* everything one coin shows: its levels, setups near them, the nearest level to price */
@@ -1507,7 +1508,7 @@ const ST_RANK={trig_live:4,trig:4,forming:3,set:2};
 function dvRow(c){const L=dvLv(c),px=dvPx(c),S=[],armed=[];
   for(const tf of DVC.TFS){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
     for(const side of ['bull','bear']){const s=e.sc.sides[side];if(s.armed&&!s.setup)armed.push({tf,side});const st=s.setup;if(!st)continue;
-      const nr=DVC.near(L,st.pb,e.sc.atr,DV.o.k);S.push(Object.assign({},st,{c,atr:e.sc.atr,lv:nr,at:nr.length>0,key:c+'|'+tf+'|'+side+'|'+st.tb}))}}
+      const nr=px!=null&&Math.abs(px-st.pb)<=3*DV.o.k*e.sc.atr?DVC.near(L,st.pb,e.sc.atr,DV.o.k):[];S.push(Object.assign({},st,{c,atr:e.sc.atr,lv:nr,at:nr.length>0,key:c+'|'+tf+'|'+side+'|'+st.tb}))}}
   S.sort((a,b)=>(b.at-a.at)||(ST_RANK[b.state]-ST_RANK[a.state])||(DVC.TF[b.tf].ms-DVC.TF[a.tf].ms));
   let nl=null;for(const x of L)if(px&&(!nl||Math.abs(x.p-px)<Math.abs(nl.p-px)))nl=x;
   return {c,px,S,armed,nl,nlp:nl&&px?(nl.p/px-1)*100:null,top:S[0]||null}}
@@ -1550,7 +1551,7 @@ function dvRender(force){
         if(s.state!=='set')dvAlert(s.state==='trig'||s.state==='trig_live'?s.key+'|T':r.c+'|'+s.tf+'|'+s.side+'|'+s.ta+'|F',`${r.c} ${s.tf} ${SIDE(s.side).toLowerCase()} divergence at ${x.name}`,`Level ${dvP(x.p)}. Price ${dvP(r.px)}. ${dvState(s)}.`)}}
     else if(r.armed.length)set=`<span class="small mute">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`;
     if(!lev&&r.nl)lev=`<span class="mute small">nearest</span> ${lvTxt(r.nl)} <span class="mute small">${pct(r.nlp,1)}</span>`;
-    else if(!lev)lev=`<span class="mute small">${idx?'':DV.lv[r.c]?'no level in range':'levels load once RSI hits 30 or 70'}</span>`;
+    else if(!lev)lev=`<span class="mute small">${idx?'':DV.lv[r.c]?'no level in range':r.S.length||r.armed.length?'levels loading…':'levels load once RSI hits 30 or 70'}</span>`;
     return `<tr${idx?'':` data-c="${r.c}"`}${s&&s.at?' style="background:#16201b"':''}><td><b>${r.c}</b>${idx?' <span class="mute small">index</span>':''}</td><td class="n">${r.px==null?'…':dvP(r.px)}</td><td style="white-space:normal;min-width:240px">${set||'<span class="mute small">–</span>'}</td><td style="white-space:normal;min-width:220px">${lev}</td><td>${fl}</td></tr>`}).join('');
   $('#dvT').innerHTML='<thead><tr><th>Coin</th><th class="n">Price</th><th>Divergence</th><th>Level</th><th>Flow</th></tr></thead><tbody>'+(body||'<tr><td colspan="5" class="mute">Loading candles…</td></tr>')+'</tbody>';
   const nAt=rows.filter(r=>r.top&&r.top.at).length,rec=DV.rec&&DV.rec.t;
