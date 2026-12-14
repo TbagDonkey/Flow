@@ -1201,7 +1201,7 @@ function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(c
    Shared by this page and scripts/scan.mjs (the GitHub recorder reads this block straight out of index.html, so keep it
    free of page globals). Everything that touches the network goes through J(url, opt), which the caller supplies.
    Divergences: RSI 14 on candle closes. A leg starts when RSI closes at 30 or lower (70 or higher for bearish). A div is a
-   new price low (wick) with RSI more than 1 point above the leg's RSI low, after RSI bounced 4+ points and 3+ candles on.
+   new price low (wick) with RSI more than 1 point above the leg's RSI low, after RSI bounced 4+ points and 5+ candles on.
    It triggers when a later candle closes above the div candle's body (below it for bearish). Fail: a close beyond the div
    low. Win: price reaches the next POC on the other side. RSI closing through 50 resets the leg.
    POCs: Terry's settings. Profiles of 24 rows built from 1D candles (1D periods use 1h candles, as one daily candle has no
@@ -1282,7 +1282,7 @@ function scanSide(cs,R,nC,sd){
       if(i-B.i>20){S.B=null;return 'stale'}
       return 'set'}
     if(r>A.mx)A.mx=r;
-    if(p<A.p){if(!A.done&&r>A.r+1&&A.mx>=A.r+4&&i-A.ri>=3){S.B={i,p,r,bt:BT(i),ai:A.pi,ap:A.p,ar:A.r};return 'div'}
+    if(p<A.p){if(!A.done&&r>A.r+1&&A.mx>=A.r+4&&i-A.ri>=5){S.B={i,p,r,bt:BT(i),ai:A.pi,ap:A.p,ar:A.r};return 'div'}
       if(A.done){A.done=false;A.mx=r}A.p=p;A.pi=i}
     if(r<A.r){A.r=r;A.ri=i;A.mx=r}
     return 'armed'};
