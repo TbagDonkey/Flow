@@ -133,14 +133,15 @@ async function doBinance() {
   if (bnPrem.size) try { (await getJ('https://fapi.binance.com/fapi/v1/fundingInfo')).forEach(x => bnFInt[x.symbol] = +x.fundingIntervalHours || 8) } catch (e) { }
 }
 
-/* ---- Top 500 signal log: the same three signals as the scanner (spot bidding, spot selling, squeeze), logged with first and last time seen ---- */
+/* ---- Top 500 signal log: the same three signals as the scanner (spot bidding and selling over 30m, 1h, 4h, 12h and 1d; squeeze), logged with first and last time seen ---- */
 const sigLog = (oldFl.sig || []).filter(e => e.l >= T - 48 * H);
 async function doSignals() {
   const cgA = cgList && cgList.a; if (!cgA || !bn24.length) return;
   const U = new Set(cgA.map(x => x.s)), base = b => { if (U.has(b)) return b; const s = b.replace(SCPRE, ''); return U.has(s) ? s : null };
   const bnS = new Map(); for (const x of bn24) { const sy = x.symbol; if (!sy.endsWith('USDT') || !(+x.quoteVolume > 0) || +x.closeTime < T - 72e5) continue; const b = base(sy.slice(0, -4)); if (b && !bnS.has(b)) bnS.set(b, { sym: sy, v24: +x.quoteVolume, px: +x.lastPrice, o: +x.openPrice }) }
   const syms = [...bnS.values()].sort((a, b) => b.v24 - a.v24).map(x => x.sym);
-  for (let i = 0; i < syms.length; i += 100) { try { (await bnGet(`/api/v3/ticker?windowSize=1h&type=MINI&symbolStatus=TRADING&symbols=${encodeURIComponent(JSON.stringify(syms.slice(i, i + 100)))}`)).forEach(x => bn1h.set(x.symbol, { v: +x.quoteVolume, o: +x.openPrice, px: +x.lastPrice })) } catch (e) { } await sleep(300) }
+  const tick = async (win, M) => { for (let i = 0; i < syms.length; i += 100) { try { (await bnGet(`/api/v3/ticker?windowSize=${win}&type=MINI&symbolStatus=TRADING&symbols=${encodeURIComponent(JSON.stringify(syms.slice(i, i + 100)))}`)).forEach(x => M.set(x.symbol, { v: +x.quoteVolume, o: +x.openPrice, px: +x.lastPrice })) } catch (e) { } await sleep(1500) } };
+  await tick('1h', bn1h);
   const bnP = new Map(); for (const sy of bnPrem.keys()) { if (!sy.endsWith('USDT')) continue; const b = base(sy.slice(0, -4)); if (b && !bnP.has(b)) bnP.set(b, sy) }
   const hlB = new Map(); for (const n of hlNow.keys()) { if (n.includes(':')) continue; hlB.set(n.replace(/^k(?=[A-Z])/, ''), n) }
   const oiH = (s) => { const a = (hlSer[hlB.get(s)] || []).map(p => ({ t: p[0] * MIN, oi: p[2] })), b = (bySer[s] || []).map(p => ({ t: p[0] * MIN, oi: p[1] })); for (const h of [a, b]) { if (h.length < 2) continue; const e = h[h.length - 1], st = h.find(p => p.t >= e.t - H); if (st && e.t - st.t >= 40 * MIN) return (e.oi / st.oi - 1) * 100 } return null };
@@ -149,28 +150,34 @@ async function doSignals() {
     const px = (b1 && b1.px) || (b && b.px) || (by && +by.lastPrice) || (hl && hl.px) || x.px;
     const h1 = b1 && b1.o > 0 ? (b1.px / b1.o - 1) * 100 : by && +by.prevPrice1h > 0 ? (+by.lastPrice / +by.prevPrice1h - 1) * 100 : x.h1;
     const d1 = x.d1 != null ? x.d1 : b && b.o > 0 ? (b.px / b.o - 1) * 100 : null;
-    const v1 = b1 ? b1.v : null, surge = b1 && b.v24 > 0 ? b1.v / (b.v24 / 24) : null;
     const F = []; const pr = bp && bnPrem.get(bp); if (pr && isFinite(pr.r)) F.push(pr.r * 8 / (bnFInt[bp] || 8) * 100);
     if (by && by.fundingRate !== '' && isFinite(+by.fundingRate)) F.push(+by.fundingRate * 8 / (+by.fundingIntervalHour || 8) * 100);
     if (hl && isFinite(hl.f)) F.push(hl.f * 8 * 100);
     const f8 = F.length ? F.reduce((p, q) => p + q, 0) / F.length : null;
-    return { s, x, b, px, h1, d1, v1, surge, f8 };
+    return { s, x, b, px, h1, d1, f8 };
   });
-  /* taker buys for up to 25 volume standouts */
-  const tq = rows.filter(r => r.b && r.surge >= 1.8 && r.v1 >= 150e3).sort((a, b) => b.surge - a.surge).slice(0, 25);
-  await pool(tq, 4, async r => { const k = await bnGet(`/api/v3/klines?symbol=${r.b.sym}&interval=5m&limit=12`); let qv = 0, tb = 0; k.forEach(z => { qv += +z[7]; tb += +z[10] }); r.buy = qv > 0 ? tb / qv : null });
-  const log = (r, k, score, extra) => {
-    const e = sigLog.find(q => q.s === r.s && q.k === k && T - q.l < 2 * H);
+  const log = (r, k, score, extra, w) => {
+    const e = sigLog.find(q => q.s === r.s && q.k === k && (q.w || '1h') === (w || '1h') && T - q.l < 2 * H);
     const snap = Object.assign({ px: r6(r.px), h1: r6(r.h1), d1: r6(r.d1) }, extra);
-    if (e) { e.l = T; if (score > e.peak) { e.peak = r6(score); e.at = snap } e.now = snap } else sigLog.push({ s: r.s, k, f: T, l: T, peak: r6(score), at: snap, first: snap, now: snap });
+    if (e) { e.l = T; if (score > e.peak) { e.peak = r6(score); e.at = snap } e.now = snap } else sigLog.push(Object.assign({ s: r.s, k }, w ? { w } : {}, { f: T, l: T, peak: r6(score), at: snap, first: snap, now: snap }));
   };
-  for (const r of rows) {
-    if (r.surge != null && r.v1 >= 150e3 && r.surge >= 1.8 && r.buy != null) {
-      let sp = Math.log2(r.surge) * 1.5 + (r.buy - .5) * 20; if (r.h1 != null) sp += Math.max(-1.5, Math.min(1.5, r.h1 / 2)); if (r.d1 > 25) sp -= 1.5;
-      if (sp >= 2.5 && r.buy >= .55 && !(r.h1 < -1)) log(r, 'sp', sp, { surge: r6(r.surge), buy: r6(r.buy), v1: r6(r.v1) });
-      let ss = Math.log2(r.surge) * 1.5 + (.5 - r.buy) * 20; if (r.d1 != null && r.d1 < -25) ss -= 1.5;
-      if (ss >= 2.5 && r.buy <= .45) log(r, 'ss', ss, { surge: r6(r.surge), buy: r6(r.buy), v1: r6(r.v1) });
+  /* spot bidding and selling for each window; normal is the 24h average up to 1h, the 7d average beyond (same as the page) */
+  const WINS = { '30m': { h: .5, kl: '5m', n: 6 }, '1h': { h: 1, kl: '5m', n: 12 }, '4h': { h: 4, kl: '15m', n: 16 }, '12h': { h: 12, kl: '1h', n: 12 }, '1d': { h: 24, kl: '1h', n: 24 } };
+  const b7 = new Map(); await tick('7d', b7);
+  for (const [w, W] of Object.entries(WINS)) {
+    const M = w === '1h' ? bn1h : new Map(); if (w !== '1h') await tick(w, M);
+    const vmin = 150e3 * Math.sqrt(W.h), pk = Math.sqrt(W.h);
+    const wr = rows.filter(r => r.b).map(r => { const bw = M.get(r.b.sym), s7 = W.h > 1 && b7.get(r.b.sym), norm = (s7 && s7.v > 0 ? s7.v / 168 : r.b.v24 / 24) * W.h;
+      return { r, v: bw ? bw.v : null, surge: bw && norm > 0 ? bw.v / norm : null, wc: bw && bw.o > 0 ? (bw.px / bw.o - 1) * 100 : null } }).filter(q => q.surge >= 1.8 && q.v >= vmin).sort((a, b) => b.surge - a.surge).slice(0, 25);
+    await pool(wr, 4, async q => { const k = await bnGet(`/api/v3/klines?symbol=${q.r.b.sym}&interval=${W.kl}&limit=${W.n}`); let qv = 0, tb = 0; k.forEach(z => { qv += +z[7]; tb += +z[10] }); q.buy = qv > 0 ? tb / qv : null });
+    for (const q of wr) { if (q.buy == null) continue; const r = q.r, ex = { surge: r6(q.surge), buy: r6(q.buy), v1: r6(q.v), wc: r6(q.wc) };
+      let sp = Math.log2(q.surge) * 1.5 + (q.buy - .5) * 20; if (q.wc != null) sp += Math.max(-1.5, Math.min(1.5, q.wc / 2 / pk)); if (r.d1 > 25) sp -= 1.5;
+      if (sp >= 2.5 && q.buy >= .55 && !(q.wc < -pk)) log(r, 'sp', sp, ex, w);
+      let ss = Math.log2(q.surge) * 1.5 + (.5 - q.buy) * 20; if (r.d1 != null && r.d1 < -25) ss -= 1.5;
+      if (ss >= 2.5 && q.buy <= .45) log(r, 'ss', ss, ex, w);
     }
+  }
+  for (const r of rows) {
     if (r.f8 != null && r.f8 <= -.015 && r.h1 != null && (r.h1 >= .3 || (r.d1 >= 2 && r.h1 > -.3))) {
       const oi = oiH(r.s); const sq = Math.min(5, -r.f8 / .02) + Math.min(3, Math.max(0, r.h1)) + (r.d1 > 0 ? Math.min(1, r.d1 / 10) : 0) + (oi != null && oi > 1 ? .5 : 0);
       if (sq >= 2) log(r, 'sq', sq, { f8: r6(r.f8), oi: r6(oi) });
