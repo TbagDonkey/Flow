@@ -76,13 +76,16 @@ details.help{background:var(--panel);border:1px solid var(--line);border-radius:
 details.help summary{cursor:pointer;font-weight:600;min-height:28px}
 details.help p{margin:8px 0;max-width:75ch;color:#c9cfd5}
 footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:13px;color:var(--mute)}
+.more{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 14px;min-height:40px;margin-top:8px;cursor:pointer}
+.pt td{vertical-align:top}.pt td.pp{white-space:normal;min-width:270px}
+@media(max-width:760px){.pt thead{display:none}.pt,.pt tbody{display:block}.pt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.pt td{display:block;border:0;padding:0;text-align:left}.pt td.pc{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;font-size:17px}.pt td.pp{grid-column:1/-1;min-width:0}.pt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.pt td.pn{grid-column:1/-1}}
 [hidden]{display:none!important}
-@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
+@media(max-width:600px){.top [aria-label=View]{width:100%}.top [aria-label=View] button{flex:auto;padding:0 4px;font-size:13.5px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .8s ease-out}@keyframes fl{from{background:#2a3036}to{background:transparent}}}
 </style></head><body>
 <header class="top">
   <div class="brand">Flow</div>
-  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button></div>
+  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button><button id="tPat" aria-pressed="false" title="Chart patterns forming and confirmed, with stops, targets and results">Patterns</button></div>
   <label class="small">Coin <select id="coin" aria-label="Coin"></select></label><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
   <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button></div>
 </header>
@@ -193,6 +196,20 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <details class="help" style="margin-top:8px" id="dvLogD"><summary>Trigger log and hit rates</summary><div id="dvLog"></div></details>
   </section>
 </main>
+<main id="vPat" hidden>
+  <section class="band">
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Chart patterns</h1><p class="small" style="margin:0;max-width:95ch">The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. Click a coin for its live flow.</p></div></div>
+    <div style="display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;margin-top:10px"><div class="seg" role="group" aria-label="Coins" id="ptUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button></div><div class="seg" role="group" aria-label="Stage" id="ptShow"><button data-m="all">All</button><button data-m="conf">Confirmed</button><button data-m="form">Forming</button></div><div class="seg" role="group" aria-label="Direction" id="ptSide"><button data-m="all">Both</button><button data-m="long">Longs</button><button data-m="short">Shorts</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ptAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div>
+    <div id="pt_brk" hidden><h2 style="margin-top:20px">Breaking now <span class="mute" id="ptN_brk"></span></h2><div class="scroll"><table id="ptT_brk" class="sc pt"></table></div><button class="more" id="ptM_brk" hidden></button></div>
+    <div id="pt_conf"><h2 style="margin-top:20px">Confirmed <span class="mute" id="ptN_conf"></span></h2><div class="scroll"><table id="ptT_conf" class="sc pt"></table></div><button class="more" id="ptM_conf" hidden></button></div>
+    <div id="pt_form"><h2 style="margin-top:24px">Forming, nearest to breaking first <span class="mute" id="ptN_form"></span></h2><div class="scroll"><table id="ptT_form" class="sc pt"></table></div><button class="more" id="ptM_form" hidden></button></div>
+    <p class="note" id="ptNote"></p>
+    <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="ptSetB"></div></details>
+    <details class="help" style="margin-top:8px" id="ptLogD"><summary>Results log: which setups pay and which keep failing</summary>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center"><div class="seg" role="group" aria-label="Log coins" id="ptLu"><button data-u="watch">Watchlist</button><button data-u="top">Top 500</button></div><div class="seg" role="group" aria-label="Log period" id="ptLs"><button data-m="all">With history</button><button data-m="live">Live only</button></div><label class="small">Timeframe <select id="ptLt"><option value="all">All</option><option value="2h">2h</option><option value="4h">4h</option><option value="12h">12h</option><option value="1d">1D</option><option value="1w">1W</option></select></label></div>
+      <div id="ptLog"></div></details>
+  </section>
+</main>
 <footer id="srcs"></footer>
 
 <script>
@@ -208,7 +225,7 @@ const LS={get(k,d){try{const v=localStorage.getItem('flow.'+k);return v==null?d:
 /* Indexes tab removed for now: drop its saved history */
 try{['ixh','ixw','ixr','ixs'].forEach(k=>localStorage.removeItem('flow.'+k))}catch(e){}
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14);
-const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':h==='#scanner'?'div':'coin';
+const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':h==='#scanner'?'div':h==='#patterns'?'pat':'coin';
 const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:viewOf(location.hash),gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:LS.get('wt','all')};
 
 /* ---------- formatting ---------- */
@@ -1223,10 +1240,10 @@ function pStart(t,p){
 function pNext(s,p){if(p==='1M'){const d=new Date(s);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return s+(p==='1W'?7:p==='2W'?14:+p[0])*DAY}
 
 /* ---- exchange candles: ascending [{t,o,h,l,c,v,tb}], v in quote currency, tb = taker buy quote volume (Binance only) ---- */
-const IV={by:{'5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','12h':'720','1d':'D','1w':'W','1M':'M'},
-  okx:{'5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','12h':'12Hutc','1d':'1Dutc','1w':'1Wutc','1M':'1Mutc'},
+const IV={by:{'5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','12h':'720','1d':'D','1w':'W','1M':'M'},
+  okx:{'5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','12h':'12Hutc','1d':'1Dutc','1w':'1Wutc','1M':'1Mutc'},
   cb:{'5m':300,'15m':900,'1h':3600,'1d':86400}};
-const IVMS=iv=>iv==='1h'?H:TF[iv].ms;
+const IVMS=iv=>iv==='1h'?H:iv==='2h'?2*H:TF[iv].ms;
 const okC=a=>a.filter(k=>k&&k.c>0&&k.h>=k.l);
 async function candles(J,HO,v,sym,iv,from,lim,mult){
   const T=Date.now(),m=mult||1,ms=IVMS(iv);if(from==null)from=T-(lim||300)*(iv==='1M'?31*DAY:ms);
@@ -1592,17 +1609,1104 @@ function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setA
 /* what the GitHub scanner saved: POCs per exchange, its trigger log, global market caps */
 async function dvRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/scan/scan.json?t='+Math.floor(now()/60000));if(j&&j.t){DV.rec=j;if(j.g&&!DV.g)DV.g=j.g;SRC['GitHub scanner']='ran '+durS(now()-j.t)+' ago';dvRender(true)}}catch(e){SRC['GitHub scanner']='not saved yet'}}
 
+/* ---------- chart pattern core ----------
+   Shared by this page and scripts/patterns.mjs, which reads this block straight out of index.html, so keep it free of page
+   globals. It is the TradingView script "All Chart Patterns" (all-chart-patterns.pine) converted line by line: same rules, same
+   swings (4, 8 and 16 candles; flags use 2), closed candles only. If the rules change there, change them here too.
+   Pattern: st 0 forming, 1 confirmed (own candle closed past the level), 2 half target, 3 target, 4 failed, 5 expired.
+   dir 1 bullish, -1 bearish, 0 either way. Levels on a slope: level at bar k = upY + upS * (k - upX). */
+const PTC=/*PTCORE:BEGIN*/(()=>{
+const MIN=6e4,HR=36e5,DAY=864e5;
+/* pattern timeframes, and the lower timeframe whose close counts as a BREAK */
+const TF={'2h':{ms:2*HR,lo:'30m'},'4h':{ms:4*HR,lo:'1h'},'12h':{ms:12*HR,lo:'2h'},'1d':{ms:DAY,lo:'4h'},'1w':{ms:7*DAY,lo:'1d'}},TFS=Object.keys(TF),LOMS={'30m':30*MIN,'1h':HR,'2h':2*HR,'4h':4*HR,'1d':DAY};
+const TYPES=['Double Top','Double Bottom','Triple Top','Triple Bottom','Head & Shoulders','Inverse Head & Shoulders','Bull Flag','Bear Flag','Bull Pennant','Bear Pennant','Rising Wedge','Falling Wedge','Ascending Triangle','Descending Triangle','Symmetrical Triangle','Rectangle Top','Rectangle Bottom','Cup with Handle','Inverted Cup with Handle'];
+const common=n=>TYPES.includes(n),nz=(a,b)=>a===a?a:b;
+function* rg(a,b,s=1){if(a<=b)for(let i=a;i<=b;i+=s)yield i;else for(let i=a;i>=b;i-=s)yield i}
+const PAT={code:NaN,name:NaN,sub:"",grade:"C",grp:0,prio:0,dir:0,draw:0,x0:0,x1:0,h:0.0,px:null,py:null,pt:null,tx:null,ty:null,leadX:0,leadY:0.0,upY:NaN,upS:0.0,upX:0,dnY:NaN,dnS:0.0,dnX:0,fakes:0,fakeX:0,fakeDir:0,failHi:NaN,failLo:NaN,stopUp:NaN,stopDn:NaN,tgtUp:NaN,tgtDn:NaN,ua:NaN,us:0.0,la:NaN,ls:0.0,cloneY:NaN,cloneS:0.0,poleX:0,poleY:0.0,wait:50,st:0,bdir:0,bx:0,brk:0.0,tgt:0.0,half:0.0,stop:0.0,endX:0,born:0};
+/* run every closed candle of one chart; returns the engine's pattern list. lo(i) = [highest, lowest] low-timeframe close in candle i, if known */
+function engine(cs,lo){
+ const H=[],L=[],C=[],A=[],LH=[],LL=[],pats=[];let bar_index=-1;
+ const chTol=.12,minAtr=3,eqTol=.15,eqPct=4,poleAtr=5,poleBars=25,flagBars=25,zig=()=>({x:[],y:[],k:[]}),Z=[[2,zig(),1],[16,zig()],[8,zig()],[4,zig()]],zF=Z[0][1];
+ const hS=(k,s)=>s===1?H[k]:(-L[k]);
+ const lS=(k,s)=>s===1?L[k]:(-H[k]);
+ const cS=(k,s)=>s*C[k];
+ const zx=(z,j)=>z.x[(z.x.length-1-j)];
+ const zy=(z,j,s)=>s*z.y[(z.y.length-1-j)];
+ const zk=(z,j,s)=>s*z.k[(z.k.length-1-j)];
+ function addSwing(z,x,y,k){
+  let changed=false;
+  const n=z.x.length;
+  if(n>0&&z.k[(n-1)]===k){
+   if(((k===1&&y>z.y[(n-1)]))||((k===(-1)&&y<z.y[(n-1)]))){
+    z.x[(n-1)]=x;
+    z.y[(n-1)]=y;
+    changed=true;
+   }
+  }else{
+   z.x.push(x);
+   z.y.push(y);
+   z.k.push(k);
+   changed=true;
+   if(z.x.length>60){
+    z.x.shift();
+    z.y.shift();
+    z.k.shift();
+   }
+  }
+  return changed;
+ }
+ function lowest(a,b,s){
+  let v=lS(b,s);
+  const from=Math.max(0,a);
+  if(from<b){
+   for(const k of rg(from,b)){
+    v=Math.min(v,lS(k,s));
+   }
+  }
+  return v;
+ }
+ function highest(a,b,s){
+  let v=hS(b,s);
+  const from=Math.max(0,a);
+  if(from<b){
+   for(const k of rg(from,b)){
+    v=Math.max(v,hS(k,s));
+   }
+  }
+  return v;
+ }
+ /* did price travel at least 'need' into the first top? */
+ function leadIn(x,y,span,need,s){
+  return (y-lowest((x-Math.max(20,span*2)),x,s))>=need;
+ }
+ /* bar where the move into the first top crossed the neckline (left edge of the shape) */
+ function leadBar(x,neck,span,s){
+  let r=x;
+  const from=Math.max(0,(x-Math.max(10,span)));
+  if(from<x){
+   for(const k of rg(x,from)){
+    r=k;
+    if(lS(k,s)<=neck){
+     break;
+    }
+   }
+  }
+  return r;
+ }
+ /* Eve = wide rounded top, Adam = narrow spike */
+ function isEve(x,y,neck,sep,s){
+  const lim=y-0.3*((y-neck));
+  let w=1;
+  for(const k of rg(x-1,Math.max(0,(x-sep)))){
+   if(x===0||cS(Math.max(0,k),s)<lim){
+    break;
+   }
+   w+=1;
+  }
+  if(x<bar_index){
+   for(const k of rg(x+1,Math.min(bar_index,(x+sep)))){
+    if(cS(k,s)<lim){
+     break;
+    }
+    w+=1;
+   }
+  }
+  return w>=0.3*sep;
+ }
+ /* share of bars sitting near the bottom of a bowl: about 0.30 for a V, 0.55 for a round bowl */
+ function roundness(a,b,bottom,side,s){
+  let c=0;
+  for(const k of rg(a,b)){
+   if(cS(k,s)<=(bottom+0.3*side)){
+    c+=1;
+   }
+  }
+  return c/((b-a+1));
+ }
+ function gradeOf(tight,tall,extra){
+  const n=((tight?1:0))+((tall?1:0))+((extra?1:0));
+  return n===3?"A":(n===2?"B":"C");
+ }
+ function mk(code,name,grp,prio,dir,draw,x0,x1,h){
+  return {...PAT,code:code,name:name,grp:grp,prio:prio,dir:dir,draw:draw,x0:x0,x1:x1,h:h,px:[],py:[],pt:[],tx:[],ty:[],wait:Math.max(20,(x1-x0)),endX:x1};
+ }
+ function pnt(p,x,y,t){
+  p.px.push(x);
+  p.py.push(y);
+  p.pt.push(t);
+ }
+ /* break level, pre-break failure level and stop for a one-way pattern */
+ function rules(p,s,x,y,slope,fail,stop){
+  if(s===1){
+   p.dnX=x;
+   p.dnY=y;
+   p.dnS=slope;
+   p.failHi=fail;
+   p.stopDn=stop;
+  }else{
+   p.upX=x;
+   p.upY=-y;
+   p.upS=-slope;
+   p.failLo=-fail;
+   p.stopUp=-stop;
+  }
+ }
+ /* fill in break level, stop and targets for a break in one direction */
+ function arm(p,up,level,k){
+  p.bx=k;
+  p.bdir=up?1:(-1);
+  p.brk=level;
+  p.stop=up?p.stopUp:p.stopDn;
+  let t=up?nz(p.tgtUp,(level+p.h)):nz(p.tgtDn,(level-p.h));
+  if(up&&t<=level){
+   t=level+p.h;
+  }
+  if(!up&&t>=level){
+   t=level-p.h;
+  }
+  if(t<=level*0.1){
+   t=level*level/((level+p.h));
+  }
+  p.tgt=t;
+  p.half=((level+t))/2;
+  p.endX=k;
+ }
+ /* life of a pattern, one closed bar at a time */
+ function step(p,k){
+  const h=H[k];
+  const l=L[k];
+  let c=C[k];
+  if(p.st===0){
+   const upL=p.upY+p.upS*((k-p.upX));
+   const dnL=p.dnY+p.dnS*((k-p.dnX));
+   let up=false;
+   let dn=false;
+   if(p.upY===p.upY){
+    up=c>upL;
+   }
+   if(p.dnY===p.dnY){
+    dn=c<dnL;
+   }
+   let bad=false;
+   if(p.failHi===p.failHi){
+    bad=h>p.failHi;
+   }
+   if(p.failLo===p.failLo){
+    bad=bad||l<p.failLo;
+   }
+   if(bad){
+    p.st=4;
+    p.endX=k;
+   }else if(up||dn){
+    p.st=1;
+    arm(p,up,(up?upL:dnL),k);
+   }else if((k-p.x1)>p.wait){
+    p.st=5;
+    p.endX=k;
+   }else{
+    /* a lower-timeframe close got out, but the pattern's own candle closed back inside */
+    let fu=false;
+    let fd=false;
+    if(p.upY===p.upY){
+     fu=LH[k]>upL;
+    }
+    if(p.dnY===p.dnY){
+     fd=LL[k]<dnL;
+    }
+    if(fu||fd){
+     p.fakes+=1;
+     p.fakeX=k;
+     p.fakeDir=fu?1:(-1);
+    }
+   }
+  }else if(p.st<=2&&k>p.bx){
+   p.endX=k;
+   if(p.bdir===1?l<p.stop:h>p.stop){
+    p.st=4;
+   }else if(p.bdir===1?h>=p.tgt:l<=p.tgt){
+    p.st=3;
+   }else if(p.st===1&&((p.bdir===1?h>=p.half:l<=p.half))){
+    p.st=2;
+   }else if((k-p.bx)>(3*((p.x1-p.x0))+30)){
+    p.st=5;
+   }
+  }
+ }
+ /* add a pattern, unless a better one already covers the same candles */
+ function addPat(p){
+  if(p.x1<bar_index&&common(p.name)){
+   for(const k of rg(p.x1+1,bar_index)){
+    step(p,k);
+   }
+  }
+  let ok=p.st<=3&&common(p.name);
+  const n=pats.length;
+  if(ok&&n>0){
+   for(const i of rg(n-1,Math.max(0,(n-60)))){
+    if(i>=pats.length){
+     continue;
+    }
+    const q=pats[i];
+    const ov=Math.min(p.x1,q.x1)-Math.max(p.x0,q.x0);
+    if(ov<=0||q.st>3){
+     continue;
+    }
+    /* overlapping patterns are separate setups, unless they cover practically the same candles */
+    const kin=q.grp===p.grp;
+    const same=ov/((Math.max(p.x1,q.x1)-Math.min(p.x0,q.x0)))>((kin?0.6:0.85));
+    const inQ=kin&&p.grp!==3&&p.x0>=q.x0&&p.x1<=q.x1;
+    const inP=kin&&p.grp!==3&&q.x0>=p.x0&&q.x1<=p.x1;
+    if(q.code===p.code&&q.x0===p.x0&&q.st>0){
+     ok=false;
+     break;
+    }
+    /* one flag per pause */
+    if(p.grp===4&&q.grp===4&&p.dir===q.dir){
+     if(q.st>0){
+      ok=false;
+      break;
+     }
+     pats.splice(i,1);
+     continue;
+    }
+    if(((same||inQ))&&((q.prio>p.prio||((q.prio===p.prio&&q.st>0))))){
+     ok=false;
+     break;
+    }
+    if(((same||inP))&&q.prio<=p.prio&&((q.st===0||((p.grp===5&&q.grp===5))))){
+     pats.splice(i,1);
+    }
+   }
+  }
+  if(ok){
+   p.born=bar_index;
+   pats.push(p);
+   if(pats.length>120){
+    pats.shift();
+   }
+  }
+  return ok;
+ }
+ /* double / triple tops, Big M, H&S (and their mirror images) */
+ function tops(z,s){
+  const n=z.x.length;
+  if(n>=4&&zk(z,0,s)===1){
+   const x0=zx(z,0);
+   const y0=zy(z,0,s);
+   const at=A[x0];
+   /* complex H&S, two shoulders each side */
+   if(n>=9){
+    const head=zy(z,4,s);
+    const r1=zy(z,2,s);
+    const l1=zy(z,6,s);
+    const l2=zy(z,8,s);
+    const nl=Math.min(zy(z,7,s),zy(z,5,s));
+    const nr=Math.min(zy(z,3,s),zy(z,1,s));
+    const xl=zy(z,7,s)<zy(z,5,s)?zx(z,7):zx(z,5);
+    const xr=zy(z,3,s)<zy(z,1,s)?zx(z,3):zx(z,1);
+    const sl=((nr-nl))/((xr-xl));
+    const h=head-((nl+sl*((zx(z,4)-xl))));
+    const wl=zx(z,4)-zx(z,8);
+    const wr=x0-zx(z,4);
+    const hiSh=Math.max(Math.max(y0,r1),Math.max(l1,l2));
+    const loSh=Math.min(Math.min(y0,r1),Math.min(l1,l2));
+    if(h>=minAtr*at&&(head-hiSh)>=0.12*h&&(loSh-Math.max(nl,nr))>=0.15*h&&Math.abs((r1-l1))<=0.3*h&&Math.abs((y0-l2))<=0.3*h&&Math.abs(sl)*((wl+wr))<=0.5*h&&wl<=2.5*wr&&wr<=2.5*wl&&leadIn(zx(z,8),l2,wl,(l2-nl),s)){
+     const p=mk(("HSC"+String(s)),(s===1?"Complex Head & Shoulders":"Complex Inverse H&S"),2,95,(-s),0,zx(z,8),x0,h);
+     p.sub="2 shoulders each side";
+     for(const j of rg(8,0)){
+      pnt(p,zx(z,j),zy(z,j,1),(j===4?"Head":((j===8||j===6)?"LS":((j===2||j===0)?"RS":""))));
+     }
+     rules(p,s,xl,nl,sl,head,Math.max(y0,r1));
+     p.leadX=leadBar(zx(z,8),(nl+sl*((zx(z,8)-xl))),wl,s);
+     p.leadY=s*((nl+sl*((p.leadX-xl))));
+     p.grade=gradeOf((Math.abs((r1-l1))<=0.15*h&&Math.abs((y0-l2))<=0.15*h),h>=6*at,(wl<=1.5*wr&&wr<=1.5*wl));
+     addPat(p);
+    }
+   }
+   /* complex H&S, two heads */
+   if(n>=7){
+    const h1=zy(z,4,s);
+    const h2=zy(z,2,s);
+    const ls1=zy(z,6,s);
+    const nl=zy(z,5,s);
+    const nr=zy(z,1,s);
+    const sl=((nr-nl))/((zx(z,1)-zx(z,5)));
+    const h=Math.max(h1,h2)-Math.min(nl,nr);
+    const wl=zx(z,4)-zx(z,6);
+    const wr=x0-zx(z,2);
+    if(h>=minAtr*at&&Math.abs((h1-h2))<=0.12*h&&(Math.min(h1,h2)-Math.max(y0,ls1))>=0.15*h&&Math.abs((y0-ls1))<=0.25*h&&(Math.min(y0,ls1)-Math.max(nl,nr))>=0.15*h&&Math.abs((nl-nr))<=0.25*h&&zy(z,3,s)>=(Math.min(nl,nr)-0.1*h)&&wl<=2.5*wr&&wr<=2.5*wl&&leadIn(zx(z,6),ls1,(x0-zx(z,6)),(ls1-nl),s)){
+     const p=mk(("HSC"+String(s)),(s===1?"Complex Head & Shoulders":"Complex Inverse H&S"),2,95,(-s),0,zx(z,6),x0,h);
+     p.sub="2 heads";
+     for(const j of rg(6,0)){
+      pnt(p,zx(z,j),zy(z,j,1),((j===4||j===2)?"Head":(j===6?"LS":(j===0?"RS":""))));
+     }
+     rules(p,s,zx(z,5),nl,sl,Math.max(h1,h2),y0);
+     p.leadX=leadBar(zx(z,6),(nl+sl*((zx(z,6)-zx(z,5)))),wl*2,s);
+     p.leadY=s*((nl+sl*((p.leadX-zx(z,5)))));
+     p.grade=gradeOf(Math.abs((y0-ls1))<=0.12*h,h>=6*at,(wl<=1.5*wr&&wr<=1.5*wl));
+     addPat(p);
+    }
+   }
+   /* head & shoulders */
+   if(n>=6){
+    const head=zy(z,2,s);
+    const lsh=zy(z,4,s);
+    const nl=zy(z,3,s);
+    const nr=zy(z,1,s);
+    const xl=zx(z,3);
+    const sl=((nr-nl))/((zx(z,1)-xl));
+    const h=head-((nl+sl*((zx(z,2)-xl))));
+    const wl=zx(z,2)-zx(z,4);
+    const wr=x0-zx(z,2);
+    const nkL=nl+sl*((zx(z,4)-xl));
+    const nkR=nl+sl*((x0-xl));
+    if(h>=minAtr*at&&(head-Math.max(lsh,y0))>=0.15*h&&(lsh-nkL)>=0.2*h&&(y0-nkR)>=0.2*h&&Math.abs((lsh-y0))<=0.3*h&&Math.abs(sl)*((wl+wr))<=0.6*h&&wl<=2.5*wr&&wr<=2.5*wl&&leadIn(zx(z,4),lsh,(wl+wr),(lsh-nkL),s)){
+     const p=mk(("HS"+String(s)),(s===1?"Head & Shoulders":"Inverse Head & Shoulders"),2,90,(-s),0,zx(z,4),x0,h);
+     for(const j of rg(4,0)){
+      pnt(p,zx(z,j),zy(z,j,1),(j===4?"LS":(j===2?"Head":(j===0?"RS":""))));
+     }
+     /* steep neckline falling away from price: use the armpit (low between head and right shoulder) instead */
+     const steep=sl*((wl+wr))<(-0.25)*h;
+     rules(p,s,(steep?zx(z,1):xl),(steep?nr:nl),(steep?0.0:sl),head,y0);
+     p.leadX=leadBar(zx(z,4),nkL,wl*2,s);
+     p.leadY=s*((nl+sl*((p.leadX-xl))));
+     p.cloneY=s*lsh;
+     p.cloneS=s*sl;
+     p.grade=gradeOf(Math.abs((lsh-y0))<=0.15*h,h>=6*at,(wl<=1.5*wr&&wr<=1.5*wl));
+     addPat(p);
+    }
+   }
+   /* triple top */
+   if(n>=6){
+    const t1=zy(z,4,s);
+    const t2=zy(z,2,s);
+    const neck=Math.min(zy(z,3,s),zy(z,1,s));
+    const hi=Math.max(y0,Math.max(t1,t2));
+    const lo=Math.min(y0,Math.min(t1,t2));
+    const h=hi-neck;
+    let w=x0-zx(z,4);
+    const a1=zx(z,2)-zx(z,4);
+    const a2=x0-zx(z,2);
+    if(h>=minAtr*at&&(hi-lo)<=Math.min(1.2*eqTol*h,hi*s*eqPct/100*1.2)&&a1<=3*a2&&a2<=3*a1&&leadIn(zx(z,4),t1,w,h,s)){
+     const p=mk(("T"+String(s)),(s===1?"Triple Top":"Triple Bottom"),1,80,(-s),0,zx(z,4),x0,h);
+     for(const j of rg(4,0)){
+      pnt(p,zx(z,j),zy(z,j,1),(j===4?"1":(j===2?"2":(j===0?"3":""))));
+     }
+     rules(p,s,zx(z,4),neck,0.0,hi,hi);
+     p.leadX=leadBar(zx(z,4),neck,w,s);
+     p.leadY=s*neck;
+     p.grade=gradeOf((hi-lo)<=0.08*h,h>=6*at,(a1<=1.6*a2&&a2<=1.6*a1));
+     addPat(p);
+    }
+   }
+   /* double top and Big M */
+   if(n>=4){
+    const xa=zx(z,2);
+    const ya=zy(z,2,s);
+    const neck=zy(z,1,s);
+    const hi=Math.max(y0,ya);
+    const h=hi-neck;
+    const sep=x0-xa;
+    let big=false;
+    if(false){
+     big=leadIn(xa,ya,Math.trunc(sep*0.75),2.2*h,s);
+    }
+    if(sep>=8&&h>=minAtr*at&&Math.abs((y0-ya))<=Math.min(eqTol*h,Math.abs(hi)*eqPct/100)&&leadIn(xa,ya,sep,h,s)){
+     let nm=s===1?"Double Top":"Double Bottom";
+     let sb=((isEve(xa,ya,neck,sep,s)?"Eve":"Adam"))+" & "+((isEve(x0,y0,neck,sep,s)?"Eve":"Adam"));
+     if(big){
+      nm=s===1?"Big M":"Big W";
+      sb=((s===1?"double top, ":"double bottom, "))+sb;
+     }
+     const p=mk(("D"+String(s)),nm,1,70,(-s),0,xa,x0,h);
+     p.sub=sb;
+     pnt(p,xa,ya*s,(s===1?"Top 1":"Bottom 1"));
+     pnt(p,zx(z,1),neck*s,"");
+     pnt(p,x0,y0*s,(s===1?"Top 2":"Bottom 2"));
+     rules(p,s,xa,neck,0.0,hi,hi);
+     p.leadX=leadBar(xa,neck,sep,s);
+     p.leadY=s*neck;
+     p.grade=gradeOf(Math.abs((y0-ya))<=0.07*h,h>=6*at,sep>=15);
+     addPat(p);
+    }
+   }
+  }
+ }
+ /* bowls: cup with handle, rounding bottoms / tops, scallops */
+ function bowl(p,xa,ya,xm,ym,xb,yb,s){
+  for(const i of rg(0,5)){
+   let t=1-i/6.0;
+   pnt(p,(xm-Math.trunc(((xm-xa))*t)),s*((ym+((ya-ym))*t*t)),(i===0?"Left rim":""));
+  }
+  for(const i of rg(0,6)){
+   let t=i/6.0;
+   pnt(p,(xm+Math.trunc(((xb-xm))*t)),s*((ym+((yb-ym))*t*t)),(i===6?"Right rim":""));
+  }
+ }
+ function lowBar(a,b,s){
+  let r=a;
+  for(const k of rg(a,b)){
+   if(lS(k,s)<lS(r,s)){
+    r=k;
+   }
+  }
+  return r;
+ }
+ function bowls(z,s){
+  const n=z.x.length;
+  /* cup with handle: last swing is the handle low, the one before is the right rim */
+  if(n>=5&&zk(z,0,s)===(-1)){
+   const x0=zx(z,0);
+   const y0=zy(z,0,s);
+   const xr=zx(z,1);
+   const yr=zy(z,1,s);
+   let best=0;
+   for(const j of rg(3,Math.min((n-2),17),2)){
+    const xl=zx(z,j);
+    const yl=zy(z,j,s);
+    if(yl>yr*((1+s*0.15))){
+     break;
+    }
+    let w=xr-xl;
+    const lo=lowest(xl,xr,s);
+    const d=Math.min(yl,yr)-lo;
+    if(w>=25&&w<=300&&d>=minAtr*A[x0]&&Math.abs((yl-yr))<=0.2*d&&highest(xl,xr,s)<=(Math.max(yl,yr)+0.02*d)){
+     const xm=lowBar(xl,xr,s);
+     if((xm-xl)>=0.2*w&&(xr-xm)>=0.2*w&&roundness(xl,xr,lo,d,s)>=0.42&&(yr-y0)<=0.5*d&&(yr-y0)>=0.1*d&&(x0-xr)<=0.6*w&&leadIn(xl,yl,w,0.5*d,s)){
+      best=j;
+     }
+    }
+   }
+   if(best>0){
+    const xl=zx(z,best);
+    const yl=zy(z,best,s);
+    const lo=lowest(xl,xr,s);
+    const d=yr-lo;
+    const p=mk(("CUP"+String(s)),(s===1?"Cup with Handle":"Inverted Cup with Handle"),5,73,s,2,xl,x0,d);
+    bowl(p,xl,yl,lowBar(xl,xr,s),lo,xr,yr,s);
+    pnt(p,x0,y0*s,"Handle");
+    rules(p,(-s),xr,(-yr),0.0,(-((yr-0.6*d))),(-y0));
+    p.wait=Math.max(15,Math.trunc(((xr-xl))*0.5));
+    p.grade=gradeOf(Math.abs((yl-yr))<=0.1*d,d>=6*A[x0],roundness(xl,xr,lo,d,s)>=0.5);
+    addPat(p);
+   }
+  }
+  if(n>=4&&zk(z,0,s)===1){
+   const xr=zx(z,0);
+   const yr=zy(z,0,s);
+   let best=0;
+   for(const j of rg(2,Math.min((n-2),16),2)){
+    const xl=zx(z,j);
+    const yl=zy(z,j,s);
+    let w=xr-xl;
+    const lo=lowest(xl,xr,s);
+    const d=Math.min(yl,yr)-lo;
+    if(w>=40&&w<=400&&d>=minAtr*1.5*A[xr]&&Math.abs((yl-yr))<=0.2*d&&highest(xl,xr,s)<=(Math.max(yl,yr)+0.02*d)){
+     const xm=lowBar(xl,xr,s);
+     if((xm-xl)>=0.25*w&&(xr-xm)>=0.25*w&&roundness(xl,xr,lo,d,s)>=0.5){
+      best=j;
+     }
+    }
+   }
+   if(best>0){
+    const xl=zx(z,best);
+    const yl=zy(z,best,s);
+    const lo=lowest(xl,xr,s);
+    const hi=Math.max(yl,yr);
+    const d=hi-lo;
+    const p=mk(("RND"+String(s)),(s===1?"Rounding Bottom":"Rounding Top"),5,72,s,2,xl,xr,d);
+    bowl(p,xl,yl,lowBar(xl,xr,s),lo,xr,yr,s);
+    if(s===1){
+     rules(p,(-1),xl,(-hi),0.0,(-((lo+0.3*d))),(-((lo+0.5*d))));
+    }else{
+     /* domes can break either way: below the rims, or above the dome */
+     rules(p,1,xl,(-hi),0.0,((-lo)+2*d),(-lo));
+     p.upX=xl;
+     p.upY=-lo;
+     p.stopUp=(-lo)-0.5*d;
+    }
+    p.grade=gradeOf(Math.abs((yl-yr))<=0.1*d,d>=8*A[xr],roundness(xl,xr,lo,d,s)>=0.55);
+    addPat(p);
+   }
+  }
+  /* scallops: J shapes, three swings */
+  if(n>=4&&zk(z,0,s)===1){
+   const xa=zx(z,2);
+   const ya=zy(z,2,s);
+   const xm=zx(z,1);
+   const ym=zy(z,1,s);
+   const xc=zx(z,0);
+   const yc=zy(z,0,s);
+   let w=xc-xa;
+   const da=ya-ym;
+   const dc=yc-ym;
+   const at=A[xc];
+   if(w>=18&&w<=200&&Math.min(da,dc)>=minAtr*at&&(xm-xa)>=0.2*w&&(xc-xm)>=0.2*w){
+    const rd=roundness(xa,xc,ym,Math.min(da,dc),s);
+    /* s = 1: ascending scallop. s = -1: descending and inverted */
+    if(rd>=0.4&&da/dc>=0.3&&da/dc<=0.75&&leadIn(xa,ya,w,0.6*dc,s)){
+     const p=mk(("SCA"+String(s)),(s===1?"Ascending Scallop":"Descending Scallop, Inverted"),6,30,s,2,xa,xc,dc);
+     bowl(p,xa,ya,xm,ym,xc,yc,s);
+     rules(p,(-s),xc,(-yc),0.0,NaN,(-ym));
+     rules(p,s,xc,ym,0.0,NaN,yc);
+     p.grade=gradeOf(rd>=0.5,dc>=6*at,w>=30);
+     addPat(p);
+    }
+    /* s = 1: descending scallop. s = -1: ascending and inverted */
+    if(rd>=0.4&&dc/da>=0.35&&dc/da<=0.75&&(highest((xa-w),xa,s)-ya)>=0.3*da){
+     const p=mk(("SCD"+String(s)),(s===1?"Descending Scallop":"Ascending Scallop, Inverted"),6,30,(-s),2,xa,xc,da);
+     bowl(p,xa,ya,xm,ym,xc,yc,s);
+     rules(p,s,xc,ym,0.0,ya,yc);
+     if(s===1){
+      p.upX=xc;
+      p.upY=yc;
+      p.stopUp=ym;
+      p.failHi=NaN;
+     }
+     p.grade=gradeOf(rd>=0.5,da>=6*at,w>=30);
+     addPat(p);
+    }
+   }
+  }
+ }
+ /* trendline patterns: rectangles, triangles, wedges, broadening */
+ /* best-fit line through every other swing, returned as [value at xs, slope, largest miss] */
+ function fitLine(z,first,last,xs){
+  let sx=0.0;
+  let sy=0.0;
+  let sxx=0.0;
+  let sxy=0.0;
+  let c=0;
+  for(const j of rg(first,last,2)){
+   const dx=zx(z,j)-xs;
+   let v=zy(z,j,1);
+   sx+=dx;
+   sy+=v;
+   sxx+=dx*dx;
+   sxy+=dx*v;
+   c+=1;
+  }
+  const den=c*sxx-sx*sx;
+  const m=den===0?0.0:((c*sxy-sx*sy))/den;
+  let b=((sy-m*sx))/c;
+  let miss=0.0;
+  for(const j of rg(first,last,2)){
+   miss=Math.max(miss,Math.abs((zy(z,j,1)-((b+m*((zx(z,j)-xs)))))));
+  }
+  return [b,m,miss];
+ }
+ /* line along the outside of the swings: nothing may poke through it, smaller swings inside are ignored */
+ /* returned as [value at xs, slope, touches, largest miss among the touches] */
+ function edge(z,first,last,xs,span,side,tol){
+  let bv=NaN;
+  let bm=0.0;
+  let bt=0;
+  let be=0.0;
+  if((last-first)>=2){
+   for(const a of rg(first,last-2,2)){
+    for(const b of rg(a+2,last,2)){
+     const xa=zx(z,a);
+     const xb=zx(z,b);
+     if((xa-xb)>=0.35*span){
+      const ya=zy(z,a,1);
+      const m=((ya-zy(z,b,1)))/((xa-xb));
+      const v0=ya+m*((xs-xa));
+      let t=0;
+      let e=0.0;
+      let good=true;
+      for(const j of rg(first,last,2)){
+       const gap=side*((zy(z,j,1)-((v0+m*((zx(z,j)-xs))))));
+       if(gap>tol){
+        good=false;
+       }
+       if(Math.abs(gap)<=tol){
+        t+=1;
+        e=Math.max(e,Math.abs(gap));
+       }
+      }
+      if(good&&((t>bt||((t===bt&&e<be))))){
+       bv=v0;
+       bm=m;
+       bt=t;
+       be=e;
+      }
+     }
+    }
+   }
+  }
+  return [bv,bm,bt,be];
+ }
+ function channels(z){
+  const n=z.x.length;
+  if(n>=6){
+   const x1=zx(z,0);
+   const at=A[x1];
+   const fh=zk(z,0,1)===1?0:1;
+   let done=false;
+   for(const m of rg(Math.min((n-1),14),5)){
+    if(done){
+     break;
+    }
+    const xs=zx(z,(m-1));
+    const span=x1-xs;
+    if(span<15||span>300){
+     continue;
+    }
+    let sumH=0.0;
+    let sumL=0.0;
+    let cH=0;
+    let cL=0;
+    for(const j of rg(0,m-1)){
+     if(zk(z,j,1)===1){
+      sumH+=zy(z,j,1);
+      cH+=1;
+     }else{
+      sumL+=zy(z,j,1);
+      cL+=1;
+     }
+    }
+    const tol=chTol*((sumH/cH-sumL/cL));
+    const [ua,us,ut,um]=edge(z,fh,(m-1),xs,span,1,tol);
+    const [la,ls,lt,lm]=edge(z,(1-fh),(m-1),xs,span,(-1),tol);
+    const touches=ut+lt;
+    if(ut<2||lt<2||touches<5){
+     continue;
+    }
+    const ws=ua-la;
+    const we=ws+((us-ls))*span;
+    const hm=((ws+we))/2;
+    if(ws<=0||we<=0||hm<minAtr*at){
+     continue;
+    }
+    /* the pattern starts where price first touches one of its lines */
+    const y1=zy(z,(m-1),1);
+    if(Math.min(Math.abs((y1-ua)),Math.abs((y1-la)))>tol){
+     continue;
+    }
+    /* closes have to stay inside the lines */
+    let out=0;
+    for(const k of rg(xs,x1)){
+     if(C[k]>(ua+us*((k-xs))+chTol*hm)||C[k]<(la+ls*((k-xs))-chTol*hm)){
+      out+=1;
+     }
+    }
+    /* no big empty stretches: one long leg is a trend, not a pattern */
+    let gapMax=0;
+    for(const j of rg(0,m-2)){
+     gapMax=Math.max(gapMax,(zx(z,j)-zx(z,(j+1))));
+    }
+    if(out>(1+span*0.03)||gapMax>0.45*span){
+     continue;
+    }
+    const nu=us*span/hm;
+    const nl=ls*span/hm;
+    let r=we/ws;
+    let fu=Math.abs(nu)<0.2;
+    const fl=Math.abs(nl)<0.2;
+    const back=Math.max(0,(xs-Math.max(10,Math.trunc(span/2))));
+    const rising=((ua+la))/2>C[back];
+    let nm="";
+    let dir=0;
+    const grp=3;
+    if(fu&&fl&&r>0.75&&r<1.35){
+     nm=rising?"Rectangle Top":"Rectangle Bottom";
+    }else if(r<=0.75){
+     if(fu&&nl>0){
+      nm="Ascending Triangle";
+      dir=1;
+     }else if(fl&&nu<0){
+      nm="Descending Triangle";
+      dir=-1;
+     }else if(nu<0&&nl>0){
+      nm="Symmetrical Triangle";
+     }else if(nu>0&&nl>0){
+      nm="Rising Wedge";
+      dir=-1;
+     }else if(nu<0&&nl<0){
+      nm="Falling Wedge";
+      dir=1;
+     }
+    }else if(r>=1.35){
+     if(fl&&nu>0){
+      nm="Right-Angled Ascending Broadening";
+     }else if(fu&&nl<0){
+      nm="Right-Angled Descending Broadening";
+     }else if(nu>0&&nl<0){
+      nm=rising?"Broadening Top":"Broadening Bottom";
+     }else if(nu>0&&nl>0){
+      nm="Ascending Broadening Wedge";
+     }else{
+      nm="Descending Broadening Wedge";
+     }
+    }
+    if(nm!==""){
+     done=true;
+     const hiP=highest(xs,x1,1);
+     const loP=lowest(xs,x1,1);
+     const wedge=nm==="Rising Wedge"||nm==="Falling Wedge"||nm==="Ascending Broadening Wedge"||nm==="Descending Broadening Wedge";
+     const megaphone=r>=1.35&&!wedge;
+     const p=mk(nm,nm,grp,((nm==="Rectangle Top"||nm==="Rectangle Bottom")?((touches>=6?82:75)):65),dir,1,xs,x1,(r<1?Math.max(ws,we):(hiP-loP)));
+     p.ua=ua;
+     p.us=us;
+     p.la=la;
+     p.ls=ls;
+     for(const j of rg(m-1,0)){
+      const xj=zx(z,j);
+      const yj=zy(z,j,1);
+      const lineY=zk(z,j,1)===1?(ua+us*((xj-xs))):(la+ls*((xj-xs)));
+      if(Math.abs((yj-lineY))<=tol){
+       p.tx.push(xj);
+       p.ty.push(yj);
+      }
+     }
+     p.upX=xs;
+     p.dnX=xs;
+     p.upY=megaphone?hiP:ua;
+     p.upS=megaphone?0.0:us;
+     p.dnY=megaphone?loP:la;
+     p.dnS=megaphone?0.0:ls;
+     p.stopUp=(r>0.75&&r<1.35)?loP:zy(z,(1-fh),1);
+     p.stopDn=(r>0.75&&r<1.35)?hiP:zy(z,fh,1);
+     /* wedges aim for the far end of the wedge, as in the book */
+     if(nm==="Falling Wedge"||nm==="Descending Broadening Wedge"){
+      p.tgtUp=hiP;
+     }
+     if(nm==="Rising Wedge"||nm==="Ascending Broadening Wedge"){
+      p.tgtDn=loP;
+     }
+     if(r<=0.75&&ls>us){
+      p.wait=Math.max(5,Math.min(span,Math.trunc(we/((ls-us))*0.9)));
+     }
+     p.grade=gradeOf(Math.max(um,lm)<=0.07*hm,hm>=5*at,touches>=6);
+     addPat(p);
+    }
+   }
+  }
+ }
+ /* flags, pennants, high & tight flags. s = 1: pole down (bearish), s = -1: pole up (bullish) */
+ function flagsOf(s){
+  const n=zF.x.length;
+  let done=false;
+  if(n>=5){
+   const x1=zx(zF,0);
+   for(const j of rg(3,Math.min((n-2),8))){
+    if(done){
+     break;
+    }
+    if(zk(zF,j,s)!==(-1)){
+     continue;
+    }
+    const xe=zx(zF,j);
+    const ye=zy(zF,j,s);
+    let w=x1-xe;
+    if(w<4||w>flagBars*2||lowest(xe,x1,s)<ye){
+     continue;
+    }
+    const at=A[xe];
+    const fh=zk(zF,0,s)===1?0:1;
+    const hiF=highest((xe+1),x1,s);
+    /* high & tight: price up 90% or more within two months */
+    if(false&&j>=3){
+     let b=xe;
+     for(const k of rg(xe,Math.max(0,(xe-120)))){
+      if((T[xe]-T[k])>5356800000){
+       break;
+      }
+      if(L[k]<L[b]){
+       b=k;
+      }
+     }
+     const top=-ye;
+     const base=L[b];
+     if(top>=base*1.9&&(-hiF)>=top*0.72){
+      const p=mk("HTF","High & Tight Flag",4,88,1,3,xe,x1,((top-base))/2);
+      p.poleX=b;
+      p.poleY=base;
+      p.ua=top;
+      p.la=-hiF;
+      rules(p,(-1),xe,ye,0.0,(hiF+0.1*top),hiF);
+      p.tgtUp=(-hiF)+((top-base))/2;
+      p.wait=Math.max(15,w);
+      p.grade=gradeOf((-hiF)>=top*0.8,top>=base*2,w>=10);
+      done=true;
+      addPat(p);
+      continue;
+     }
+    }
+    if(w>flagBars){
+     continue;
+    }
+    /* pole */
+    let xp=xe;
+    for(const k of rg(xe,Math.max(0,(xe-poleBars)))){
+     if(hS(k,s)>hS(xp,s)){
+      xp=k;
+     }
+    }
+    /* start the pole where the fast move starts, not in the drift before it */
+    const full=hS(xp,s)-ye;
+    if(xp<xe){
+     for(const k of rg(xp,xe)){
+      if((hS(k,s)-ye)>=0.85*full){
+       xp=k;
+      }
+     }
+    }
+    const yp=hS(xp,s);
+    const pole=yp-ye;
+    if(pole<poleAtr*at||(xe-xp)<1||(hiF-ye)>0.5*pole||w>(4*((xe-xp))+8)){
+     continue;
+    }
+    const [ua,us,um]=fitLine(zF,(s===1?fh:(1-fh)),j,xe);
+    const [la,ls,lm]=fitLine(zF,(s===1?(1-fh):fh),j,xe);
+    const ws=ua-la;
+    const we=ws+((us-ls))*w;
+    const hm=((ws+we))/2;
+    const drift=s*((us+ls))/2*w;
+    if(ws<=0||we<=0||Math.max(um,lm)>0.25*hm||drift<(-0.1)*pole||we>1.5*ws){
+     continue;
+    }
+    const pen=we<=0.6*ws;
+    const p=mk(("FL"+String(s)),(((s===1?"Bear ":"Bull "))+((pen?"Pennant":"Flag"))),4,85,(-s),3,xe,x1,pole);
+    p.poleX=xp;
+    p.poleY=s*yp;
+    p.ua=ua;
+    p.us=us;
+    p.la=la;
+    p.ls=ls;
+    rules(p,s,xe,(s===1?la:(-ua)),(s===1?ls:(-us)),(ye+0.55*pole),hiF);
+    if(s===1){
+     p.tgtDn=hiF-pole;
+    }else{
+     p.tgtUp=(-hiF)+pole;
+    }
+    p.wait=pen?Math.max(4,Math.min(15,Math.trunc(we/Math.max(Math.abs((us-ls)),0.0000000001)))):15;
+    p.grade=gradeOf(Math.max(um,lm)<=0.12*hm,pole>=8*at,(hiF-ye)<=0.38*pole);
+    done=true;
+    addPat(p);
+   }
+  }
+ }
+ function detect(z){
+  tops(z,1);
+  tops(z,(-1));
+  bowls(z,1);
+  bowls(z,(-1));
+  return channels(z);
+ }
+ const ph=n=>{const i=bar_index-n;if(i<n)return null;for(let j=i-n;j<=bar_index;j++)if(j<i?H[j]>=H[i]:j>i&&H[j]>H[i])return null;return H[i]};
+ const pl=n=>{const i=bar_index-n;if(i<n)return null;for(let j=i-n;j<=bar_index;j++)if(j<i?L[j]<=L[i]:j>i&&L[j]<L[i])return null;return L[i]};
+ let s=0,a=null;
+ cs.forEach((k,i)=>{bar_index=i;H.push(k.h);L.push(k.l);C.push(k.c);
+  const p=i?cs[i-1].c:k.c,tr=i?Math.max(k.h-k.l,Math.abs(k.h-p),Math.abs(k.l-p)):k.h-k.l;if(i<14){s+=tr;if(i===13)a=s/14}else a=(a*13+tr)/14;A.push(a==null?k.h-k.l:a);
+  const q=lo&&lo(i);LH.push(q?Math.max(q[0],k.c):k.c);LL.push(q?Math.min(q[1],k.c):k.c);
+  for(const x of pats)if(x.st<=2)step(x,i);
+  for(const [n,z,f] of Z){let ch=false;const u=ph(n),d=pl(n);if(u!=null)ch=addSwing(z,i-n,u,1);if(d!=null)ch=addSwing(z,i-n,d,-1)||ch;if(ch){if(f){flagsOf(1);flagsOf(-1)}else detect(z)}}});
+ return {pats,atr:A[A.length-1],arm}}
+/* candle open to close; own = index of the candle still open */
+const ceil=(t,tf)=>t+TF[tf].ms;
+/* one chart to a short list of live patterns (forming, confirmed, half target): the newest of each type, with everything the
+   tab shows. Levels on a slope are given for the candle that is open now (lv) with the move per candle (sl). */
+function scan(cs,tf,now){now=now||Date.now();let n=cs.length;while(n&&ceil(cs[n-1].t,tf)>now)n--;
+ const c=cs.slice(0,n);if(n<60)return {ce:n?ceil(c[n-1].t,tf):0,atr:null,p:[]};
+ const {pats,atr,arm}=engine(c),K=n,best=new Map();
+ for(const p of pats)if(p.st<=2){const q=best.get(p.name);if(!q||p.x0>=q.x0)best.set(p.name,p)}
+ const T=i=>c[Math.max(0,Math.min(n-1,i))].t,r=v=>v===v&&v!=null?+v.toPrecision(7):null,out=[];
+ for(const p of best.values()){
+  const o={n:p.name,sub:p.sub||'',g:p.grade,st:p.st,d:p.st?p.bdir:p.dir,t0:T(p.x0),t1:T(p.x1),kt:ceil(T(Math.max(p.born,p.bx)),tf)};
+  if(p.st){Object.assign(o,{bt:ceil(T(p.bx),tf),brk:r(p.brk),stop:r(p.stop),half:r(p.half),tgt:r(p.tgt),en:r(c[Math.max(p.born,p.bx)].c)});const x=entryOf(c,p,tf);if(x)o.e=x}
+  else{o.s=[];for(const up of [true,false]){const y=up?p.upY:p.dnY;if(y!==y||(p.dir&&p.dir!==(up?1:-1)))continue;const sl=up?p.upS:p.dnS,q={...p};arm(q,up,y+sl*(K-(up?p.upX:p.dnX)),K);
+    if(!(q.brk>0)||!(q.stop>0)||(up?q.stop>=q.brk:q.stop<=q.brk))continue;o.s.push({d:up?1:-1,lv:r(q.brk),sl:r(sl),stop:r(q.stop),half:r(q.half),tgt:r(q.tgt)})}
+   if(!o.s.length)continue;o.hi=r(p.failHi);o.lo=r(p.failLo);o.k0=p.born}
+  o.id=tf+'|'+p.name+'|'+o.t0;out.push(o)}
+ return {ce:ceil(c[n-1].t,tf),atr:r(atr),px:r(c[n-1].c),p:out}}
+/* the last closed low-timeframe candle(s) past the level inside the candle that is open now = BREAK; a low-timeframe close past it
+   in one of the last 3 closed candles that did not hold = FAKEOUT. los = low-timeframe candles, ce = close of the last own candle */
+function lowState(p,tf,ce,los,now){const lm=LOMS[TF[tf].lo],ms=TF[tf].ms,R={brk:null,fake:null};if(p.st)return R;
+ for(const k of los){const e=k.t+lm;if(e>now||e<=ce-3*ms||e<p.kt)continue;const back=e>ce?0:Math.ceil((ce-e+1)/ms);
+  for(const s of p.s){const lv=s.lv-s.sl*back;if(s.d*(k.c-lv)>0){if(!back){if(!R.brk)R.brk={d:s.d,t:e,c:k.c}}else R.fake={d:s.d,t:e,c:k.c}}}}
+ return R}
+/* where a forming pattern stands against the price now: the side closest to breaking, how far, and whether it is dead */
+function stand(p,px){if(p.st||px==null)return null;if((p.hi!=null&&px>p.hi)||(p.lo!=null&&px<p.lo))return {dead:true};
+ let b=null;for(const s of p.s){const gap=s.d*(s.lv-px)/px;if(!b||gap<b.gap)b={s,gap}}return b}
+/* is a confirmed pattern still in play at this price? */
+const alive=(p,px)=>px==null||(p.d*(px-p.stop)>0&&p.d*(p.tgt-px)>0);
+/* Terry's target idea, across one coin's charts (L = [{tf,p}]): a lower-timeframe target that lands in the entry zone of an opposite
+   higher-timeframe pattern, one that would confirm a higher-timeframe pattern still forming, and higher timeframes pointing the same way */
+function links(x,L){const N=[],rank=t=>TFS.indexOf(t),p=x.p,s=p.st?p.d:null;
+ for(const y of L){const q=y.p;if(q===p||!q.st)continue;const low=rank(y.tf)<rank(x.tf);
+  if(p.st){const a=Math.min(p.brk,p.stop),b=Math.max(p.brk,p.stop);
+   if(low&&q.d===-s&&q.tgt>a&&q.tgt<b)N.push({k:'entry',tf:y.tf,n:q.n,at:q.tgt});
+   if(!low&&y.tf!==x.tf)N.push({k:q.d===s?'with':'against',tf:y.tf,n:q.n,at:q.tgt})}
+  else for(const z of p.s)if(low&&q.d===z.d&&z.d*(q.tgt-z.lv)>0&&z.d*(z.lv-q.brk)>0)N.push({k:'chain',tf:y.tf,n:q.n,at:q.tgt,d:z.d})}
+ const o={entry:0,chain:1,against:2,with:3};return N.sort((a,b)=>o[a.k]-o[b.k])}
+/* flow behind a break: d = direction, from = when the break candle opened. Real taker flow from Binance spot, perps from Binance or
+   OKX, open interest, funding. Each scores +1 with the break, -1 against it. */
+async function flow(J,HO,S,tf,d,from){
+ const o={c:[],src:[]},ms=TF[tf].ms,add=(k,v,t,x)=>o.c.push({k,v,t,x}),w=d>0?'buying':'selling',iv=ms>=7*DAY?'1d':ms>=DAY?'4h':'1h',im=LOMS[iv],a0=Math.max(from,Date.now()-Math.max(3*ms,12*HR)),
+  sum=a=>{let n=0,v=0;a.forEach(k=>{if(+k[0]>=a0){n+=2*+k[10]-+k[7];v+=+k[7]}});return v>0?{r:n/v,v}:null};
+ if(S.bn)try{const a=await J(`${HO.bn}/api/v3/klines?symbol=${S.bn}&interval=${iv}&limit=300`),q=sum(a);if(q){o.src.push('Binance spot');const r=d*q.r;
+   add('spot',r>.03?1:r<-.03?-1:0,r>.03?`Spot net ${w} behind it (${(r*100).toFixed(0)}% of volume)`:r<-.03?`Spot is going the other way (${(-r*100).toFixed(0)}% of volume)`:'Spot flow flat',q.r);
+   const old=a.filter(k=>+k[0]<a0).slice(-200),now=a.filter(k=>+k[0]>=a0&&+k[0]+im<=Date.now()),av=old.reduce((s,k)=>s+ +k[7],0)/(old.length||1),nv=now.reduce((s,k)=>s+ +k[7],0)/(now.length||1);
+   if(old.length>40&&now.length&&av>0){const m=nv/av;add('vol',m>=1.5?1:m<.7?-1:0,`Spot volume ${m.toFixed(1)}x normal`,m)}}}catch(e){}
+ let pp=null;if(S.bnp)try{const q=sum(await J(`https://fapi.binance.com/fapi/v1/klines?symbol=${S.bnp}&interval=${iv}&startTime=${a0}&limit=200`));if(q){pp=q.r;o.src.push('Binance perps')}}catch(e){}
+ if(pp==null&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume-contract?instId=${S.okx}&period=1H&unit=2&limit=100`);let n=0,v=0;((r&&r.data)||[]).forEach(k=>{if(+k[0]>=a0){n+=+k[2]-+k[1];v+=+k[2]+ +k[1]}});if(v>0){pp=n/v;o.src.push('OKX perps')}}catch(e){}
+ if(pp!=null){const r=d*pp;add('perp',r>.03?1:r<-.03?-1:0,r>.03?`Perps ${w} with it`:r<-.03?'Perps leaning against it':'Perp flow flat',pp)}
+ let oi=null;const ch=(a,x)=>{a.sort((p,q)=>p[0]-q[0]);const i=a.filter(p=>p[0]<=x).pop()||a[0],z=a[a.length-1];return i&&i[1]>0&&z[0]>i[0]?(z[1]/i[1]-1)*100:null};
+ if(S.bnp)try{const a=(await J(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${S.bnp}&period=1h&limit=200`)).map(x=>[+x.timestamp,+x.sumOpenInterest]);oi=ch(a,a0);if(oi!=null)o.src.push('Binance OI')}catch(e){}
+ if(oi==null&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=${S.okx}&period=1H&limit=100`);oi=ch(((r&&r.data)||[]).map(k=>[+k[0],+k[1]]),a0);if(oi!=null)o.src.push('OKX OI')}catch(e){}
+ if(oi!=null)add('oi',oi>1?1:oi<-1?-1:0,oi>1?`OI up ${oi.toFixed(1)}%: new positions behind the move`:oi<-1?`OI down ${(-oi).toFixed(1)}%: mostly positions closing`:'OI flat',oi);
+ let f=null;if(S.hl)try{const a=await J('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'fundingHistory',coin:S.hl,startTime:Date.now()-8*HR})});if(a&&a.length){f=a.reduce((s,x)=>s+ +x.fundingRate,0)/a.length*800;o.src.push('Hyperliquid funding')}}catch(e){}
+ if(f!=null){const same=d>0?f>=.03:f<=-.01,opp=d>0?f<=-.01:f>=.03;add('fund',opp?1:same?-1:0,opp?`Funding ${f.toFixed(3)}%: ${d>0?'shorts':'longs'} crowded, fuel for it`:same?`Funding ${f.toFixed(3)}%: ${d>0?'longs':'shorts'} already crowded`:`Funding ${f.toFixed(3)}%, neutral`,f)}
+ o.score=o.c.reduce((s,x)=>s+x.v,0);o.verdict=o.c.length<2?'unknown':o.score>=2?'backs':o.score<=-1?'against':'mixed';o.t=Date.now();return o}
+const VERDICT={backs:'Flow agrees',mixed:'Flow mixed',against:'Flow against',unknown:'Flow unknown'};
+/* ---- results log. One entry per confirmed pattern: entry at the close that confirmed it (or the close at which it was first known),
+   stop checked before target inside a candle, 0.11% fees, given up 3 pattern-widths + 30 candles later. mfe = best R it reached, rch = best share of the way from the break level to the target (1 = got there). ---- */
+const FEE=.0011,riskOf=x=>Math.abs(x.en-x.stop);
+function outcome(cs,x,tf,now){const s=x.d,k1=riskOf(x),o={res:'open',hf:!!x.hf,mfe:x.mfe||0,rch:x.rch||0},way=Math.abs(x.tgt-x.brk)||1,end=x.t+(x.max||200)*TF[tf].ms;
+ for(const k of cs){if(k.t<x.t)continue;const hi=s>0?k.h:-k.l,lo=s>0?k.l:-k.h,fee=FEE*x.en/k1;
+  if(lo<=s*x.stop)return Object.assign(o,{res:'stop',at:k.t,r:-1-fee});o.mfe=Math.max(o.mfe,(hi-s*x.en)/k1);o.rch=Math.min(1,Math.max(o.rch,(hi-s*x.brk)/way));if(hi>=s*x.half)o.hf=true;
+  if(hi>=s*x.tgt)return Object.assign(o,{res:'target',at:k.t,r:Math.abs(x.tgt-x.en)/k1-fee});
+  if(k.t>=end&&ceil(k.t,tf)<=now)return Object.assign(o,{res:'expired',at:k.t,r:s*(k.c-x.en)/k1-fee})}
+ return o}
+/* what price did after it reached the target: 'rev' = came back half of the measured move before going half a move further, 'run' = the
+   other way round, 'flat' = neither within 60 candles. Even odds is 50/50, so well over half 'rev' means the target is a place to fade */
+function after(cs,x,tf,now){if(x.res!=='target')return null;const s=x.d,w=Math.abs(x.tgt-x.brk)/2;let n=0;
+ for(const k of cs){if(k.t<=x.at||ceil(k.t,tf)>now)continue;const hi=s>0?k.h:-k.l,lo=s>0?k.l:-k.h,up=hi>=s*x.tgt+w,dn=lo<=s*x.tgt-w;if(up&&dn)return s*(k.c-x.tgt)>0?'run':'rev';if(dn)return 'rev';if(up)return 'run';if(++n>=60)return 'flat'}
+ return null}
+/* real taker flow in the candles that broke the level (Binance only): net share of volume in the break's direction, and volume against normal */
+function behind(c,a,e,d){let n=0,v=0;for(let i=a;i<=e;i++)if(c[i].tb!=null){n+=2*c[i].tb-c[i].v;v+=c[i].v}
+ const b=c.slice(Math.max(0,a-20),a),av=b.reduce((s,k)=>s+(k.v||0),0)/(b.length||1);return {sp:v>0?+(d*n/v).toFixed(3):null,vm:av>0&&c[a].v!=null?+(c[a].v/av).toFixed(2):null}}
+function entryOf(c,p,tf){const e=Math.max(p.bx,p.born),en=c[e].c,s=p.bdir,r=s*(en-p.stop);if(!(r>.003*en)||!(s*(p.tgt-en)>.001*en)||!(p.tgt>0))return null;
+ const f=v=>+v.toPrecision(7);return Object.assign({tf,n:p.name,g:p.grade,d:s,t0:c[p.x0].t,t:ceil(c[e].t,tf),en:f(en),brk:f(p.brk),stop:f(p.stop),half:f(p.half),tgt:f(p.tgt),rr:+(s*(p.tgt-en)/r).toFixed(2),max:3*(p.x1-p.x0)+30,late:p.born>p.bx?1:0},behind(c,p.bx,e,s))}
+/* what the same trade (direction, stop and target in %) made from up to 14 other moments around that time: the average R a random
+   entry got. A setup only counts as good if it beats this, so a rising market cannot flatter it */
+function chance(c,x,tf,now){const sp=riskOf(x)/x.en,tp=Math.abs(x.tgt-x.en)/x.en,ms=TF[tf].ms,e=c.findIndex(k=>k.t>=x.t);if(e<0&&!c.length)return null;const m=e<0?c.length:e,a=Math.max(20,m-160),b=Math.min(c.length-25,m+160);let r=0,n=0;
+ if(b-a<40)return null;for(let j=0;j<14;j++){const i=Math.floor(a+(b-a)*(j+.5)/14);if(Math.abs(i-m)<6)continue;const en=c[i].c,o=outcome(c.slice(i+1,i+1+x.max),{d:x.d,en,stop:en*(1-x.d*sp),half:en,tgt:en*(1+x.d*tp),t:c[i].t+ms,max:x.max},tf,now);
+  const v=o.res==='open'?x.d*(c[Math.min(c.length-1,i+x.max)].c-en)/(en*sp):o.r;r+=Math.max(-1.5,Math.min(8,v));n++}
+ return n>5?+(r/n).toFixed(3):null}
+/* every pattern that confirmed in these candles, with its result: how the log gets its history. Nothing here looks ahead */
+function history(cs,tf,now){now=now||Date.now();let n=cs.length;while(n&&ceil(cs[n-1].t,tf)>now)n--;const c=cs.slice(0,n),out=[];if(n<100)return out;
+ for(const p of engine(c).pats){if(!p.bdir||!p.bx)continue;const x=entryOf(c,p,tf);if(x){Object.assign(x,outcome(c,x,tf,now));x.b=chance(c,x,tf,now);x.rv=after(c,x,tf,now);out.push(x)}}
+ return out}
+/* groups that answer "which setups have the best reward for the risk, and which keep failing?" Per group: n logged, f finished,
+   t target, s stopped, x ran out of time, h half target, rr average reward for risk, fs how far the ones that never got there went (share of the way), rv / rn / fl reversed, ran on or stalled after the target, m average best R, a average R, ar its margin,
+   ed average R better than chance, er its margin. Margins treat every pattern from the same week as one event, because coins move together */
+function rates(log){const g={},add=(k,e)=>(g[k]||(g[k]=[])).push(e);
+ for(const e of log){add('All',e);add('S|'+e.n,e);add('T|'+e.n+'|'+e.tf,e);add('C|'+(e.d>0?'Longs':'Shorts'),e);add('C|'+e.tf,e);add('C|Grade '+e.g,e);
+  if(e.sp!=null)add('F|'+(e.sp>.03?'Spot flow with the break':e.sp<-.03?'Spot flow against the break':'Spot flow flat'),e);
+  if(e.vm!=null)add('F|'+(e.vm>=1.5?'Volume 1.5x normal or more':e.vm<.7?'Volume under 0.7x normal':'Normal volume'),e);
+  if(e.fv&&e.fv!=='unknown')add('F|Full reading: '+VERDICT[e.fv].toLowerCase(),e);
+  if(e.lk)add('C|'+({entry:'Opposite LTF target in the entry zone',against:'Against a higher timeframe pattern',with:'With a higher timeframe pattern'})[e.lk],e)}
+ const stat=(E,v)=>{const X=E.map(e=>[Math.floor(e.t/(7*DAY)),v(e)]).filter(x=>x[1]!=null);if(!X.length)return [null,null,0];const a=X.reduce((s,x)=>s+x[1],0)/X.length,W=new Map();X.forEach(([w,y])=>W.set(w,(W.get(w)||0)+y-a));
+  const G=W.size;return [+a.toFixed(3),G>1?+(Math.sqrt([...W.values()].reduce((s,y)=>s+y*y,0)*G/(G-1))/X.length).toFixed(3):null,G]},clip=v=>Math.max(-1.5,Math.min(8,v)),av=(E,f)=>E.length?+(E.reduce((s,e)=>s+f(e),0)/E.length).toFixed(2):null;
+ for(const k in g){const E=g[k],F=E.filter(e=>e.res!=='open'),c=r=>F.filter(e=>e.res===r).length,[a,ar,w]=stat(F,e=>clip(e.r)),[ed,er]=stat(F,e=>e.b==null?null:clip(e.r)-e.b);
+  g[k]={n:E.length,f:F.length,t:c('target'),s:c('stop'),x:c('expired'),h:F.filter(e=>e.hf).length,rr:av(E,e=>Math.min(20,e.rr)),m:av(F,e=>Math.min(8,e.mfe||0)),a,ar,ed,er,w,fs:av(F.filter(e=>e.res!=='target'&&e.rch!=null),e=>e.rch),rv:E.filter(e=>e.rv==='rev').length,rn:E.filter(e=>e.rv==='run').length,fl:E.filter(e=>e.rv==='flat').length}}
+ return g}
+/* the call on a group. 2.6 margins (99%), as over a hundred groups are compared and some would look good by luck. Needs 40 finished
+   trades from 12 different weeks */
+function call(r){if(!r||!r.f)return {k:'early',t:'No results yet'};if(r.f<40||r.w<12||r.ar==null)return {k:'early',t:'Too early'};const z=2.6;
+ return r.a+z*r.ar<0?{k:'bad',t:'Keeps failing'}:r.ed!=null&&r.a>0&&r.ed-z*r.er>0?{k:'good',t:'Beats chance'}:r.ed!=null&&r.ed+z*r.er<0?{k:'bad',t:'Worse than chance'}:{k:'mid',t:'Not proven'}}
+
+return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call}
+})()/*PTCORE:END*/;
+
+/* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
+   The GitHub scanner (scripts/patterns.mjs) saves every coin's live patterns, the flow behind each break and the results log; this
+   page loads that, then refetches a chart itself once a new candle has closed. Prices come in bulk every 15 seconds. */
+const PAT={o:Object.assign({uni:'watch',show:'all',side:'all',alert:false,tf:{},ty:{},g:'C',n:{}},LS.get('pt.o',{})),c:{},rec:null,px:{},pxT:0,busy:false,rlast:0,lo:new Map(),fl:new Map(),fq:0,sent:LS.get('pt.sent',{}),st:{u:'watch',src:'all',tf:'all'},cur:[]};
+PTC.TFS.forEach(t=>{if(PAT.o.tf[t]==null)PAT.o.tf[t]=true});PTC.TYPES.forEach(t=>{if(PAT.o.ty[t]==null)PAT.o.ty[t]=true});
+const ptSave=()=>LS.set('pt.o',PAT.o),ptTf=t=>t==='1d'?'1D':t==='1w'?'1W':t;
+async function ptRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/patterns/patterns.json?t='+Math.floor(now()/60000));if(!j||!j.t)return;PAT.rec=j;SRC['Pattern scanner']='ran '+durS(now()-j.t)+' ago';
+  for(const c in j.c)for(const tf in j.c[c].tf){const e=j.c[c].tf[tf],h=PAT.c[c]&&PAT.c[c][tf];if(!h||e.ce>=h.ce)(PAT.c[c]||(PAT.c[c]={}))[tf]=Object.assign({},e,{rt:j.t})}
+  ptRender(true)}catch(e){SRC['Pattern scanner']='not saved yet'}}
+function ptCoins(){const top=PAT.o.uni==='top';if(!top)return WATCH.slice();const s=new Set(SC.cg?SC.cg.filter(x=>x.v>=5e6).map(x=>x.s):Object.keys((PAT.rec&&PAT.rec.c)||{}));WATCH.forEach(c=>s.add(c));return [...s]}
+async function ptPrices(){if(now()-PAT.pxT<15000)return;PAT.pxT=now();try{const m={};(await getJ(DVHO.bn+'/api/v3/ticker/price')).forEach(x=>{m[x.symbol]=+x.price});PAT.px=m}catch(e){}}
+function ptPx(c){const p=dvPrim(c);if(p){if(p.v==='bn'&&PAT.px[p.s])return PAT.px[p.s];if(p.v==='bnp'){const x=REF.bnP.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}if(p.v==='hl'){const x=REF.hl.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}}
+  if(PAT.px[c+'USDT'])return PAT.px[c+'USDT'];let b=null;for(const tf in PAT.c[c]||{}){const e=PAT.c[c][tf];if(e.px&&(!b||e.ce>b.ce))b=e}return b&&b.px}
+async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;
+  try{await dvUni();if(PAT.o.uni==='top')await scCG();await ptPrices();ptRender(true);
+    const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptCoins()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
+    let i=0,n=0;const t0=now();
+    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view==='pat'){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
+      try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
+      if(++n%20===0)ptRender(true);await sleep(60)}}));
+    await ptLows();
+  }finally{PAT.busy=false;ptRender(true);renderSrc()}}
+/* price is through a level before the pattern's own candle has closed: has the lower timeframe closed past it yet? */
+async function ptLows(){const L=ptRows().filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
+  for(const r of L){const p=dvPrim(r.c);if(!p)continue;PAT.lo.set(r.c+'|'+r.tf,now());try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,PTC.TF[r.tf].lo,null,40,p.m),R=PTC.lowState(r.p,r.tf,r.e.ce,cs,now());if(R.brk)r.p.br=R.brk;if(R.fake)r.p.fk=R.fake}catch(e){}await sleep(60)}}
+/* every live pattern as a row. stage: conf (own candle closed past it), brk (lower timeframe closed past it, own candle still open), form */
+function ptRows(){const out=[],gr={A:3,B:2,C:1};
+  for(const c of ptCoins()){const C=PAT.c[c];if(!C)continue;const px=ptPx(c),L=[];
+    for(const tf of PTC.TFS){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(p.st?!PTC.alive(p,px):false)continue;L.push({c,tf,e,p,px})}}
+    for(const r of L){const p=r.p;if(!PAT.o.tf[r.tf]||!PAT.o.ty[p.n]||gr[p.g]<gr[PAT.o.g])continue;
+      if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
+      if(PAT.o.side!=='all'&&r.d!==(PAT.o.side==='long'?1:-1))continue;
+      r.N=PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
+  return out}
+/* flow behind a break: the scanner's reading, or read here for rows on screen (3 at a time, kept 5 minutes) */
+function ptFlow(r,live){const R=PAT.rec&&PAT.rec.fl&&PAT.rec.fl[r.key],f=PAT.fl.get(r.key),best=f&&f.o?f.o:R;if((best&&now()-best.t<3e5)||!live||(f&&f.p)||PAT.fq>=3||!REF.ready)return best;
+  if(f&&now()-f.t<6e4)return best;PAT.fq++;const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(r.c);return x&&x.s},x={t:now(),o:f&&f.o,p:1};PAT.fl.set(r.key,x);
+  PTC.flow(dvJ,DVHO,{bn:g('bn'),bnp:g('bnp'),okx:g('okx'),hl:g('hl')},r.tf,r.d,r.p.st?r.p.bt-PTC.TF[r.tf].ms:r.e.ce).then(o=>{x.o=o},()=>{}).finally(()=>{x.p=null;x.t=now();PAT.fq--;ptRender()});return best}
+const ptTag=r=>`<span class="pill ${r.d>0?'up':'dn'}">${ptTf(r.tf)} ${r.d>0?'Long':'Short'}</span>`;
+const ptFlTxt=f=>f?`<span class="pill ${f.verdict==='backs'?'up':f.verdict==='against'?'dn':''}" title="${esc(f.c.map(x=>(x.v>0?'+ ':x.v<0?'- ':'0 ')+x.t).join('\n')+'\nFrom: '+(f.src||[]).join(', '))}">${PTC.VERDICT[f.verdict]}</span>`:'<span class="mute small">–</span>';
+/* the log's verdict on this setup and timeframe, once it has enough results */
+function ptCall(n,tf){const S=PAT.rec&&PAT.rec.stats&&PAT.rec.stats.top&&PAT.rec.stats.top.all;if(!S)return null;const a=S['T|'+n+'|'+tf],b=S['S|'+n],x=a&&PTC.call(a).k!=='early'?a:b;return x?Object.assign({r:x},PTC.call(x)):null}
+function ptNotes(r){const o=r.N.slice(0,2).map(x=>{const w=`${ptTf(x.tf)} ${esc(x.n)}`,at=fmtPx(x.at);
+    return x.k==='entry'?`<div class="small warn">${w} target ${at} is inside the entry zone. Look for a ${r.d>0?'bullish':'bearish'} div there</div>`:x.k==='chain'?`<div class="small warn">${w} target ${at} would confirm this</div>`:x.k==='with'?`<div class="small mute">With the ${w}</div>`:`<div class="small dn">Against the ${w}, target ${at}</div>`});
+  if(r.p.st){const a=Math.min(r.p.brk,r.p.stop),b=Math.max(r.p.brk,r.p.stop),dv=((DV.rec&&now()-DV.rec.t<72e5&&DV.rec.live)||[]).find(x=>x.c===r.c&&/m$/.test(x.tf)&&(x.side==='bull')===(r.d>0)&&x.pb>=a&&x.pb<=b);if(dv)o.unshift(`<div class="small up">${dv.tf} ${dv.side==='bull'?'bullish':'bearish'} div in the entry zone at ${fmtPx(dv.pb)}</div>`)}
+  return o.join('')}
+function ptRowHtml(r){const p=r.p,v=r.v,ms=PTC.TF[r.tf].ms,cl=mins(r.e.ce+ms-now()),tf=ptTf(r.tf),lv=p.st?p.brk:v.lv,risk=r.d*(r.px-v.stop),rr=risk>0?r.d*(v.tgt-r.px)/risk:null,rr0=p.st?null:Math.abs(v.tgt-v.lv)/Math.abs(v.lv-v.stop),
+    hf=p.st===2||(p.st&&r.px!=null&&r.d*(r.px-v.half)>=0),cal=ptCall(p.n,r.tf),word=r.d>0?'above':'below',pc=x=>r.px?`<div class="mute small">${Math.abs(x/r.px-1)<.0005?'0.0%':pct((x/r.px-1)*100,1)}</div>`:'';let s;
+  if(r.k==='conf')s=`${hf?'<span class="up">half target reached</span>, ':''}confirmed on the ${tf} close ${mins(now()-p.bt)} ago`;
+  else if(r.k==='brk')s=`<span class="warn">BREAK: ${ptTf(PTC.TF[r.tf].lo)} closed ${word}</span> at ${fmtPx(p.br.c)}, ${tf} closes in ${cl}`;
+  else{const g=r.s.gap*100;s=g<=0?`<span class="warn">price is through it</span>, no ${ptTf(PTC.TF[r.tf].lo)} close yet`:`${g.toFixed(1)}% away`;if(p.fk&&p.fk.t>r.e.ce-3*ms)s+=` · <span class="warn">FAKEOUT ${p.fk.d>0?'above':'below'}</span>`}
+  const both=!p.st&&p.s.length>1&&r.k==='form'?(o=>`<div class="mute small">or ${o.d>0?'above':'below'} ${fmtPx(o.lv)}: stop ${fmtPx(o.stop)}, half ${fmtPx(o.half)}, target ${fmtPx(o.tgt)}</div>`)(p.s.find(x=>x.d!==r.d)||p.s[0]):'';
+  return `<tr data-c="${r.c}"${r.k==='brk'?' style="background:#211d12"':''}><td class="pc"><b>${r.c}</b><div class="mute small">${r.px==null?'…':fmtPx(r.px)}</div></td>
+   <td class="pp">${ptTag(r)} <b>${esc(p.n)}</b> <span class="mute small" title="A = clean and tall, C = only just qualifies">grade ${p.g}</span>${cal&&cal.k!=='early'&&cal.k!=='mid'?` <span class="small ${cal.k==='good'?'up':'dn'}" title="Average ${cal.r.a}R over ${cal.r.f} finished trades">${cal.t.toLowerCase()}</span>`:''}<div class="small">${s}</div>${both}${ptNotes(r)}</td>
+   <td class="n" data-l="${p.st?'Confirmed at':r.k==='brk'?'Break level':'Confirms '+word}">${fmtPx(lv)}${pc(lv)}</td><td class="n" data-l="Stop"><span class="dn">${fmtPx(v.stop)}</span>${pc(v.stop)}</td><td class="n" data-l="Half target">${fmtPx(v.half)}${hf?'<div class="up small">✓ reached</div>':pc(v.half)}</td><td class="n" data-l="Full target"><span class="up">${fmtPx(v.tgt)}</span>${pc(v.tgt)}</td>
+   <td class="n" data-l="${p.st?'R:R from here':'R:R'}">${(p.st?rr:rr0)==null?'–':(p.st?rr:rr0).toFixed(1)}</td><td data-l="Flow" class="pf">${r.k==='form'?'<span class="mute small">read at the break</span>':ptFlTxt(ptFlow(r,r.fl))}</td></tr>`}
+function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))return;PAT.rlast=now();
+  const R=ptRows(),S={brk:[],conf:[],form:[]};R.forEach(r=>S[r.k].push(r));const tfR=r=>PTC.TF[r.tf].ms;
+  S.brk.sort((a,b)=>b.p.br.t-a.p.br.t);S.conf.sort((a,b)=>b.p.bt-a.p.bt||tfR(b)-tfR(a));S.form.sort((a,b)=>a.s.gap-b.s.gap);
+  const head=(a)=>`<thead><tr><th>Coin</th><th>Pattern</th><th class="n">${a}</th><th class="n">Stop</th><th class="n">Half target</th><th class="n">Full target</th><th class="n">R:R</th><th>Flow</th></tr></thead>`;
+  const put=(k,a,none)=>{const L=S[k],lim=PAT.o.n[k]||(k==='form'?40:60),hide=PAT.o.show!=='all'&&PAT.o.show!==(k==='brk'?'conf':k);$('#pt_'+k).hidden=hide||(k==='brk'&&!L.length);$('#ptN_'+k).textContent=L.length;L.slice(0,k==='brk'?25:20).forEach(r=>r.fl=1);
+    $('#ptT_'+k).innerHTML=head(a)+'<tbody>'+(L.slice(0,lim).map(ptRowHtml).join('')||`<tr><td colspan="8" class="mute pn" style="white-space:normal">${none}</td></tr>`)+'</tbody>';const m=$('#ptM_'+k);m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60};
+  const load=!Object.keys(PAT.c).length;put('brk','Break level','');put('conf','Confirmed at',load?'Loading patterns…':'Nothing confirmed and still in play with these settings.');put('form','Confirms past',load?'Loading patterns…':'Nothing forming with these settings.');
+  const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Patterns that hit their target or stop drop off the list. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
+  ptAlerts(S);ptLog()}
+function ptAlerts(S){if(!PAT.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;let ch=0;const W=r=>WSET.has(r.c);
+  for(const r of S.brk.concat(S.conf.filter(x=>now()-x.p.bt<72e5)).filter(W)){const k=r.key+'|'+r.k;if(PAT.sent[k])continue;PAT.sent[k]=now();ch=1;try{new Notification(`${r.c} ${ptTf(r.tf)} ${r.p.n} ${r.k==='brk'?'BREAK':'CONFIRMED'}`,{body:`${r.d>0?'Long':'Short'} past ${fmtPx(r.p.st?r.p.brk:r.v.lv)}. Stop ${fmtPx(r.v.stop)}, half ${fmtPx(r.v.half)}, target ${fmtPx(r.v.tgt)}.`,tag:k})}catch(e){}}
+  if(ch){const cut=now()-30*864e5;for(const k in PAT.sent)if(PAT.sent[k]<cut)delete PAT.sent[k];LS.set('pt.sent',PAT.sent)}}
+/* results log */
+function ptLog(force){const box=$('#ptLog');if(!box||!$('#ptLogD').open)return;const J=PAT.rec,key=JSON.stringify(PAT.st)+(J&&J.t);if(!force&&box.dataset.k===key)return;box.dataset.k=key;
+  const S=J&&J.stats&&J.stats[PAT.st.u]&&J.stats[PAT.st.u][PAT.st.src];if(!S||!S.All){box.innerHTML='<p class="small">The log fills once the GitHub pattern scanner has run. It starts by replaying each coin\'s past candles, so the first results come with the first runs.</p>';segPt();return}
+  const p=(a,b)=>b?Math.round(a/b*100)+'%':'–',sg=v=>v==null?'–':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${v.toFixed(2)}</span>`,row=(n,r)=>{const c=PTC.call(r),z=r.rv+r.rn;return `<tr><td><b>${esc(n)}</b></td><td class="n">${r.f}</td><td class="n">${p(r.h,r.f)}</td><td class="n">${p(r.t,r.f)}</td><td class="n">${r.fs==null?'–':Math.round(r.fs*100)+'%'}</td><td class="n">${z<10?'<span class="mute">–</span>':`<span class="${r.rv/z>=.6?'warn':''}">${p(r.rv,z)}</span>`}</td><td class="n">${r.rr==null?'–':r.rr.toFixed(1)}</td><td class="n">${sg(r.a)}</td><td class="n">${sg(r.ed)}</td><td><span class="pill ${c.k==='good'?'up':c.k==='bad'?'dn':''}">${c.t}</span></td></tr>`};
+  const hd=a=>`<thead><tr><th>${a}</th><th class="n">Finished</th><th class="n" title="Reached half way to the target before the stop">Half target</th><th class="n" title="Reached the full target before the stop">Full target</th><th class="n" title="How far the ones that never got there went, as a share of the way to the target">Falls short at</th><th class="n" title="After reaching the target, how often price came back half the move before going half a move further. 50% is a coin toss">Reverses at target</th><th class="n" title="Average reward for the risk at entry">R:R offered</th><th class="n" title="Average result per trade in R, after fees">Average R</th><th class="n" title="Against random entries around the same time with the same direction, stop and target">R vs random</th><th>Verdict</th></tr></thead>`;
+  const tf=PAT.st.tf,names=PTC.TYPES.map(n=>[n,S[tf==='all'?'S|'+n:'T|'+n+'|'+tf]]).filter(x=>x[1]&&x[1].f).sort((a,b)=>(b[1].ed==null?-9:b[1].ed)-(a[1].ed==null?-9:a[1].ed)),grp=k=>Object.keys(S).filter(x=>x.startsWith(k)).sort().map(x=>row(x.slice(2),S[x])).join('');
+  const dt=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),res=x=>(x.res==='target'?'<span class="up">full target</span>':x.res==='stop'?`<span class="dn">stopped</span>${x.hf?' after half':''}`:x.res==='expired'?'<span class="mute">ran out of time</span>':'<span class="warn">open</span>')+(x.rv==='rev'?', reversed there':x.rv==='run'?', carried on':'')+(x.res!=='target'&&x.rch?` <span class="mute">best ${Math.round(x.rch*100)}% of the way</span>`:'');
+  const bk=(J.brk||{}),bt=bk.conf+bk.fake;
+  box.innerHTML=`<div class="scroll" style="margin-top:10px"><table>${hd('Setup')}<tbody>${names.map(x=>row(x[0],x[1])).join('')}${tf==='all'?row('All setups',S.All):''}</tbody></table></div>
+  <p class="small" style="max-width:95ch">Best first. <b>R vs random</b> is the column to trust: it compares each trade with random entries around the same time, so a rising market can't flatter longs. <b>Reverses at target</b> well over 50% means the target is a place to fade; well under means price tends to carry on. A verdict needs 40 finished trades over 12 different weeks, then has to clear a 99% margin.</p>
+  <h2 style="margin-top:18px">Does flow or context help?</h2><div class="scroll"><table>${hd('Group')}<tbody>${grp('F|')}${grp('C|')}</tbody></table></div>${bt?`<p class="small">Lower-timeframe breaks seen live: ${bt}. ${p(bk.conf,bt)} went on to confirm on that candle, ${p(bk.fake,bt)} were fakeouts.</p>`:''}
+  <h2 style="margin-top:18px">Latest entries</h2><div class="scroll" style="max-height:60vh;overflow-y:auto"><table class="sc"><thead><tr><th>Confirmed</th><th>Coin</th><th>Setup</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Half</th><th class="n">Target</th><th class="n">R:R</th><th>Flow</th><th>Result</th></tr></thead><tbody>${(J.recent||[]).filter(x=>(PAT.st.u==='top'||WSET.has(x.c))&&(tf==='all'||x.tf===tf)).slice(0,150).map(x=>`<tr data-c="${x.c}"><td class="small">${dt(x.t)}</td><td><b>${x.c}</b></td><td><span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${x.d>0?'Long':'Short'}</span> ${esc(x.n)}</td><td class="n">${fmtPx(x.en)}</td><td class="n">${fmtPx(x.stop)}</td><td class="n">${fmtPx(x.half)}${x.hf?' <span class="up">✓</span>':''}</td><td class="n">${fmtPx(x.tgt)}</td><td class="n">${x.rr.toFixed(1)}</td><td class="small">${x.fv?PTC.VERDICT[x.fv]:x.sp==null?'–':x.sp>.03?'Spot with it':x.sp<-.03?'Spot against':'Spot flat'}</td><td class="small">${res(x)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">${(J.logN||0).toLocaleString()} patterns logged and nothing is deleted. <a style="color:var(--spot)" href="https://github.com/TbagDonkey/Flow/tree/patterns/log">Full log as spreadsheets, one per month</a>. Entry is the close that confirmed the pattern. If one candle touches both stop and target it counts as a stop. Fees of 0.11% included. History covers coins listed today, which flatters it a little.</p>`;segPt()}
+function segPt(){const on=(id,k,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k]===v)));on('ptUni','u',PAT.o.uni);on('ptShow','m',PAT.o.show);on('ptSide','m',PAT.o.side);on('ptLu','u',PAT.st.u);on('ptLs','m',PAT.st.src)}
+function ptSettings(){const o=PAT.o,cb=(g,k,lab,on)=>`<label class="small" style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0"><input type="checkbox" data-g="${g}" data-k="${esc(k)}"${on?' checked':''} style="min-height:18px;width:18px">${esc(lab)}</label>`,row=(t,h)=>`<div style="margin:8px 0"><div class="small" style="font-weight:600;margin-bottom:4px">${t}</div>${h}</div>`;
+  $('#ptSetB').innerHTML=row('Timeframes',PTC.TFS.map(t=>cb('tf',t,ptTf(t),o.tf[t])).join(''))+row('Patterns',PTC.TYPES.map(t=>cb('ty',t,t,o.ty[t])).join(''))+row('Lowest grade',`<select id="ptG" style="min-height:34px">${['A','B','C'].map(g=>`<option${o.g===g?' selected':''}>${g}</option>`).join('')}</select>`)}
+
 /* ---------- UI wiring ---------- */
-const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner'};
-function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
+const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns'};
+function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
-  if(v==='coin'){renderCoin();draw();drawH();drawZ()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready)dvRun()}else{renderScan(true);if(REF.ready)scRun()}}
+  if(v==='coin'){renderCoin();draw();drawH();drawZ()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready)dvRun()}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else{renderScan(true);if(REF.ready)scRun()}}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
 function fillCoins(){const list=[...WATCH].sort();if(!list.includes(st.coin))list.unshift(st.coin);$('#coin').innerHTML=list.map(c=>`<option value="${c}">${c}</option>`).join('');$('#coin').value=st.coin}
 fillCoins();
 $('#coin').addEventListener('change',e=>{const c=clean(e.target.value);if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#coinX').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=clean(e.target.value);e.target.value='';if(c&&c!==st.coin){startCoin(c);setView('coin')}});
-$('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');$('#tDiv').onclick=()=>setView('div');
+$('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');$('#tDiv').onclick=()=>setView('div');$('#tPat').onclick=()=>setView('pat');
 $('#scMine').checked=!!SC.mine;$('#scMine').addEventListener('change',e=>{SC.mine=e.target.checked;LS.set('scm',SC.mine);renderScan(true)});
 $('#win').addEventListener('click',e=>{if(e.target.dataset.w)setTimeout(()=>{if(st.view!=='scan'||scWinSync()===SC.shown)return;renderScan(true);if(SC.busy)SC.last=0;else scRun(true)})});
 $('#scQ').addEventListener('input',e=>{SC.q=clean(e.target.value);renderScan(true)});
@@ -1631,6 +2735,13 @@ $('#dvAl').addEventListener('change',async e=>{DV.o.alert=e.target.checked;dvSav
 $('#dvSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='dvK'){DV.o.k=+t.value;dvSave();dvRender(true);return}const g=t.dataset.g,k=t.dataset.k;if(!g)return;if(g==='x')DV.o[k]=t.checked;else DV.o[g][k]=t.checked;dvSave();dvRender(true);if(k==='idx')dvRun()});
 $('#dvLogD').addEventListener('toggle',()=>dvLogRender());
 $('#vDiv').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+ptSettings();segPt();$('#ptAl').checked=!!PAT.o.alert;
+[['ptUni','u','uni'],['ptShow','m','show'],['ptSide','m','side']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.o[k]=v;PAT.o.n={};ptSave();segPt();ptRender(true);if(k==='uni')ptRun()}));
+[['ptLu','u','u'],['ptLs','m','src']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.st[k]=v;segPt();ptLog(true)}));
+$('#ptLt').addEventListener('change',e=>{PAT.st.tf=e.target.value;ptLog(true)});$('#ptLogD').addEventListener('toggle',()=>ptLog(true));
+$('#ptAl').addEventListener('change',async e=>{PAT.o.alert=e.target.checked;ptSave();if(PAT.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
+$('#ptSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='ptG')PAT.o.g=t.value;else PAT.o[t.dataset.g][t.dataset.k]=t.checked;ptSave();ptRender(true);if(t.dataset.g==='tf')ptRun()});
+$('#vPat').addEventListener('click',e=>{const m=e.target.closest('button.more');if(m){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 addEventListener('hashchange',()=>setView(viewOf(location.hash)));
 const ro=new ResizeObserver(()=>{draw();drawH();drawZ()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));
 segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===st.zk)));
@@ -1644,7 +2755,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
   await loadRefs();renderSrc();
   startCoin(st.coin);
   liqAll();sweep();scHL();if(st.view==='scan')scRun(true);setInterval(()=>{if(st.view==='scan')scRun()},5000);
-  dvRecLoad();setInterval(dvRecLoad,120000);if(st.view==='div'||DV.o.alert)dvRun();setInterval(()=>{if(st.view==='div'||DV.o.alert)dvRun();dvRender()},15000);
+  dvRecLoad();setInterval(dvRecLoad,120000);ptRecLoad().then(()=>{if(st.view==='pat')ptRun()});setInterval(ptRecLoad,180000);setInterval(()=>{if(st.view==='pat')ptRun()},15000);if(st.view==='div'||DV.o.alert)dvRun();setInterval(()=>{if(st.view==='div'||DV.o.alert)dvRun();dvRender()},15000);
   setInterval(()=>{if(!D)return;const px=refPx(),b=bar(now());if(px!=null)b.px=px;
     {const t=now(),live=VEN.some(v=>D.V[v.id].status==='live');if(live){D.span=spanTouch(D.spans,t,D.span[1]>=t-3*60000?D.span:null);OPEN.cur=spanTouch(OPEN.s,t,OPEN.cur&&OPEN.cur[1]>=t-3*60000?OPEN.cur:null)}}
     if(D.V.bnP.px&&D.V.bnS.px)b.bas=(D.V.bnP.px/D.V.bnS.px-1)*100;
