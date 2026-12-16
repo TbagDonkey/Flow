@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+VTHO,1w,Descending Triangle,C,long,2021-04-12T00:00Z,2022-03-28T00:00Z,0.004281,0.004,0.002738,0.01578213,0.02756426,15.09,stop,2022-05-02T00:00Z,-1.003,1.81,0,0.13,,2.46,0.006,0.68,,,history

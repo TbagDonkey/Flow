@@ -1,0 +1,5 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+LINK,1w,Descending Triangle,A,long,2021-11-08T00:00Z,2023-06-05T00:00Z,6.452,6.43704,5.89,23.1827,39.92836,59.57,stop,2023-06-05T00:00Z,-1.013,0,0,0,,-0.81,-0.063,0.37,,,history
+BTC,1w,Falling Wedge,B,long,2021-06-21T00:00Z,2023-06-12T00:00Z,25925.55,27918.92,15476,48459.46,69000,4.12,target,2024-03-04T00:00Z,4.119,4.22,1,1,carried on,0.872,-0.035,0.2,,,history
+DOGE,1w,Head & Shoulders,C,short,2022-08-15T00:00Z,2023-06-12T00:00Z,0.06151,0.06713571,0.105,0.04683114,0.02652656,0.8,stop,2023-12-04T00:00Z,-1.002,0.14,0,0.28,,-0.108,0.069,0.72,,,history
+ETC,1w,Bear Pennant,B,short,2022-12-19T00:00Z,2023-06-12T00:00Z,15.09,17.50121,24.95,12.13946,6.777699,0.84,stop,2024-01-08T00:00Z,-1.002,0.16,0,0.37,,-0.008,0.059,0.58,,,history

@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+XRP,1w,Falling Wedge,B,long,2021-04-12T00:00Z,2023-02-06T00:00Z,0.3984,0.2586501,0.3,1.11277,1.96689,15.94,target,2024-11-25T00:00Z,15.935,19.83,1,1,carried on,2.211,-0.022,1.15,,,history
+ZRX,1w,Descending Triangle,A,long,2020-12-21T00:00Z,2023-02-06T00:00Z,0.2487,0.242966,0.1454,1.471543,2.700121,23.73,stop,2025-10-06T00:00Z,-1.003,11.56,0,0.49,,-0.36,-0.01,2.66,,,history
+ZEC,1w,Descending Triangle,A,long,2020-11-02T00:00Z,2023-02-20T00:00Z,47.9,45.85167,33,289.3808,532.91,32.55,stop,2023-03-06T00:00Z,-1.004,0.23,0,0.01,,0.283,-0.028,1.36,,,history

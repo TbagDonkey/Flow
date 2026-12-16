@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ETC,1w,Bear Flag,B,short,2021-06-21T00:00Z,2021-09-27T00:00Z,47.19,50.176,77.111,31.45221,12.72842,1.15,target,2022-06-13T00:00Z,1.15,1.16,1,1,reversed,-0.453,-0.011,0.25,,,history

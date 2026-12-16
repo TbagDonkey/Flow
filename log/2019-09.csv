@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ETH,1w,Falling Wedge,C,long,2018-01-08T00:00Z,2019-09-23T00:00Z,211.2,197.3474,100.91,818.6737,1440,11.14,stop,2020-03-09T00:00Z,-1.002,0.7,0,0.07,,2.272,0.006,1.29,,,history

@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+XRP,1w,Descending Triangle,A,short,2020-06-22T00:00Z,2022-06-20T00:00Z,0.3264,0.3446255,0.93,0.1920185,0.03941152,0.48,stop,2023-07-10T00:00Z,-1.001,0.04,0,0.15,,-0.815,0.007,0.91,,,history
+JST,1w,Descending Triangle,B,short,2021-04-05T00:00Z,2022-06-20T00:00Z,0.02721,0.03562717,0.117,0.02092176,0.00621634,0.23,target,2023-04-03T00:00Z,0.233,0.25,1,1,reversed,-0.526,-0.038,0.5,,,history
+UNI,1w,Falling Wedge,B,long,2021-05-03T00:00Z,2022-06-27T00:00Z,5.6,4.189574,3.73,24.59479,45,21.07,stop,2023-06-05T00:00Z,-1.003,2.26,0,0.14,,-1.003,-0.02,1.44,,,history

@@ -1,0 +1,5 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+STX,1w,Ascending Triangle,C,short,2021-04-05T00:00Z,2022-01-24T00:00Z,1.466,2.14087,3.256,1.520449,0.9000281,0.32,target,2022-04-25T00:00Z,0.315,0.32,1,1,carried on,-0.292,0.016,1.76,,,history
+PAXG,1w,Symmetrical Triangle,C,long,2021-01-04T00:00Z,2022-01-24T00:00Z,1844,1841.83,1759,2054.127,2266.425,4.97,stop,2022-07-04T00:00Z,-1.024,2.73,1,0.55,,2.191,0.017,1.39,,,history
+NMR,1w,Descending Triangle,B,short,2020-12-21T00:00Z,2022-01-24T00:00Z,22.29,25.27069,49.19,14.9083,4.545909,0.66,stop,2024-03-04T00:00Z,-1.001,0.56,1,0.87,,-0.406,0.107,0.17,,,history
+VTHO,1w,Symmetrical Triangle,B,short,2020-12-07T00:00Z,2022-01-31T00:00Z,0.00364,0.005446224,0.01,0.003072088,0.0006979519,0.46,stop,2025-01-20T00:00Z,-1.001,0.44,1,0.97,,-0.687,0.014,0.46,,,history

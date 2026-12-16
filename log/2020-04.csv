@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+LINK,1w,Ascending Triangle,C,short,2019-04-29T00:00Z,2020-04-06T00:00Z,2.2635,2.062715,4.9762,1.378187,0.6936581,0.58,stop,2020-07-06T00:00Z,-1.001,0,0,0,,-0.324,0.02,2.67,,,history
+TRX,1w,Descending Triangle,B,short,2018-11-19T00:00Z,2020-04-13T00:00Z,0.01266,0.01227214,0.02692,0.007573414,0.002874685,0.69,stop,2020-08-10T00:00Z,-1.001,0.06,0,0.05,,-1.001,0.005,1.07,,,history
+XLM,1w,Falling Wedge,A,long,2018-07-23T00:00Z,2020-04-27T00:00Z,0.06188,0.05630691,0.026,0.2044235,0.35254,8.1,target,2021-01-04T00:00Z,8.099,9.76,1,1,carried on,1.852,-0.029,1.65,,,history

@@ -1,0 +1,3 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+YFI,1w,Descending Triangle,B,long,2020-11-02T00:00Z,2022-04-04T00:00Z,25227.7,22954.99,17120,87872.95,152790.9,15.73,stop,2022-04-25T00:00Z,-1.003,0.03,0,0.02,,-1.003,-0.029,0.67,,,history
+XMR,1w,Descending Triangle,B,long,2020-06-15T00:00Z,2022-04-25T00:00Z,252.7,245.1186,132.1,601.6989,958.2791,5.85,stop,2022-05-09T00:00Z,-1.002,0.1,0,0.03,,0.773,0.006,2.24,,,history
