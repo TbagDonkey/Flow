@@ -123,6 +123,8 @@ for (const c of shown) {
 
 /* Discord */
 const HOOK = process.env.DISCORD_WEBHOOK;
+/* no webhook here: leave the pings for the pattern-scanner repo to post with the ones it has (flow_relay.py there) */
+const OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - 864e5).concat(msgs.map((text, i) => ({ t: T0, k: 'div' + i, ch: 'momentum', text })));
 if (HOOK && msgs.length) {
   const chunks = []; let cur = '';
   for (const m of msgs) { if (cur && (cur + '\n\n' + m).length > 1900) { chunks.push(cur); cur = m } else cur = cur ? cur + '\n\n' + m : m }
@@ -131,8 +133,8 @@ if (HOOK && msgs.length) {
     try { const r = await fetch(HOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }); SRC.Discord = r.ok ? 'ok' : 'HTTP ' + r.status; if (r.status === 429) await sleep(3000) } catch (e) { SRC.Discord = 'failed' }
     await sleep(800);
   }
-} else SRC.Discord = HOOK ? 'nothing to send' : 'no DISCORD_WEBHOOK secret';
+} else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, live }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
