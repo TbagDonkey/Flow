@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+BTC,1w,Descending Triangle,B,long,2017-12-11T00:00Z,2018-09-17T00:00Z,6505,6725.065,5880,13606.62,20488.18,22.37,stop,2018-11-12T00:00Z,-1.011,1.88,0,0.07,,2.454,0.087,1.12,,,history

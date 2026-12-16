@@ -1,0 +1,3 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+XLM,1w,Inverse Head & Shoulders,C,long,2019-12-16T00:00Z,2020-07-27T00:00Z,0.09902,0.08551312,0.0585,0.1166244,0.1477356,1.2,target,2020-11-23T00:00Z,1.2,3.28,1,1,carried on,0.256,-0.013,5.1,,,history
+XRP,1w,Falling Wedge,C,long,2018-09-17T00:00Z,2020-07-27T00:00Z,0.21532,0.2039584,0.10129,0.5019792,0.8,5.13,target,2021-04-05T00:00Z,5.125,11.27,1,1,carried on,1.826,0.021,1.21,,,history

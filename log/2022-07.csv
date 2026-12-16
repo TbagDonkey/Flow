@@ -1,0 +1,6 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ZEC,1w,Head & Shoulders,C,short,2021-09-06T00:00Z,2022-07-04T00:00Z,54.5,57.07059,216.6,34.55088,12.03118,0.26,expired,2024-09-09T00:00Z,0.156,0.24,1,0.92,,-0.602,0.003,0.21,,,history
+COMP,1w,Falling Wedge,B,long,2021-06-21T00:00Z,2022-07-18T00:00Z,54.89,46.11429,26.2,288.5471,530.98,16.59,stop,2023-06-05T00:00Z,-1.002,0.58,0,0.05,,-1.002,0.005,1.32,,,history
+NMR,1w,Falling Wedge,C,long,2021-09-13T00:00Z,2022-07-18T00:00Z,14.49,13.15636,7.19,38.07318,62.99,6.64,stop,2025-03-10T00:00Z,-1.002,5.45,1,0.83,,-0.333,-0.004,23.64,,,history
+VTHO,1w,Falling Wedge,B,long,2021-04-12T00:00Z,2022-07-18T00:00Z,0.001583,0.00107856,0.001222,0.01478928,0.0285,74.56,stop,2022-11-07T00:00Z,-1.005,3.48,0,0.06,,-0.362,-0.015,0.55,,,history
+AR,1w,Falling Wedge,B,long,2021-11-01T00:00Z,2022-07-04T00:00Z,11.64,11.21238,9.88,51.14619,91.08,45.14,stop,2022-08-29T00:00Z,-1.007,3.75,0,0.09,,-0.314,0.052,0.55,,,history

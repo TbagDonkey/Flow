@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+BTT,1w,Rectangle Top,B,long,2019-05-27T00:00Z,2021-03-22T00:00Z,0.0036301,0.002028708,0.0001248,0.002971408,0.003914108,0.08,target,2021-03-22T00:00Z,0.08,0.14,1,1,carried on,0.032,-0.001,12.05,,,history
