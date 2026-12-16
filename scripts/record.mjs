@@ -1,6 +1,7 @@
 /* Records dashboard history so the page has it the moment it opens.
    Run by .github/workflows/record.yml every 15 minutes. Usage: node scripts/record.mjs <data dir>
-   Writes one file into the data dir (the `data` branch), read by index.html from raw.githubusercontent.com:
+   Writes two files into the data dir (the `data` branch), read by index.html from raw.githubusercontent.com:
+     indexes.json  Indexes tab: one point per run for 30 days, plus the latest full snapshot (1h/24h/7d ago values)
      flow.json     Top 500 universe, Hyperliquid and Bybit price / open interest / funding series,
                    Top 500 signal log, and areas of interest per watchlist coin (24h volume profile, lasting walls, book imbalance samples)
    No keys needed. CG_KEY (a free CoinGecko demo key) is used if the repo has that secret.
@@ -40,6 +41,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
 /* ---- shared with index.html (keep in step) ---- */
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const WATCH = (html.match(/const WATCH='([^']+)'/) || [, ''])[1].split(' ').filter(Boolean);
+const STK = new Set((html.match(/const STOCKS='([^']+)'/) || [, ''])[1].split(' ').filter(Boolean)); // stocks: Hyperliquid only, busiest dex
 const COMMOD = ['CL', 'GOLD', 'SILVER', 'SP500', 'XYZ100'];
 const clean = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
 const nice = v => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p };
@@ -64,17 +66,61 @@ function vprofile(rows, px) {
   vl.sort((a, b) => a.v - b.v); const lv = []; for (const q of vl) { if (lv.some(z => Math.abs(z.i - q.i) <= 3)) continue; lv.push(q); if (lv.length >= 3) break }
   return { bs, tot: r6(tot), poc: r6(P(pi)), pocV: r6(band(pi)), vah: r6((k0 + hi + 1) * bs), val: r6((k0 + lo) * bs), hvn: hv.map(q => ({ price: r6(P(q.i)), v: r6(band(q.i)) })), lvn: lv.map(q => ({ price: r6(P(q.i)), v: r6(band(q.i)) })) };
 }
-/* ---- CoinGecko: Top 500 universe ---- */
+const IXF = {
+  'TOTAL': c => c.T, 'TOTAL2': c => c.T - c.btc, 'TOTAL3': c => c.T - c.btc - c.eth, 'OTHERS': c => c.T - c.top10,
+  'BTC.D': c => c.btc / c.T * 100, 'ETH.D': c => c.eth / c.T * 100, 'SOL.D': c => c.sol / c.T * 100, 'OTHERS.D': c => (c.T - c.top10) / c.T * 100,
+  'USDT.D': c => c.usdt / c.T * 100, 'USDC.D': c => c.usdc / c.T * 100, 'USDT.D+USDC.D': c => (c.usdt + c.usdc) / c.T * 100,
+  'OTHERS/BTC': c => c.bp ? (c.T - c.top10) / c.bp : null, 'ETH/BTC': c => c.bp && c.ep ? c.ep / c.bp : null, 'BTC/GOLD': c => c.bp && c.gp ? c.bp / c.gp : null
+};
+const IXW = [1, 24, 168];
+function ixBuild(G, m, gold, sup) {
+  const T0 = G.total_market_cap && G.total_market_cap.usd, tc = G.market_cap_change_percentage_24h_usd; if (!(T0 > 0) || !m.length) throw new Error('empty CoinGecko answer');
+  const pc = (x, h) => h === 1 ? x.price_change_percentage_1h_in_currency : h === 24 ? x.price_change_percentage_24h_in_currency : x.price_change_percentage_7d_in_currency;
+  const mcAt = (x, h) => { if (!x || !(x.market_cap > 0)) return 0; if (!h) return x.market_cap; if (h === 24 && x.market_cap_change_24h != null) return x.market_cap - x.market_cap_change_24h; const p = pc(x, h); return p == null ? x.market_cap : x.market_cap / (1 + p / 100) };
+  const pxAt = (x, h) => { if (!x || !(x.current_price > 0)) return null; if (!h) return x.current_price; const p = pc(x, h); return p == null ? x.current_price : x.current_price / (1 + p / 100) };
+  const by = id => m.find(x => x.id === id), B = by('bitcoin'), E = by('ethereum'), S = by('solana'), UT = by('tether'), UC = by('usd-coin');
+  const top = m.filter(x => x.market_cap > 0).sort((a, b) => b.market_cap - a.market_cap), top10 = top.slice(0, 10), sum = h => top.reduce((s, x) => s + mcAt(x, h), 0), s0 = sum(0);
+  const C = {};
+  for (const h of [0, ...IXW]) {
+    const Tt = !h ? T0 : h === 24 && tc != null ? T0 / (1 + tc / 100) : T0 * sum(h) / s0;
+    C[h] = { T: Tt, btc: mcAt(B, h), eth: mcAt(E, h), sol: mcAt(S, h), usdt: mcAt(UT, h), usdc: mcAt(UC, h), top10: top10.reduce((s, x) => s + mcAt(x, h), 0), bp: pxAt(B, h), ep: pxAt(E, h), gp: pxAt(gold, h) }
+  }
+  if (sup) { if (sup.usdt && sup.usdt.d7) C[168].usdt = sup.usdt.d7; if (sup.usdc && sup.usdc.d7) C[168].usdc = sup.usdc.d7 }
+  const V = {}; for (const h in C) { V[h] = {}; for (const k in IXF) { const v = IXF[k](C[h]); V[h][k] = v != null && isFinite(v) ? r6(v) : null } }
+  return { V, top10: top10.map(x => clean(x.symbol)), gold: gold ? gold.symbol.toUpperCase() : null, n: top.length };
+}
+
+/* ---- CoinGecko: indexes + Top 500 universe ---- */
 const CGH = process.env.CG_KEY ? { headers: { 'x-cg-demo-api-key': process.env.CG_KEY } } : undefined;
 const CG = 'https://api.coingecko.com/api/v3/';
 const cg = async (p, label = 'CoinGecko') => { const j = await getJ(CG + p, CGH, label, 3); await sleep(2500); return j };
-const oldFl = readJ('flow.json') || {};
+const oldIx = readJ('indexes.json'), oldFl = readJ('flow.json') || {};
+let ixOut = oldIx && oldIx.v === 1 ? oldIx : { v: 1, t: [], k: {}, last: null };
 let cgList = oldFl.cg || null;
 
 async function doCoinGecko() {
-  let m1 = null, m2 = null;
+  let g = null, m1 = null, m2 = null;
+  try { g = await cg('global') } catch (e) { }
   try { m1 = await cg('coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&price_change_percentage=1h,24h,7d') } catch (e) { }
   try { m2 = await cg('coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=2&price_change_percentage=1h,24h,7d') } catch (e) { }
+  if (g && m1) {
+    let gold = m1.find(x => x.id === 'pax-gold') || m1.find(x => x.id === 'tether-gold') || (m2 || []).find(x => x.id === 'pax-gold');
+    if (!gold) try { gold = (await cg('coins/markets?vs_currency=usd&ids=pax-gold&price_change_percentage=1h,24h,7d'))[0] } catch (e) { }
+    const all = m1.concat(gold && !m1.includes(gold) ? [gold] : []);
+    /* stablecoin supply 7d, refreshed every 2 hours */
+    let sup = ixOut.last && ixOut.last.sup;
+    if (!sup || !(T - (sup.t || 0) < 2 * H)) {
+      const one = id => cg(`coins/${id}/market_chart?vs_currency=usd&days=8&interval=daily`).then(j => { const a = (j.market_caps || []).filter(p => p[1] > 0); if (a.length < 2) return null; const e = a[a.length - 1], at = ms => a.reduce((b, p) => Math.abs(p[0] - (e[0] - ms)) < Math.abs(b[0] - (e[0] - ms)) ? p : b); return { now: r6(e[1]), d7: r6(at(7 * DAY)[1]), d1: r6(at(DAY)[1]) } }, () => null);
+      const usdt = await one('tether'), usdc = await one('usd-coin'); if (usdt || usdc) sup = { t: T, usdt, usdc };
+    }
+    const c = ixBuild(g.data || {}, all, gold, sup);
+    ixOut.last = Object.assign({ t: T, sup }, c);
+    ixOut.t.push(T); const n = ixOut.t.length;
+    for (const k in IXF) { const a = ixOut.k[k] || (ixOut.k[k] = []); while (a.length < n - 1) a.unshift(null); a.push(c.V[0][k]) }
+    /* 30 days */
+    let cut = 0; while (cut < ixOut.t.length && ixOut.t[cut] < T - 30 * DAY) cut++;
+    if (cut) { ixOut.t = ixOut.t.slice(cut); for (const k in ixOut.k) ixOut.k[k] = ixOut.k[k].slice(cut) }
+  }
   if (m1) {
     const a = m1.concat(m2 || []), seen = new Set(), out = [];
     for (const x of a) {
@@ -190,7 +236,8 @@ const lvOld = oldFl.lv || {}, lvOut = {};
 async function doLevels() {
   const spot = new Set(bn24.map(x => x.symbol)), hlNames = [...hlNow.keys()];
   await pool(WATCH, 4, async c => {
-    const sy = spot.has(c + 'USDT') ? c + 'USDT' : null, hn = [c, 'k' + c].concat(hlNames.filter(n => n.endsWith(':' + c))).find(n => hlNow.has(n));
+    const stk = STK.has(c), ntl = n => { const x = hlNow.get(n); return x ? (x.oi || 0) * (x.px || 0) : 0 };
+    const sy = !stk && spot.has(c + 'USDT') ? c + 'USDT' : null, hn = stk ? hlNames.filter(n => n.endsWith(':' + c)).sort((a, b) => ntl(b) - ntl(a))[0] : [c, 'k' + c].concat(hlNames.filter(n => n.endsWith(':' + c))).find(n => hlNow.has(n));
     const o = { t: T }, prev = lvOld[c];
     /* volume profile from 24h of 15m candles: Binance spot, else Hyperliquid */
     try {
@@ -233,8 +280,9 @@ await doCoinGecko();
 await Promise.all([doHL(), doBybit(), doBinance()]);
 await doSignals();
 await doLevels();
-fs.rmSync(path.join(OUT, 'indexes.json'), { force: true }); // Indexes tab removed for now
+writeJ('indexes.json', ixOut);
 writeJ('flow.json', { v: 1, t: T, src: SRC, cg: cgList, hl: hlSer, by: bySer, sig: sigLog, lv: lvOut });
 const sz = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(0) + ' KB';
 console.log('sources', JSON.stringify(SRC));
-console.log(`flow.json ${sz('flow.json')}: ${Object.keys(hlSer).length} HL series, ${Object.keys(bySer).length} Bybit, ${sigLog.length} signals, ${Object.keys(lvOut).length} watchlist coins with levels`);
+console.log(`indexes.json ${sz('indexes.json')} (${ixOut.t.length} points), flow.json ${sz('flow.json')}: ${Object.keys(hlSer).length} HL series, ${Object.keys(bySer).length} Bybit, ${sigLog.length} signals, ${Object.keys(lvOut).length} watchlist coins with levels`);
+if (!ixOut.t.length || ixOut.t[ixOut.t.length - 1] !== T) console.log('::warning::No index point this run (CoinGecko did not answer)');
