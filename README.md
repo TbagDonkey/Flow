@@ -6,7 +6,15 @@ Open `index.html` in a browser. No API keys needed.
 
 ## Saved history
 
-`.github/workflows/record.yml` runs `scripts/record.mjs` every 15 minutes on GitHub, whether or not the page is open, and saves the results to the `data` branch (rewritten as one commit each run, so the repo stays small). The page loads it on open and every 5 minutes: the Top 500 list and signal log (spot bidding and selling over 30m, 1h, 4h, 12h and 1d), Hyperliquid and Bybit open interest and funding, and each watchlist coin's 24h volume profile and lasting walls. Run it by hand from the Actions tab (Record history, Run workflow). If CoinGecko rate-limits the runner, add a free CoinGecko demo key as the repo secret `CG_KEY`.
+`.github/workflows/record.yml` runs `scripts/record.mjs` every 15 minutes on GitHub, whether or not the page is open, and saves the results to the `data` branch (rewritten as one commit each run, so the repo stays small). The page loads it on open and every 5 minutes: index history (30 days), the Top 500 list and signal log (spot bidding and selling over 30m, 1h, 4h, 12h and 1d), Hyperliquid and Bybit open interest and funding, and each watchlist coin's 24h volume profile and lasting walls. Run it by hand from the Actions tab (Record history, Run workflow). If CoinGecko rate-limits the runner, add a free CoinGecko demo key as the repo secret `CG_KEY`.
+
+## Stocks
+
+The Breakout prop stocks (NVDA, META, GOOGL, AAPL, MSFT, AMZN, TSLA, SPCX, MU, SKHY, SNDK, INTC, NBIS, AMD, CRWV, CRCL) come from Hyperliquid's builder-dex perps only, using the dex with the most open interest (volume in the scanners). They are in the `WATCH` list, so the recorder, scanner and pattern scripts pick them up, and get their own Stocks tab in the Watchlist, Scanner and Patterns. The list lives twice: `STOCKS` near `WATCH`, and `STK` in the `DVCORE` block; keep them the same.
+
+## Indexes tab
+
+TOTAL, TOTAL2, TOTAL3, OTHERS, dominance, stablecoin share and ratios from CoinGecko, plus the S&P 500 and XYZ100 perps from Hyperliquid, with a risk on / off read and the same RSI divergence and POC table as the Scanner. Reference for direction only: indexes are left out of the Scanner list, browser alerts and Discord pings.
 
 ## Scanner tab
 
