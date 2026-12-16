@@ -89,6 +89,8 @@ const mins = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 
 const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
 for (const k in SENT) if (SENT[k] < T0 - 7 * DAY) delete SENT[k];
 const shown = [...new Set(WATCH.concat(DVC.IDX))];
+/* indexes (crypto and the S&P 500 / XYZ100 perps) are reference only: logged and shown, never pinged to Discord */
+const NOPING = new Set(DVC.IDX.concat(['SP500', 'XYZ100']));
 for (const c of shown) for (const tf of DVC.TFS) {
   const e = CS.get(c + '|' + tf); if (!e) continue; const k = c + '|' + tf, since = SEEN[k] || T0 - Math.max(2 * DVC.TF[tf].ms, 30 * MIN);
   for (const t of e.sc.trig) {
@@ -96,7 +98,7 @@ for (const c of shown) for (const tf of DVC.TFS) {
     const L = lvOf(c), lv = DVC.near(L, t.pb, t.atr, 1), tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t);
     let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
     LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, res: 'open', src: 'gh' });
-    if (lv[0] && !SENT[id + '|T']) {
+    if (lv[0] && !SENT[id + '|T'] && !NOPING.has(c)) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}`);
     }
@@ -115,7 +117,7 @@ for (const c of shown) {
       const s = e.sc.sides[side].setup; if (!s) continue; if (px == null || Math.abs(px - s.pb) > 3 * e.sc.atr) continue; const nr = DVC.near(L, s.pb, e.sc.atr, 1); if (!nr.length) continue;
       live.push({ c, tf, side, state: s.state, pb: s.pb, bt: s.bt, lvl: nr[0].name, lp: nr[0].p, px });
       const key = s.state === 'trig' || s.state === 'trig_live' ? c + '|' + tf + '|' + side + '|' + s.tb + '|T' : c + '|' + tf + '|' + side + '|' + s.ta + '|F'; // one forming ping per leg
-      if (s.state === 'set' || s.state === 'trig' || SENT[key]) continue; SENT[key] = T0; const bull = side === 'bull';
+      if (s.state === 'set' || s.state === 'trig' || SENT[key] || NOPING.has(c)) continue; SENT[key] = T0; const bull = side === 'bull';
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence ${s.state === 'forming' ? 'forming' : 'about to trigger'}** at ${nr[0].name} **${fmt(c, nr[0].p)}**\nPrice ${fmt(c, px)} · ${bull ? 'low' : 'high'} ${fmt(c, s.pb)} · ${s.state === 'forming' ? 'candle closes in ' + mins(s.closeAt - T0) : `triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)})`}`);
     }
   }
