@@ -2423,6 +2423,21 @@ function engine(cs,lo){
   }
   return [bv,bm,bt,be];
  }
+ /* dead-flat line through one of the swings, for rectangles: nothing may poke through it */
+ /* returned as [level, touches, largest miss among the touches] */
+ function flatEdge(z,first,last,side,tol){
+  let bv=NaN,bt=0,be=0.0;
+  for(const a of rg(first,last,2)){
+   const v=zy(z,a,1);let t=0,e=0.0,good=true;
+   for(const j of rg(first,last,2)){
+    const gap=side*(zy(z,j,1)-v);
+    if(gap>tol)good=false;
+    if(Math.abs(gap)<=tol){t+=1;e=Math.max(e,Math.abs(gap))}
+   }
+   if(good&&(t>bt||(t===bt&&e<be))){bv=v;bt=t;be=e}
+  }
+  return [bv,bt,be];
+ }
  function channels(z){
   const n=z.x.length;
   if(n>=6){
@@ -2495,8 +2510,20 @@ function engine(cs,lo){
     let nm="";
     let dir=0;
     const grp=3;
+    /* the lines that get drawn and traded: as fitted, except that rectangles are dead flat */
+    let qa=ua,qs=us,pa=la,ps=ls,wide=Math.max(ws,we),miss=Math.max(um,lm),hits=touches;
     if(fu&&fl&&r>0.75&&r<1.35){
-     nm=rising?"Rectangle Top":"Rectangle Bottom";
+     /* a rectangle only counts if flat lines fit by themselves: 5 touches, closes inside */
+     const [fa,ft,fm]=flatEdge(z,fh,(m-1),1,tol);
+     const [ga,gt,gm]=flatEdge(z,(1-fh),(m-1),-1,tol);
+     if(ft>=2&&gt>=2&&ft+gt>=5&&fa-ga>=minAtr*at&&Math.min(Math.abs(y1-fa),Math.abs(y1-ga))<=tol){
+      let outF=0;
+      for(const k of rg(xs,x1)){if(C[k]>fa+chTol*(fa-ga)||C[k]<ga-chTol*(fa-ga))outF+=1}
+      if(outF<=1+span*0.03){
+       nm=rising?"Rectangle Top":"Rectangle Bottom";
+       qa=fa;qs=0.0;pa=ga;ps=0.0;wide=fa-ga;miss=Math.max(fm,gm);hits=ft+gt;
+      }
+     }
     }else if(r<=0.75){
      if(fu&&nl>0){
       nm="Ascending Triangle";
@@ -2532,15 +2559,15 @@ function engine(cs,lo){
      const loP=lowest(xs,x1,1);
      const wedge=nm==="Rising Wedge"||nm==="Falling Wedge"||nm==="Ascending Broadening Wedge"||nm==="Descending Broadening Wedge";
      const megaphone=r>=1.35&&!wedge;
-     const p=mk(nm,nm,grp,((nm==="Rectangle Top"||nm==="Rectangle Bottom")?((touches>=6?82:75)):65),dir,1,xs,x1,(r<1?Math.max(ws,we):(hiP-loP)));
-     p.ua=ua;
-     p.us=us;
-     p.la=la;
-     p.ls=ls;
+     const p=mk(nm,nm,grp,((nm==="Rectangle Top"||nm==="Rectangle Bottom")?((hits>=6?82:75)):65),dir,1,xs,x1,((r<1||nm.includes("Rectangle"))?wide:(hiP-loP)));
+     p.ua=qa;
+     p.us=qs;
+     p.la=pa;
+     p.ls=ps;
      for(const j of rg(m-1,0)){
       const xj=zx(z,j);
       const yj=zy(z,j,1);
-      const lineY=zk(z,j,1)===1?(ua+us*((xj-xs))):(la+ls*((xj-xs)));
+      const lineY=zk(z,j,1)===1?(qa+qs*((xj-xs))):(pa+ps*((xj-xs)));
       if(Math.abs((yj-lineY))<=tol){
        p.tx.push(xj);
        p.ty.push(yj);
@@ -2548,10 +2575,10 @@ function engine(cs,lo){
      }
      p.upX=xs;
      p.dnX=xs;
-     p.upY=megaphone?hiP:ua;
-     p.upS=megaphone?0.0:us;
-     p.dnY=megaphone?loP:la;
-     p.dnS=megaphone?0.0:ls;
+     p.upY=megaphone?hiP:qa;
+     p.upS=megaphone?0.0:qs;
+     p.dnY=megaphone?loP:pa;
+     p.dnS=megaphone?0.0:ps;
      p.stopUp=(r>0.75&&r<1.35)?loP:zy(z,(1-fh),1);
      p.stopDn=(r>0.75&&r<1.35)?hiP:zy(z,fh,1);
      /* wedges aim for the far end of the wedge, as in the book */
@@ -2564,7 +2591,7 @@ function engine(cs,lo){
      if(r<=0.75&&ls>us){
       p.wait=Math.max(5,Math.min(span,Math.trunc(we/((ls-us))*0.9)));
      }
-     p.grade=gradeOf(Math.max(um,lm)<=0.07*hm,hm>=5*at,touches>=6);
+     p.grade=gradeOf(miss<=0.07*hm,hm>=5*at,hits>=6);
      addPat(p);
     }
    }
