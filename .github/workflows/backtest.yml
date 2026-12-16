@@ -1,0 +1,30 @@
+# Tests the pattern + divergence rule on two years of candles and saves RESULTS.md and trades.csv to the `backtest` branch.
+# Runs from the Actions tab, or when the test itself changes on the `backtest-run` branch. Places no trades and needs no keys.
+name: Backtest
+on:
+  workflow_dispatch:
+  push:
+    branches: [backtest-run]
+    paths: ['scripts/backtest.mjs', '.github/workflows/backtest.yml']
+permissions:
+  contents: write
+concurrency:
+  group: backtest
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --max-old-space-size=6000 scripts/backtest.mjs out
+      - name: Save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && git init -q -b backtest
+          git config user.name 'flow-backtest' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A && git commit -q -m "Backtest $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" backtest
