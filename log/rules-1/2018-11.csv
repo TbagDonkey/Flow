@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+BTC,1w,Bear Pennant,C,short,2018-06-18T00:00Z,2018-11-19T00:00Z,5662,6344.897,8491.77,4362.294,2379.692,1.16,stop,2019-05-20T00:00Z,-1.002,0.89,1,0.8,,-0.005,-0.018,0.78,,,history
+BTC,1w,Descending Triangle,B,short,2017-12-11T00:00Z,2018-11-19T00:00Z,5662,5822.217,7680,3776.507,1730.796,1.95,stop,2019-05-13T00:00Z,-1.003,1.24,1,0.65,,-0.55,-0.018,0.78,,,history
+XRP,1w,Bear Pennant,C,short,2018-08-13T00:00Z,2018-11-26T00:00Z,0.382,0.4744475,0.8,0.3023672,0.130287,0.6,expired,2020-03-02T00:00Z,0.425,0.5,1,0.87,,-0.143,-0.019,2.4,,,history

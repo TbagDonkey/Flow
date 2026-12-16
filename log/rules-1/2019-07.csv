@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ADA,1w,Symmetrical Triangle,B,short,2018-07-16T00:00Z,2019-07-29T00:00Z,0.05936,0.07219909,0.10687,0.04570864,0.0192182,0.84,target,2020-03-09T00:00Z,0.844,0.88,1,1,reversed,-0.15,0.053,0.53,,,history

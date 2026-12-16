@@ -1,0 +1,7 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ICP,1w,Falling Wedge,B,long,2022-06-13T00:00Z,2023-12-11T00:00Z,5.577,5.009368,2.827,7.404684,9.8,1.54,target,2023-12-11T00:00Z,1.533,2.3,1,1,carried on,-0.202,0.007,2.64,,,history
+FET,1w,Symmetrical Triangle,B,long,2020-11-02T00:00Z,2023-12-11T00:00Z,0.5284,0.3132,0.1608,1.069525,1.82585,3.53,target,2024-02-26T00:00Z,3.528,3.93,1,1,carried on,0.749,-0.014,3.88,,,history
+LPT,1w,Falling Wedge,B,long,2022-06-13T00:00Z,2023-12-18T00:00Z,8.34,6.853333,3.19,11.66667,16.48,1.58,target,2024-02-12T00:00Z,1.579,2.44,1,1,reversed,-0.208,0.023,1.36,,,history
+VTHO,1w,Descending Triangle,A,long,2022-07-18T00:00Z,2023-12-11T00:00Z,0.001834,0.0015262,0.000853,0.002505779,0.003485358,1.68,target,2024-02-12T00:00Z,1.681,5.34,1,1,carried on,0.443,0.003,1.13,,,history
+SFP,1w,Rectangle Bottom,B,long,2022-06-13T00:00Z,2023-12-25T00:00Z,0.8174,0.7765,0.2657,1.02215,1.2678,0.82,stop,2026-02-02T00:00Z,-1.002,0.31,0,0.43,,-0.19,0.002,1.37,,,history
+ZRX,1w,Double Bottom,B,long,2022-12-26T00:00Z,2023-12-11T00:00Z,0.4208,0.3909,0.1454,0.51365,0.6364,0.78,target,2024-03-04T00:00Z,0.781,1.47,1,1,carried on,0.123,-0.01,11.38,,,history

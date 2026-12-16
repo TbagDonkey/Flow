@@ -1,0 +1,8 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+MANA,1w,Symmetrical Triangle,B,long,2020-12-21T00:00Z,2021-11-01T00:00Z,2.885,0.88138,0.5962,1.9067,2.93202,0.02,target,2021-11-01T00:00Z,0.019,0.29,1,1,carried on,0.019,0.012,63.51,,,history
+ZEN,1w,Symmetrical Triangle,B,long,2020-10-05T00:00Z,2021-11-22T00:00Z,113.91,96.68053,60.77,217.6303,338.5801,4.23,stop,2021-11-29T00:00Z,-1.002,0.46,0,0.17,,1.411,-0.029,1.42,,,history
+DOGE,1w,Bear Flag,B,short,2021-07-19T00:00Z,2021-11-29T00:00Z,0.2073,0.22812,0.3517,0.1462546,0.06438923,0.99,target,2022-06-06T00:00Z,0.988,1,1,1,reversed,-0.709,0.013,0.55,,,history
+XLM,1w,Bear Flag,B,short,2021-09-27T00:00Z,2021-11-29T00:00Z,0.3236,0.348425,0.4412,0.2422523,0.1360796,1.59,target,2022-05-09T00:00Z,1.592,1.87,1,1,stalled,-0.248,0.007,0.91,,,history
+JST,1w,Bear Pennant,C,short,2021-07-19T00:00Z,2021-11-29T00:00Z,0.07472,0.0784941,0.101,0.05264274,0.02679138,1.82,stop,2022-03-28T00:00Z,-1.003,1.52,1,0.84,,-0.351,-0.024,4.07,,,history
+BEAM,1w,Bear Flag,C,short,2021-07-19T00:00Z,2021-11-29T00:00Z,0.6212,0.651,1.0179,0.4181544,0.1853087,1.1,stop,2021-11-29T00:00Z,-1.002,0,0,0,,-0.517,0.053,0.5,,,history
+TRB,1w,Bear Flag,C,short,2021-07-19T00:00Z,2021-11-29T00:00Z,54.78,58.28571,79.99,37.84763,17.40955,1.48,target,2022-01-17T00:00Z,1.48,1.51,1,1,reversed,-0.62,-0.025,1.14,,,history

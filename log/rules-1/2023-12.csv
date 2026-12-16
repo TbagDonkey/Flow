@@ -1,0 +1,11 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ICP,1w,Falling Wedge,B,long,2022-06-13T00:00Z,2023-12-11T00:00Z,5.577,5.009368,2.827,7.404684,9.8,1.54,target,2023-12-11T00:00Z,1.533,2.3,1,1,carried on,-0.206,0.007,2.64,,,history
+CRO,1w,Descending Triangle,A,long,2021-11-22T00:00Z,2023-12-11T00:00Z,0.10611,0.09051961,0.04741,0.535962,0.9814045,14.91,stop,2026-08-03T00:00Z,-1.002,4.79,0,0.33,,-0.98,,2.94,,,history
+IMX,1w,Inverse Head & Shoulders,B,long,2022-06-13T00:00Z,2023-12-11T00:00Z,1.8438,1.59,0.555,2.1485,2.707,0.67,target,2024-02-05T00:00Z,0.668,0.78,1,1,carried on,0.039,0.006,4.12,,,history
+ZRX,1w,Double Bottom,B,long,2022-12-26T00:00Z,2023-12-11T00:00Z,0.4208,0.3909,0.1454,0.51365,0.6364,0.78,target,2024-03-04T00:00Z,0.781,1.47,1,1,carried on,0.265,-0.01,11.38,,,history
+VTHO,1w,Falling Wedge,C,long,2022-06-13T00:00Z,2023-12-11T00:00Z,0.001834,0.001615,0.000873,0.002227,0.002839,1.05,target,2023-12-11T00:00Z,1.044,1.48,1,1,reversed,0.099,0.003,1.13,,,history
+SHIB,1w,Falling Wedge,C,long,2022-06-13T00:00Z,2023-12-18T00:00Z,0.0000103,0.000009189231,0.00000661,0.00001359462,0.000018,2.09,target,2024-02-26T00:00Z,2.084,3.69,1,1,carried on,-0.528,0,3.09,,,history
+COMP,1w,Descending Triangle,A,long,2021-11-01T00:00Z,2023-12-18T00:00Z,50.73,49.86321,34.87,238.8974,427.9315,23.78,stop,2024-08-05T00:00Z,-1.004,3.33,0,0.14,,-1.004,-0.017,1.1,,,history
+VTHO,1w,Triple Bottom,C,long,2022-12-19T00:00Z,2023-12-25T00:00Z,0.002413,0.002329,0.000853,0.003067,0.003805,0.89,target,2024-02-12T00:00Z,0.891,2.99,1,1,carried on,0.017,-0.019,1.41,,,history
+LPT,1w,Falling Wedge,B,long,2022-06-13T00:00Z,2023-12-18T00:00Z,8.34,6.853333,5.31,11.66667,16.48,2.69,target,2024-02-12T00:00Z,2.683,4.15,1,1,reversed,0.131,0.023,1.36,,,history
+EGLD,1w,Descending Triangle,A,long,2022-02-07T00:00Z,2023-12-04T00:00Z,49.58,43.82556,22.25,158.0961,272.3667,8.15,stop,2024-08-05T00:00Z,-1.002,1.04,0,0.15,,-1.002,-0.038,1.44,,,history

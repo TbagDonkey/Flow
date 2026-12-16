@@ -1,0 +1,3 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+XRP,1w,Symmetrical Triangle,B,short,2020-12-28T00:00Z,2022-01-24T00:00Z,0.6283,0.6621965,1.3493,0.4104118,0.1586271,0.65,stop,2024-11-18T00:00Z,-1.001,0.47,1,0.74,,-0.681,0.048,0.56,,,history
+PAXG,1w,Symmetrical Triangle,C,long,2021-01-04T00:00Z,2022-01-24T00:00Z,1844,1841.83,1759,2054.127,2266.425,4.97,stop,2022-07-04T00:00Z,-1.024,2.73,1,0.55,,2.191,0.017,1.39,,,history

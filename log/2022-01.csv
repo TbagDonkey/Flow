@@ -1,0 +1,7 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+TRX,1w,Symmetrical Triangle,A,short,2020-11-02T00:00Z,2022-01-10T00:00Z,0.06611,0.07751518,0.12933,0.04980001,0.02208485,0.7,stop,2024-02-12T00:00Z,-1.001,0.33,1,0.58,,-0.88,-0.007,0.64,,,history
+XRP,1w,Symmetrical Triangle,B,short,2020-12-28T00:00Z,2022-01-24T00:00Z,0.6283,0.6621965,1.3493,0.4104118,0.1586271,0.65,stop,2024-11-18T00:00Z,-1.001,0.47,1,0.74,,-0.681,0.048,0.56,,,history
+PAXG,1w,Symmetrical Triangle,C,long,2021-01-04T00:00Z,2022-01-24T00:00Z,1844,1841.83,1759,2054.127,2266.425,4.97,stop,2022-07-04T00:00Z,-1.024,2.73,1,0.55,,2.191,0.017,1.39,,,history
+VET,1w,Symmetrical Triangle,A,short,2020-11-02T00:00Z,2022-01-24T00:00Z,0.05314,0.07763825,0.18755,0.04600658,0.01437492,0.29,target,2023-06-05T00:00Z,0.288,0.3,1,1,reversed,-0.264,0.022,0.5,,,history
+ZRX,1w,Symmetrical Triangle,B,short,2020-12-21T00:00Z,2022-01-10T00:00Z,0.7242,0.7449755,1.69,0.4581159,0.1712563,0.57,target,2022-11-07T00:00Z,0.572,0.58,1,1,reversed,-0.638,0.024,0.57,,,history
+IOTA,1w,Symmetrical Triangle,C,short,2020-12-21T00:00Z,2022-01-24T00:00Z,0.8156,1.069598,2.08,0.6787455,0.287893,0.42,target,2022-05-09T00:00Z,0.417,0.46,1,1,stalled,-0.191,0.032,0.45,,,history

@@ -1,0 +1,5 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+DOT,1w,Descending Triangle,C,short,2022-08-08T00:00Z,2023-09-11T00:00Z,4.149,4.186435,5.76,3.003996,1.821558,1.44,stop,2023-11-06T00:00Z,-1.003,0.36,0,0.26,,0.045,-0.054,0.59,,,history
+ZEC,1w,Descending Triangle,C,long,2023-02-20T00:00Z,2023-09-18T00:00Z,25.48,24.68444,21.7,39.48444,54.28444,7.62,stop,2024-01-01T00:00Z,-1.007,2.46,0,0.34,,-0.344,0.052,0.62,,,history
+AVAX,1w,Falling Wedge,C,short,2022-06-13T00:00Z,2023-09-25T00:00Z,8.78,8.908824,15.97,5.843139,2.777455,0.83,stop,2023-11-06T00:00Z,-1.001,0.02,0,0.05,,-0.125,0.033,0.57,,,history
+SUSHI,1w,Falling Wedge,C,long,2022-10-31T00:00Z,2023-09-18T00:00Z,0.619,0.5427027,0.538,1.311351,2.08,18.04,stop,2023-10-09T00:00Z,-1.008,0.35,0,0.07,,-1.008,-0.01,0.45,,,history

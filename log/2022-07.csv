@@ -1,0 +1,5 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+DASH,1w,Falling Wedge,C,long,2021-09-27T00:00Z,2022-07-25T00:00Z,48.9,41.27368,38.6,144.5368,247.8,19.31,stop,2022-10-10T00:00Z,-1.005,0.94,0,0.08,,0.281,0.025,0.41,,,history
+CHZ,1w,Falling Wedge,B,long,2021-09-20T00:00Z,2022-07-25T00:00Z,0.1085,0.09542727,0.0811,0.3757636,0.6561,19.99,stop,2023-06-05T00:00Z,-1.004,6.88,0,0.36,,0.381,-0.026,0.52,,,history
+AR,1w,Falling Wedge,B,long,2021-11-01T00:00Z,2022-07-04T00:00Z,11.64,11.21238,9.88,51.14619,91.08,45.14,stop,2022-08-29T00:00Z,-1.007,3.75,0,0.09,,-0.314,0.052,0.55,,,history
+NMR,1w,Falling Wedge,C,long,2021-09-13T00:00Z,2022-07-18T00:00Z,14.49,13.15636,7.19,38.07318,62.99,6.64,stop,2025-03-10T00:00Z,-1.002,5.45,1,0.83,,-0.328,-0.004,23.64,,,history

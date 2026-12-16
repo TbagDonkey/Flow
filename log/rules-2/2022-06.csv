@@ -1,0 +1,6 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ZEC,1w,Symmetrical Triangle,B,short,2020-12-21T00:00Z,2022-06-06T00:00Z,89.4,92.26947,216.6,55.28632,18.30317,0.56,target,2024-04-08T00:00Z,0.558,0.56,1,1,reversed,-0.881,0.047,0.38,,,history
+ZEC,1w,Descending Triangle,C,short,2021-05-10T00:00Z,2022-06-13T00:00Z,79.1,80.26,305,48.86707,17.47414,0.27,target,2024-07-01T00:00Z,0.272,0.28,1,1,reversed,-0.649,0.032,0.36,,,history
+TRX,1w,Symmetrical Triangle,B,short,2020-12-21T00:00Z,2022-06-20T00:00Z,0.06132,0.06224397,0.07956,0.03903888,0.0158338,2.49,stop,2023-05-22T00:00Z,-1.004,0.88,0,0.37,,-1.004,-0.004,1.96,,,history
+LINK,1w,Falling Wedge,B,long,2021-09-20T00:00Z,2022-06-27T00:00Z,6.7,6.326,5.53,22.318,38.31,27.02,stop,2022-11-21T00:00Z,-1.006,2.39,0,0.1,,-0.363,-0.016,0.81,,,history
+ZEC,1w,Falling Wedge,C,short,2021-09-27T00:00Z,2022-06-27T00:00Z,63.7,63.74375,216.6,38.42249,13.10123,0.33,expired,2024-11-25T00:00Z,0.023,0.31,1,0.95,,-0.562,0.022,0.31,,,history

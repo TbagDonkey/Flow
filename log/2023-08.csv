@@ -1,0 +1,7 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+FET,1w,Falling Wedge,C,long,2023-02-06T00:00Z,2023-08-14T00:00Z,0.2189,0.1918273,0.1722,0.4000636,0.6083,8.34,stop,2023-08-14T00:00Z,-1.005,0,0,0,,0.281,0.032,0.36,,,history
+RUNE,1w,Falling Wedge,C,long,2022-06-13T00:00Z,2023-08-14T00:00Z,1.382,1.066615,0.777,2.107808,3.149,2.92,target,2023-10-30T00:00Z,2.918,3.58,1,1,carried on,-0.606,0.001,0.82,,,history
+BNB,1w,Inverted Cup with Handle,B,short,2022-12-12T00:00Z,2023-08-21T00:00Z,216.5,220.4,261.7,155.6,90.8,2.78,stop,2023-11-20T00:00Z,-1.005,0.32,0,0.14,,-0.714,0.044,0.82,,,history
+CAKE,1w,Bear Pennant,B,short,2023-06-12T00:00Z,2023-08-21T00:00Z,1.315,1.578,1.653,1.061021,0.5440428,2.28,stop,2023-10-30T00:00Z,-1.004,0.78,1,0.51,,0.167,0.045,0.4,,,history
+EGLD,1w,Falling Wedge,B,short,2022-06-13T00:00Z,2023-08-28T00:00Z,25.17,26.08627,38.09,18.53388,10.98149,1.1,stop,2023-10-30T00:00Z,-1.002,0.23,0,0.25,,0.45,0.023,0.52,,,history
+ZRX,1w,Falling Wedge,C,long,2021-10-25T00:00Z,2023-08-07T00:00Z,0.219,0.2003653,0.1533,0.9451827,1.69,22.39,stop,2023-08-14T00:00Z,-1.004,0.31,0,0.03,,-0.361,-0.014,0.23,,,history

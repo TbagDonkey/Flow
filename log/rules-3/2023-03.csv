@@ -1,0 +1,5 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ZEC,1w,Bear Flag,B,short,2022-11-07T00:00Z,2023-03-06T00:00Z,38.1,43.37244,50.1,29.35367,15.33489,1.9,expired,2024-07-01T00:00Z,1.616,1.86,1,0.98,,-0.82,0.068,1.01,,,history
+SOL,1w,Bear Pennant,C,short,2022-12-26T00:00Z,2023-03-13T00:00Z,20.2,25.52,27.12,17.78834,10.05668,1.47,stop,2023-07-10T00:00Z,-1.003,1.07,1,0.82,,0.211,0.021,0.49,,,history
+JST,1w,Falling Wedge,A,long,2022-01-24T00:00Z,2023-03-20T00:00Z,0.02794,0.02530233,0.01878,0.07115116,0.117,9.72,stop,2023-04-03T00:00Z,-1.003,0.12,0,0.04,,3.498,0.149,0.49,,,history
+LUNC,1w,Bear Pennant,B,short,2022-12-12T00:00Z,2023-03-20T00:00Z,0.00013454,0.000169615,0.00021107,0.0001054568,0.00004129863,1.22,stop,2023-12-04T00:00Z,-1.002,1.07,1,0.91,,-0.319,0.019,0.61,,,history

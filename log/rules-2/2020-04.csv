@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+LINK,1w,Rising Wedge,C,short,2019-04-29T00:00Z,2020-04-06T00:00Z,2.2635,2.062715,4.9762,1.243358,0.424,0.68,stop,2020-07-06T00:00Z,-1.001,0,0,0,,-0.338,0.02,2.67,,,history

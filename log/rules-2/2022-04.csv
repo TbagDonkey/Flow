@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+LINK,1w,Falling Wedge,C,long,2021-09-20T00:00Z,2022-04-04T00:00Z,18.08,16.97667,11.4,27.64333,38.31,3.03,stop,2022-04-25T00:00Z,-1.003,0,0,0.05,,0.546,-0.007,0.58,,,history

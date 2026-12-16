@@ -1,0 +1,3 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+BTC,1w,Bull Flag,C,long,2023-04-10T00:00Z,2023-07-03T00:00Z,30617.03,27353.06,24800,33024.2,38695.34,1.39,target,2023-11-27T00:00Z,1.383,1.66,1,1,carried on,0.018,-0.018,0.44,,,history
+AAVE,1w,Descending Triangle,C,long,2022-06-13T00:00Z,2023-07-17T00:00Z,76.83,74.06667,47.3,112.6444,151.2222,2.52,target,2024-03-11T00:00Z,2.516,2.6,1,1,reversed,0.621,-0.064,2.3,,,history

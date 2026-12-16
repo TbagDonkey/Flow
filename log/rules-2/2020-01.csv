@@ -1,0 +1,2 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+XRP,1w,Falling Wedge,C,long,2019-04-22T00:00Z,2020-01-20T00:00Z,0.23558,0.217355,0.21333,0.3636725,0.50999,12.33,stop,2020-03-02T00:00Z,-1.012,5,0,0.44,,0.375,-0.032,1.81,,,history

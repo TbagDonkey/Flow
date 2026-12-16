@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+IOTA,1w,Head & Shoulders,C,short,2019-04-01T00:00Z,2019-11-25T00:00Z,0.2012,0.2218368,0.3164,0.1554903,0.08914377,0.97,stop,2020-01-27T00:00Z,-1.002,0.46,1,0.55,,-0.11,0.014,0.93,,,history
+IOTA,1w,Descending Triangle,B,short,2018-10-15T00:00Z,2019-11-25T00:00Z,0.2012,0.23385,0.3164,0.1532249,0.07259983,1.12,stop,2020-01-27T00:00Z,-1.002,0.46,1,0.53,,-0.025,0.014,0.93,,,history
+IOTA,1w,Bear Pennant,B,short,2019-09-02T00:00Z,2019-11-25T00:00Z,0.2012,0.2515286,0.3164,0.179569,0.1076094,0.81,stop,2020-01-27T00:00Z,-1.002,0.46,1,0.72,,-0.026,0.014,0.93,,,history

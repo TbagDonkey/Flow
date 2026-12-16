@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ETH,1w,Descending Triangle,B,long,2018-04-30T00:00Z,2020-01-20T00:00Z,166.79,145.978,116.26,535.484,924.9901,15,stop,2020-03-09T00:00Z,-1.004,2.41,0,0.18,,1.193,-0.002,0.92,,,history
+LINK,1w,Symmetrical Triangle,C,long,2019-04-29T00:00Z,2020-01-20T00:00Z,2.6212,2.51983,1.5996,4.88365,7.24747,4.53,stop,2020-03-09T00:00Z,-1.003,2.31,1,0.52,,0.698,-0.029,1.4,,,history
+XLM,1w,Falling Wedge,B,long,2018-07-23T00:00Z,2020-01-20T00:00Z,0.06004,0.04938985,0.0421,0.2009649,0.35254,16.3,stop,2020-03-09T00:00Z,-1.004,1.61,0,0.13,,0.926,0.005,2.72,,,history

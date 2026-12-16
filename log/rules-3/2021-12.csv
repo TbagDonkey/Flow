@@ -1,0 +1,4 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+BCH,1w,Bear Pennant,C,short,2021-07-19T00:00Z,2021-12-06T00:00Z,453,574.2904,803.6,376.7303,179.1702,0.78,target,2022-05-09T00:00Z,0.78,0.84,1,1,stalled,-0.545,0.023,1.09,,,history
+WIN,1w,Bear Flag,A,short,2021-07-19T00:00Z,2021-12-13T00:00Z,0.0005192,0.0005355,0.0010935,0.0003120031,0.00008850625,0.75,target,2022-11-21T00:00Z,0.749,0.76,1,1,stalled,-0.872,-0.01,0.73,,,history
+WIN,1w,Symmetrical Triangle,B,short,2020-12-28T00:00Z,2021-12-20T00:00Z,0.000454,0.0004782222,0.0010935,0.0002662516,0.00005428107,0.63,expired,2025-03-10T00:00Z,0.621,0.62,1,1,,-0.571,-0.006,0.6,,,history

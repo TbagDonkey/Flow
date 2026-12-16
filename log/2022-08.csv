@@ -1,0 +1,9 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ETC,1w,Falling Wedge,B,long,2021-06-21T00:00Z,2022-08-08T00:00Z,37.72,37.32897,12.47,57.34448,77.36,1.57,stop,2025-10-06T00:00Z,-1.002,0.32,0,0.21,,0.1,-0.012,2.41,,,history
+AAVE,1w,Falling Wedge,C,long,2021-09-20T00:00Z,2022-08-15T00:00Z,107.5,99.36364,45.6,279.1818,459,5.68,expired,2025-05-19T00:00Z,2.612,4.72,1,0.84,,0.774,-0.016,0.59,,,history
+LIT,1w,Bear Pennant,A,short,2022-05-09T00:00Z,2022-08-22T00:00Z,0.773,0.848,1.338,0.4676244,0.08724873,1.21,stop,2022-10-31T00:00Z,-1.002,0.39,0,0.39,,-0.448,0.062,0.21,,,history
+STX,1w,Bear Pennant,A,short,2022-06-13T00:00Z,2022-08-29T00:00Z,0.352,0.401,0.57,0.2273091,0.05361821,1.37,stop,2023-02-13T00:00Z,-1.002,0.7,1,0.58,,-0.11,0.048,0.5,,,history
+BAT,1w,Bear Pennant,B,short,2022-06-13T00:00Z,2022-08-29T00:00Z,0.3279,0.459475,0.48,0.2971666,0.1348583,1.27,expired,2023-09-11T00:00Z,1.046,1.18,1,0.96,,-0.375,0.024,0.51,,,history
+VTHO,1w,Falling Wedge,C,long,2021-12-27T00:00Z,2022-08-22T00:00Z,0.001716,0.002098207,0.001222,0.006049103,0.01,16.77,stop,2022-11-07T00:00Z,-1.004,0.43,0,0,,1.569,-0.032,0.26,,,history
+SNX,1w,Falling Wedge,B,long,2021-06-21T00:00Z,2022-08-01T00:00Z,3.562,3.539286,1.426,9.694643,15.85,5.75,stop,2022-12-26T00:00Z,-1.002,0.39,0,0.07,,-1.002,-0.015,1.31,,,history
+THETA,1w,Falling Wedge,C,long,2021-09-06T00:00Z,2022-08-01T00:00Z,1.338,1.24969,0.956,5.498345,9.747,22.01,stop,2022-10-10T00:00Z,-1.004,0.99,0,0.05,,0.282,-0.039,0.6,,,history

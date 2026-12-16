@@ -1,0 +1,9 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+DOGE,1w,Bear Flag,B,short,2022-06-13T00:00Z,2022-09-05T00:00Z,0.06323,0.07014,0.08962,0.04550176,0.02086353,1.61,stop,2022-10-24T00:00Z,-1.003,0.31,0,0.31,,-0.401,0.01,0.39,,,history
+INJ,1w,Falling Wedge,B,long,2021-06-21T00:00Z,2022-09-05T00:00Z,1.601,1.378773,1.123,9.011386,16.644,31.47,target,2023-11-06T00:00Z,31.467,36.69,1,1,carried on,-0.311,-0.036,0.51,,,history
+HBAR,1w,Falling Wedge,C,long,2021-09-13T00:00Z,2022-09-12T00:00Z,0.064,0.05312766,0.055,0.3145638,0.576,56.89,stop,2022-11-07T00:00Z,-1.008,1.14,0,0.04,,-1.008,-0.018,0.54,,,history
+SOL,1w,Falling Wedge,B,long,2021-11-01T00:00Z,2022-09-12T00:00Z,34.99,27.228,25.86,143.564,259.9,24.63,stop,2022-11-07T00:00Z,-1.004,0.44,0,0.05,,-0.034,0.02,0.46,,,history
+CRV,1w,Bear Pennant,A,short,2022-06-13T00:00Z,2022-09-26T00:00Z,0.888,1.161889,1.588,0.6718295,0.18177,1.01,expired,2024-01-01T00:00Z,0.528,0.72,1,0.79,,-0.05,0.048,0.93,,,history
+XRP,1w,Falling Wedge,C,long,2021-09-20T00:00Z,2022-09-26T00:00Z,0.4917,0.405875,0.2872,0.8775875,1.3493,4.19,target,2024-11-18T00:00Z,4.191,5.57,1,1,carried on,1.965,-0.026,3.72,,,history
+JASMY,1w,Bear Flag,B,short,2022-06-13T00:00Z,2022-09-19T00:00Z,0.007502,0.008416618,0.012274,0.004499015,0.0005814109,1.45,expired,2023-11-13T00:00Z,0.487,1,1,0.73,,-0.216,0.056,0.41,,,history
+YFI,1w,Bear Pennant,A,short,2022-06-13T00:00Z,2022-09-26T00:00Z,8086,9499.851,14200,5705.319,1910.787,1.01,stop,2023-11-13T00:00Z,-1.001,0.57,1,0.65,,0.051,-0.002,0.63,,,history

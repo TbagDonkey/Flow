@@ -1,0 +1,9 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+ATOM,1w,Double Top,B,short,2021-09-20T00:00Z,2022-05-02T00:00Z,18,20.18,44.8,14.635,9.090009,0.33,target,2022-05-09T00:00Z,0.332,0.35,1,1,reversed,0.024,0.014,0.47,,,history
+LINK,1w,Descending Triangle,C,short,2020-12-21T00:00Z,2022-05-02T00:00Z,11.31,11.89426,38.31,6.985175,2.076088,0.34,expired,2026-06-01T00:00Z,0.125,0.24,1,0.73,,-0.213,0.007,0.4,,,history
+SHIB,1w,Bear Pennant,B,short,2022-01-17T00:00Z,2022-05-02T00:00Z,0.00002155,0.000026582,0.00003523,0.0000168931,0.000007204204,1.05,target,2022-06-13T00:00Z,1.047,1.05,1,1,reversed,-0.12,-0.001,0.37,,,history
+QNT,1w,Bear Flag,B,short,2022-01-17T00:00Z,2022-05-02T00:00Z,97.2,108.92,162,67.8464,26.77281,1.09,stop,2022-10-03T00:00Z,-1.002,0.88,1,0.84,,-0.281,0.079,0.45,,,history
+BAT,1w,Head & Shoulders,B,short,2021-08-30T00:00Z,2022-05-09T00:00Z,0.5466,0.5620048,0.98,0.3633715,0.1647382,0.88,target,2022-12-26T00:00Z,0.88,0.89,1,1,stalled,-0.339,-0.003,0.55,,,history
+BNB,1w,Head & Shoulders,C,short,2021-08-23T00:00Z,2022-05-16T00:00Z,312.4,325.25,460,241.1496,157.0491,1.05,stop,2024-03-04T00:00Z,-1.002,0.87,1,0.84,,-0.709,0.012,2.14,,,history
+NEAR,1w,Double Top,C,short,2022-01-10T00:00Z,2022-05-16T00:00Z,7.349,7.385,20.597,5.016436,2.647872,0.35,target,2022-11-07T00:00Z,0.354,0.41,1,1,stalled,-0.247,0.019,1.45,,,history
+ETH,1w,Head & Shoulders,C,short,2021-05-10T00:00Z,2022-05-30T00:00Z,1813.64,2380.865,3580.34,1730.027,1079.19,0.42,target,2022-06-13T00:00Z,0.415,0.53,1,1,reversed,-0.496,0.004,2.25,,,history

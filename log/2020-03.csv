@@ -1,0 +1,5 @@
+coin,timeframe,setup,grade,direction,started,confirmed,entry,break_level,stop,half_target,full_target,rr_offered,result,result_time,result_r,best_r,half_hit,way_to_target,after_target,random_r,spot_flow,volume_x,flow_reading,links,source
+FET,1w,Bear Pennant,B,short,2019-11-18T00:00Z,2020-03-02T00:00Z,0.03232,0.04008,0.07191,0.02348856,0.006897112,0.64,stop,2020-07-27T00:00Z,-1.001,0.63,1,0.99,,-0.243,0.121,0.52,,,history
+DUSK,1w,Bear Flag,A,short,2019-11-25T00:00Z,2020-03-09T00:00Z,0.0325,0.03306667,0.0606,0.01735069,0.001634712,1.1,stop,2020-07-13T00:00Z,-1.001,0.78,1,0.71,,-1.001,0.121,0.72,,,history
+ZRX,1w,Double Top,B,short,2019-10-14T00:00Z,2020-03-16T00:00Z,0.1584,0.1714,0.3579,0.1267421,0.08208427,0.38,stop,2020-05-04T00:00Z,-1.001,0.17,1,0.52,,-0.363,0.094,1.67,,,history
+ZRX,1w,Ascending Triangle,C,short,2019-05-13T00:00Z,2020-03-16T00:00Z,0.1584,0.18775,0.3579,0.1341988,0.08064761,0.39,stop,2020-05-04T00:00Z,-1.001,0.17,1,0.59,,-0.359,0.094,1.67,,,history
