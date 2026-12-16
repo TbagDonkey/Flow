@@ -3,8 +3,9 @@
      patterns.json       every coin's live patterns, flow behind the breaks, open trades, statistics and the latest log entries
      log/YYYY-MM.csv     one row per finished pattern, by the month it confirmed. Nothing is ever deleted
    It scans the watchlist and the Top 500 coins with $5M+ volume on 2h to 1w. The first time it sees a chart it replays the past 1000
-   candles through the same engine, so the log starts with history. Discord gets watchlist breaks, confirmations and fakeouts on 4h
-   and up if the repo has a DISCORD_PATTERNS_WEBHOOK (or DISCORD_WEBHOOK) secret.
+   candles through the same engine, so the log starts with history. Discord gets every watchlist pattern event (forming, break,
+   confirmed, fakeout, half target, target, stop): posted from here if the repo has a DISCORD_PATTERNS_WEBHOOK (or DISCORD_WEBHOOK) secret, otherwise left in `outbox` in
+   patterns.json, which the pattern-scanner repo posts with the webhooks it already has (flow_relay.py there).
    The pattern code is read straight out of index.html (the PTCORE and DVCORE blocks), so page and scanner agree. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,13 +85,13 @@ await pool(jobs, 6, async ([c, tf]) => {
   const p = prim(c), k = c + '|' + tf, first = !hist[k], cs = await DVC.candles(J, HO, p.v, p.s, tf, null, first ? 1000 : 500, p.m); if (!cs.length) return;
   const now = Date.now(), s = PTC.scan(cs.slice(-500), tf, now), E = C[c] || (C[c] = { tf: {} }), o = E.tf[tf]; nCh++;
   for (const q of s.p) {
-    const was = o && o.p.find(x => x.id === q.id); if (!was) { if (o && !q.st) form(q.n).seen++; continue }
+    const was = o && o.p.find(x => x.id === q.id); if (!was) { if (o && !q.st) { form(q.n).seen++; say(c, tf, q, 'FORMING', 0) } continue }
     if (!was.st && q.st) form(q.n).conf++;
     if (was.br && o.ce !== s.ce) { const b = BR.find(x => x.id === c + '|' + q.id && x.out === 'open'); if (b) b.out = q.st && q.d === was.br.d ? 'conf' : 'fake'; if (!q.st) { q.fk = was.br; say(c, tf, q, 'FAKEOUT', was.br.d) } } else if (was.fk) q.fk = was.fk;
   }
   if (o) for (const q of o.p) if (!q.st && !s.p.some(x => x.id === q.id)) { form(q.n).gone++; const b = BR.find(x => x.id === c + '|' + q.id && x.out === 'open'); if (b) b.out = 'gone' }
   /* results of open trades on this chart, then new entries: history the first time, after that only patterns that confirmed since the last look */
-  for (const x of OPEN) if (x.c === c && x.tf === tf) { const n = now; if (x.res === 'open') Object.assign(x, PTC.outcome(cs, x, tf, n)); if (x.res !== 'open' && x.b == null) x.b = PTC.chance(cs, x, tf, n); if (x.res === 'target' && !x.rv) x.rv = PTC.after(cs, x, tf, n) }
+  for (const x of OPEN) if (x.c === c && x.tf === tf) { const n = now; if (x.res === 'open') { const hf = x.hf; Object.assign(x, PTC.outcome(cs, x, tf, n)); if (x.res === 'target') hit(x, 'TARGET HIT'); else if (x.res === 'stop') hit(x, x.hf ? 'STOPPED after half target' : 'STOPPED'); else if (x.res === 'open' && x.hf && !hf) hit(x, 'HALF TARGET') } if (x.res !== 'open' && x.b == null) x.b = PTC.chance(cs, x, tf, n); if (x.res === 'target' && !x.rv) x.rv = PTC.after(cs, x, tf, n) }
   if (first) { for (const x of PTC.history(cs, tf, now)) { x.c = c; x.src = 'h'; if (put(x)) nHist++ } hist[k] = 1 }
   else for (const q of s.p) if (q.e && q.e.t > (seen[k] || 0)) { const x = Object.assign({}, q.e, { c, src: 'l', res: 'open' }); if (put(x)) { fresh.push({ c, tf, q, x }); say(c, tf, q, 'CONFIRMED', q.d) } }
   for (const q of s.p) delete q.e;
@@ -124,22 +125,30 @@ const stats = { watch: { all: PTC.rates(w), live: PTC.rates(live(w)) }, top: { a
 const slim = x => ({ c: x.c, tf: x.tf, n: x.n, d: x.d, t: x.t, en: x.en, stop: x.stop, half: x.half, tgt: x.tgt, rr: x.rr, hf: x.hf ? 1 : 0, res: x.res, rv: x.rv || undefined, rch: x.rch ? +x.rch.toFixed(2) : undefined, sp: x.sp, fv: x.fv || undefined });
 const byT = ALL.slice().sort((a, b) => b.t - a.t), recent = [...new Set(byT.filter(x => WS.has(x.c)).slice(0, 250).concat(byT.slice(0, 250)))].sort((a, b) => b.t - a.t).map(slim);
 
-/* Discord: watchlist, 4h and up */
-function say(c, tf, p, what, d) { if (!WS.has(c) || tf === '2h') return; msgs.push({ c, tf, p, what, d, k: c + '|' + p.id + '|' + what + '|' + d }) }
+/* Discord: every watchlist event. Results only when they happened in the last day */
+function hit(x, what) { if (!WS.has(x.c) || (x.at && T0 - x.at > DAY)) return; msgs.push({ c: x.c, tf: x.tf, x, what, d: x.d, k: idOf(x) + '|' + what }) }
+function say(c, tf, p, what, d) { if (!WS.has(c)) return; msgs.push({ c, tf, p, what, d, k: c + '|' + p.id + '|' + what + '|' + d }) }
 const fmt = p => { if (p == null || !isFinite(p)) return '–'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
-const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [];
+const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [], OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - DAY);
 for (const k in SENT) if (SENT[k] < T0 - 60 * DAY) delete SENT[k];
 for (const m of msgs) {
-  if (SENT[m.k]) continue; SENT[m.k] = T0; const v = m.p.st ? m.p : m.p.s.find(s => s.d === m.d) || m.p.s[0], f = FL[m.c + '|' + m.p.id], hd = `${m.what === 'FAKEOUT' ? '🟠' : m.d > 0 ? '🟢' : '🔴'} **${m.c} ${tfT(m.tf)} ${m.p.n} ${m.what}** (${m.d > 0 ? 'long' : 'short'}, grade ${m.p.g})`;
-  texts.push(m.what === 'FAKEOUT' ? `${hd}\n${tfT(PTC.TF[m.tf].lo)} closed ${m.d > 0 ? 'above' : 'below'} ${fmt(v.lv)}, but the ${tfT(m.tf)} candle closed back inside` :
-    `${hd}\n${m.what === 'BREAK' ? `${tfT(PTC.TF[m.tf].lo)} closed ${m.d > 0 ? 'above' : 'below'} **${fmt(v.lv)}**, waiting for the ${tfT(m.tf)} close` : `${tfT(m.tf)} closed ${m.d > 0 ? 'above' : 'below'} **${fmt(v.brk)}**`}\nStop ${fmt(v.stop)} · Half ${fmt(v.half)} · Target ${fmt(v.tgt)}${f ? `\n${PTC.VERDICT[f.verdict]}: ${f.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}`);
+  if (SENT[m.k]) continue; SENT[m.k] = T0;
+  if (m.x || m.what === 'FORMING') {
+    const x = m.x, t = x ? `${m.what === 'TARGET HIT' ? '🎯' : m.what === 'HALF TARGET' ? '✅' : '❌'} **${m.c} ${tfT(m.tf)} ${x.n} ${m.what}** (${m.d > 0 ? 'long' : 'short'})\nBreak ${fmt(x.brk)} · Stop ${fmt(x.stop)} · Half ${fmt(x.half)} · Target ${fmt(x.tgt)}` :
+      `⚪ **${m.c} ${tfT(m.tf)} ${m.p.n} FORMING** (grade ${m.p.g})\n${m.p.s.map(s => `${s.d > 0 ? 'Long above' : 'Short below'} **${fmt(s.lv)}** · Stop ${fmt(s.stop)} · Half ${fmt(s.half)} · Target ${fmt(s.tgt)}`).join('\n')}`;
+    texts.push(t); if (!HOOK) OUTBOX.push({ t: T0, k: m.k, ch: x ? 'confirmed' : 'forming', text: t }); continue;
+  }
+  const v = m.p.st ? m.p : m.p.s.find(s => s.d === m.d) || m.p.s[0], f = FL[m.c + '|' + m.p.id], hd = `${m.what === 'FAKEOUT' ? '🟠' : m.d > 0 ? '🟢' : '🔴'} **${m.c} ${tfT(m.tf)} ${m.p.n} ${m.what}** (${m.d > 0 ? 'long' : 'short'}, grade ${m.p.g})`;
+  const text = m.what === 'FAKEOUT' ? `${hd}\n${tfT(PTC.TF[m.tf].lo)} closed ${m.d > 0 ? 'above' : 'below'} ${fmt(v.lv)}, but the ${tfT(m.tf)} candle closed back inside` :
+    `${hd}\n${m.what === 'BREAK' ? `${tfT(PTC.TF[m.tf].lo)} closed ${m.d > 0 ? 'above' : 'below'} **${fmt(v.lv)}**, waiting for the ${tfT(m.tf)} close` : `${tfT(m.tf)} closed ${m.d > 0 ? 'above' : 'below'} **${fmt(v.brk)}**`}\nStop ${fmt(v.stop)} · Half ${fmt(v.half)} · Target ${fmt(v.tgt)}${f ? `\n${PTC.VERDICT[f.verdict]}: ${f.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}`;
+  texts.push(text); if (!HOOK) OUTBOX.push({ t: T0, k: m.k, ch: 'confirmed', text });
 }
 if (HOOK && texts.length) {
   const ch = []; let cur = ''; for (const m of texts) { if (cur && (cur + '\n\n' + m).length > 1900) { ch.push(cur); cur = m } else cur = cur ? cur + '\n\n' + m : m } if (cur) ch.push(cur);
   for (const content of ch.slice(0, 8)) { try { const r = await fetch(HOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }); SRC.Discord = r.ok ? 'ok' : 'HTTP ' + r.status; if (r.status === 429) await sleep(3000) } catch (e) { SRC.Discord = 'failed' } await sleep(800) }
-} else SRC.Discord = HOOK ? 'nothing to send' : 'no webhook secret';
+} else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
 const bc = k => BR.filter(b => b.out === k).length;
-fs.writeFileSync(path.join(OUT, 'patterns.json'), JSON.stringify({ v: 1, t: T0, src: SRC, top, c: C, fl: FL, open: OPEN, hist, seen, forms: FS, breaks: BR.slice(-4000), brk: { conf: bc('conf'), fake: bc('fake'), gone: bc('gone') }, sent: SENT, logN: ALL.length, stats, recent }));
+fs.writeFileSync(path.join(OUT, 'patterns.json'), JSON.stringify({ v: 1, t: T0, src: SRC, top, c: C, fl: FL, open: OPEN, hist, seen, forms: FS, breaks: BR.slice(-4000), brk: { conf: bc('conf'), fake: bc('fake'), gone: bc('gone') }, sent: SENT, outbox: OUTBOX, logN: ALL.length, stats, recent }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`${coins.length} coins, ${nCh} of ${jobs.length} charts read, ${nHist} history entries, ${fresh.length} new breaks and confirmations, ${OPEN.length} open, ${DONE.length} finished, ${texts.length} Discord messages, patterns.json ${(fs.statSync(path.join(OUT, 'patterns.json')).size / 1024).toFixed(0)} KB, ${((Date.now() - T0) / 1000).toFixed(0)}s`);

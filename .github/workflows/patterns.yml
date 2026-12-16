@@ -1,6 +1,7 @@
 # Chart pattern scanner for the Patterns tab: scans the watchlist and Top 500 on 2h to 1w, keeps the results log, and saves both to
 # the `patterns` branch (one commit, amended each run; log files that did not change are not sent again).
-# Discord needs the repo secret DISCORD_PATTERNS_WEBHOOK, or it uses DISCORD_WEBHOOK (Settings > Secrets and variables > Actions).
+# Discord alerts are posted by the pattern-scanner repo (Flow alerts workflow), which holds the webhooks. Adding DISCORD_PATTERNS_WEBHOOK or
+# DISCORD_WEBHOOK as a secret here makes this repo post them itself instead.
 name: Pattern scanner
 on:
   schedule:
