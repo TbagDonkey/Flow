@@ -161,7 +161,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
       <p><b>Absorption.</b> Over 3 minutes, heavy net selling with price not falling means a passive buyer is soaking it up (and the reverse for buying). The card counts how many times that happened in your timeframe, sellers absorbed first (bullish) then buyers absorbed (bearish); the bias score reacts to the last 3 minutes.</p>
       <p><b>Every card follows the timeframe.</b> Funding, Coinbase premium, basis and book imbalance are averages over the window, with the reading right now beside them. They fill from exchange history as soon as the page opens. Whale trades, other venues' flow, book imbalance and liquidations have no free exchange history, so this browser keeps 24 hours of them per coin and a refresh carries on. Time the page was closed can't be filled for those, so their cards say how much of the window they have seen.</p>
       <p><b>Is the spot bid real?</b> Three checks. Spot volume vs normal compares this window with Binance spot's 24h average: under 0.7x the bid counts for little. Whale CVD counts only trades over the whale size (from $100K on BTC and ETH, $10K on small caps; you can change it under Large prints). If spot is bidding but whales are selling, the verdict turns against longs. A spot bid from small trades alone is marked as retail. Whale CVD is live only, so it fills in from when you open the page. Binance trades are whole orders; Coinbase and Hyperliquid report fills, so a big order there can show as several smaller ones.</p>
-      <p><b>Chart.</b> Candles are price, one candle per timeframe you pick at the top (1m up to 1w). On 1w the signals cover the last 7 days from Binance hourly history. Below them, cyan is spot CVD and violet is perp CVD, then open interest in orange. The chart uses Binance for CVD and open interest because Binance is the only venue that publishes taker history, so it is full as soon as the page loads; other venues feed the signals live. Dashed lines are levels to watch: green bid walls, red ask walls, grey volume profile levels from the last 24 hours (the most traded price, called the point of control, the edges of the value area where 70% of volume traded, high volume nodes where price tends to stall, and low volume gaps it tends to move through quickly). The bars on the right edge of the price pane show the 24h volume at each price, brightest at the point of control, yellow absorption zones and liquidation clusters. Hover the chart for exact values.</p>
+      <p><b>Chart.</b> Candles are price, one candle per timeframe you pick at the top (1m up to 1w). On 1w the signals cover the last 7 days from Binance hourly history. Below them, cyan is spot CVD and violet is perp CVD, then open interest in orange. The chart uses Binance for CVD and open interest because Binance is the only venue that publishes taker history, so it is full as soon as the page loads; other venues feed the signals live. Spot flow counts Binance, Coinbase, KuCoin, Bybit, OKX, Bitget and Gate. For coins with no Binance spot market (many memes) the chart's spot CVD sums the others, and OKX, Bitget and Gate fill the last few hours from their trade history on open. Dashed lines are levels to watch: green bid walls, red ask walls, grey volume profile levels from the last 24 hours (the most traded price, called the point of control, the edges of the value area where 70% of volume traded, high volume nodes where price tends to stall, and low volume gaps it tends to move through quickly). The bars on the right edge of the price pane show the 24h volume at each price, brightest at the point of control, yellow absorption zones and liquidation clusters. Hover the chart for exact values.</p>
       <p><b>Order size chart.</b> Grey is retail, blue mid-size, pink large, yellow whale. A rising yellow line with a flat grey one means big orders are doing the buying; the reverse means it is mostly small traders.</p>
       <p><b>Walls.</b> A wall is a price level holding at least six times the typical size near price. If it disappears before price gets there, it was pulled, which is often a spoof. If price trades into it and it disappears, it was filled. Walls that hold while price tests them are the levels worth bidding or selling into.</p>
       <p><b>US institutions.</b> The Coinbase premium is the best live read on US funds and ETF desks, which mostly buy on Coinbase. Daily spot ETF flows have no free source a browser can read, so they are not on the page. Check <a href="https://farside.co.uk/btc/" style="color:var(--spot)">Farside</a> for those after the US close.</p>
@@ -252,7 +252,7 @@ const WATCH='AAVE ADA AIXBT ALGO APT ARB ASTER ATOM AVAX BCH BNB BONK BTC CL CRV
 /* Breakout prop stocks: Hyperliquid builder-dex perps only (the busiest dex for each). Keep in step with STK in the DVCORE block */
 const STOCKS='NVDA META GOOGL AAPL MSFT AMZN TSLA SPCX MU SKHY SNDK INTC NBIS AMD CRWV CRCL'.split(' '),STK=new Set(STOCKS),IDXS=['SP500','XYZ100'],isStk=c=>STK.has(c);
 const WSET=new Set(WATCH);const COMMOD=['CL','GOLD','SILVER','SP500','XYZ100'].concat(STOCKS);
-const VEN=[{id:'bnS',name:'Binance',kind:'spot'},{id:'cb',name:'Coinbase',kind:'spot'},{id:'kc',name:'KuCoin',kind:'spot'},{id:'bnP',name:'Binance',kind:'perp'},{id:'by',name:'Bybit',kind:'perp'},{id:'hl',name:'Hyperliquid',kind:'perp'},{id:'bf',name:'Blofin',kind:'perp'}];
+const VEN=[{id:'bnS',name:'Binance',kind:'spot'},{id:'cb',name:'Coinbase',kind:'spot'},{id:'kc',name:'KuCoin',kind:'spot'},{id:'byS',name:'Bybit',kind:'spot'},{id:'okS',name:'OKX',kind:'spot'},{id:'bgS',name:'Bitget',kind:'spot'},{id:'gtS',name:'Gate',kind:'spot'},{id:'bnP',name:'Binance',kind:'perp'},{id:'by',name:'Bybit',kind:'perp'},{id:'hl',name:'Hyperliquid',kind:'perp'},{id:'bf',name:'Blofin',kind:'perp'}];
 const KIND={};VEN.forEach(v=>KIND[v.id]=v.kind);
 const OICOL={bnP:'#fdba74',by:'#fb7185',hl:'#2dd4bf',bf:'#a3e635'};
 const ZCOL=['#9ca3af','#60a5fa','#f472b6','#facc15'],ZNAME=['Retail','Mid-size','Large','Whale'];
@@ -260,7 +260,7 @@ const $=s=>document.querySelector(s),now=()=>Date.now(),sleep=ms=>new Promise(r=
 const LS={get(k,d){try{const v=localStorage.getItem('flow.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flow.'+k,JSON.stringify(v))}catch(e){}}};
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14);
 const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':h==='#scanner'?'div':h==='#patterns'?'pat':h==='#indexes'?'idx':'coin';
-const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:viewOf(location.hash),gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:LS.get('wt','all')};
+const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:viewOf(location.hash),gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,byS:1,okS:1,bgS:1,gtS:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:LS.get('wt','all')};
 
 /* ---------- formatting ---------- */
 const fmtUsd=v=>{if(v==null||!isFinite(v))return '–';const a=Math.abs(v),s=v<0?'-':'';return a>=1e9?s+'$'+(a/1e9).toFixed(2)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(2)+'M':a>=1e3?s+'$'+(a/1e3).toFixed(0)+'K':s+'$'+a.toFixed(0)};
@@ -396,12 +396,15 @@ const whaleDefault=c=>['BTC','ETH'].includes(c)?100000:['SOL','XRP','DOGE','BNB'
 const whaleThr=()=>st.whale||whaleDefault(st.coin);
 
 /* ---------- live coin engine ---------- */
+/* spot venues beyond Binance. Many coins (FARTCOIN, most new memes) have no Binance spot market,
+   so without these the spot read came from one or two thin books */
+const XSPOT=['cb','kc','byS','okS','bgS','gtS'];
 let D;
 function resetD(){const t0=now(),sp=[t0,t0];D={span:sp,spans:[sp],dep:{snaps:[],bs:null,walls:new Map(),events:[]},absZ:[],t0,bars:new Map(),V:{},prints:[],liqs:[],book:{},bfUntil:0,fail:{}};VEN.forEach(v=>D.V[v.id]={status:'off',note:'',px:null,fund:null,oi:null,last:0})}
 function setV(id,s,note){const V=D.V[id];if(!V)return;V.status=s;V.note=note||''}
 function bar(t){const k=Math.floor(t/60000)*60000;let b=D.bars.get(k);if(!b){b={t:k,px:null,v:{},oi:{},bf:false};D.bars.set(k,b)}return b}
 const sorted=()=>[...D.bars.values()].sort((a,b)=>a.t-b.t);
-function refId(){for(const id of ['bnP','by','hl','bf','bnS','cb','kc'])if(D.V[id].px)return id;return null}
+function refId(){for(const id of ['bnP','by','hl','bf','bnS','cb','kc','byS','okS','bgS','gtS'])if(D.V[id].px)return id;return null}
 function refPx(){const r=refId();return r?D.V[r].px:null}
 function trade(id,side,qty,px,ts){if(!(qty>0&&px>0))return;const usd=qty*px,V=D.V[id];V.px=px;V.last=now();if(V.status!=='live')setV(id,'live');
   const b=bar(ts||now()),a=b.v[id]||(b.v[id]=[0,0]);a[side>0?0:1]+=usd;
@@ -475,10 +478,60 @@ function connect(c){
       {blockMsg:'KuCoin refused the browser’s request for a connection token',ping:()=>JSON.stringify({id:String(now()),type:'ping'}),pingMs:18000,
       open:ws=>ws.send(JSON.stringify({id:String(now()),type:'subscribe',topic:'/market/match:'+c+'-USDT',response:true})),
       msg:d=>{const j=JSON.parse(d);if(j.type==='message'&&j.data)trade('kc',j.data.side==='buy'?1:-1,+j.data.size,+j.data.price,Math.floor(+j.data.time/1e6));else if(j.type==='error')setV('kc','none','no KuCoin market')}});
-  }else{setV('cb','none','no spot market for this one');setV('kc','none','no spot market for this one')}
+    spotMore(c,g);
+  }else XSPOT.forEach(id=>setV(id,'none','no spot market for this one'));
   backfill(c,g,m);
   D.opt=null;loadOpt(c,g);st.timers.push(setInterval(()=>loadOpt(c,g),300000));
   const pd=()=>pollDepth(g,m);setTimeout(pd,1500);st.timers.push(setInterval(pd,10000));
+}
+/* Bybit, OKX, Bitget and Gate spot: live trades over their public sockets (taker side = aggressor), plus recent trade
+   history from OKX, Bitget and Gate so the window is not empty on open. Bybit's REST only gives its last 60 trades. */
+function spotMore(c,g){
+  const U=c+'USDT',D2=c+'-USDT',G=c+'_USDT',cut=Math.floor(now()/60000)*60000;
+  sock('byS',()=>'wss://stream.bybit.com/v5/public/spot',{ping:()=>'{"op":"ping"}',
+    open:ws=>ws.send(JSON.stringify({op:'subscribe',args:['publicTrade.'+U]})),
+    msg:d=>{const j=JSON.parse(d);if(j.op==='subscribe'){if(j.success===false)setV('byS','none','no Bybit spot market');return}
+      if((j.topic||'').startsWith('publicTrade.'))j.data.forEach(x=>trade('byS',x.S==='Buy'?1:-1,+x.v,+x.p,+x.T))}});
+  sock('okS',()=>'wss://ws.okx.com:8443/ws/v5/public',{ping:()=>'ping',pingMs:20000,
+    open:ws=>ws.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:D2}]})),
+    msg:d=>{if(d==='pong')return;const j=JSON.parse(d);if(j.event==='error'){setV('okS','none','no OKX spot market');return}
+      if(j.arg&&j.arg.channel==='trades'&&j.data)j.data.forEach(x=>trade('okS',x.side==='buy'?1:-1,+x.sz,+x.px,+x.ts))}});
+  sock('bgS',()=>'wss://ws.bitget.com/v2/ws/public',{ping:()=>'ping',pingMs:25000,
+    open:ws=>ws.send(JSON.stringify({op:'subscribe',args:[{instType:'SPOT',channel:'trade',instId:U}]})),
+    msg:d=>{if(d==='pong')return;const j=JSON.parse(d);if(j.event==='error'){setV('bgS','none','no Bitget spot market');return}
+      /* the first push is a snapshot of trades from before we connected: the history fetch covers those */
+      if(j.action==='update'&&j.arg&&j.arg.channel==='trade'&&j.data)j.data.forEach(x=>trade('bgS',x.side==='buy'?1:-1,+x.size,+x.price,+x.ts))}});
+  sock('gtS',()=>'wss://api.gateio.ws/ws/v4/',{ping:()=>JSON.stringify({time:Math.floor(now()/1000),channel:'spot.ping'}),pingMs:20000,
+    open:ws=>ws.send(JSON.stringify({time:Math.floor(now()/1000),channel:'spot.trades',event:'subscribe',payload:[G]})),
+    msg:d=>{const j=JSON.parse(d);if(j.channel!=='spot.trades')return;if(j.event==='subscribe'){if(j.error)setV('gtS','none','no Gate spot market');return}
+      const x=j.result;if(j.event==='update'&&x)trade('gtS',x.side==='buy'?1:-1,+x.amount,+x.price,Math.floor(parseFloat(x.create_time_ms)))}});
+  spotHist(c,g,cut);
+}
+/* page back through recent trades. Writes whole minutes before the socket opened (so nothing is counted twice) and
+   overwrites, so a reload or the saved 24h store cannot double them either. Goes back over the picked window, at least 4h,
+   at most 24h, and stops early on very busy coins (page cap), in which case only the newest part is filled */
+async function spotHist(c,g,cut){
+  const from=cut-Math.min(1440,Math.max(st.win,240))*60000;
+  const put=(id,T,full)=>{if(g!==st.gen||!T.length)return;const M=new Map(),wt=whaleThr();let lo=Infinity;
+    for(const[t,s,u]of T){lo=Math.min(lo,t);if(t>=cut||t<from||!(u>0))continue;const k=Math.floor(t/60000)*60000;let o=M.get(k);if(!o)M.set(k,o={v:[0,0],z:[[0,0],[0,0],[0,0],[0,0]],w:[0,0]});
+      const i=s>0?0:1,zi=u>=wt?3:u>=wt/4?2:u>=wt/20?1:0;o.v[i]+=u;o.z[zi][i]+=u;if(zi===3)o.w[i]+=u}
+    const lom=Math.floor(lo/60000)*60000;/* the oldest minute is only partly fetched */
+    M.forEach((o,k)=>{if(k<=lom&&lo>from&&!full)return;const b=bar(k);b.v[id]=o.v;(b.z||(b.z={}))[id]=o.z;if(o.w[0]||o.w[1])(b.w||(b.w={}))[id]=o.w});
+    renderCoin();draw()};
+  const run=async(id,label,page,max)=>{const T=[],seen=new Set();let cur=null,full=false;
+    for(let i=0;i<max;i++){let r;try{r=await page(cur,i===0?label:null)}catch(e){break}if(g!==st.gen)return;
+      let nw=0;for(const x of r.rows)if(!seen.has(x[3])){seen.add(x[3]);T.push(x);nw++}
+      if(r.done){full=true;break}if(!nw)break;cur=r.next;await sleep(150)}
+    put(id,T,full)};
+  await Promise.allSettled([
+    run('okS','OKX spot trades',async(after,l)=>{const j=await getJ(`https://www.okx.com/api/v5/market/history-trades?instId=${c}-USDT&type=1&limit=100${after?'&after='+after:''}`,null,l);
+      const a=(j&&j.data)||[],rows=a.map(x=>[+x.ts,x.side==='buy'?1:-1,+x.sz*+x.px,x.tradeId]),o=a[a.length-1];return {rows,next:o&&o.tradeId,done:!o||+o.ts<from}},40),
+    run('bgS','Bitget spot trades',async(id,l)=>{const j=await getJ(`https://api.bitget.com/api/v2/spot/market/fills-history?symbol=${c}USDT&limit=1000${id?'&idLessThan='+id:''}`,null,l);
+      const a=(j&&j.data)||[];let o=null;const rows=a.map(x=>{if(!o||+x.ts<+o.ts)o=x;return [+x.ts,x.side==='buy'?1:-1,+x.size*+x.price,x.tradeId]});return {rows,next:o&&o.tradeId,done:!o||+o.ts<from}},20),
+    run('gtS','Gate spot trades',async(to,l)=>{const t=to||Math.floor(now()/1000);const a=await getJ(`https://api.gateio.ws/api/v4/spot/trades?currency_pair=${c}_USDT&limit=1000&from=${Math.floor(from/1000)}&to=${t}`,null,l)||[];
+      let lo=Infinity;const rows=a.map(x=>{const ts=Math.floor(parseFloat(x.create_time_ms));lo=Math.min(lo,ts);return [ts,x.side==='buy'?1:-1,+x.amount*+x.price,x.id]});
+      const nx=Math.floor(lo/1000);return {rows,next:nx>=t?t-1:nx,done:a.length<1000}},20)
+  ]);
 }
 async function backfill(c,g,m){
   const cur=Math.floor(now()/60000)*60000;
@@ -706,7 +759,7 @@ function draw(){
   if(st.view!=='coin'||!D)return;
   const {g,W,H}=setup($('#cv'),$('#fig'));
   const Wn=st.win,step=Wn*60000,t1=bk(now(),Wn),t0=t1-((CHN[Wn]||120)-1)*step,R=(t1-t0)/60000+Wn;$('#cTf').textContent=(WTF[Wn]||Wn+'m')+' candles, follows the timeframe picker';
-  const m=MAP[st.coin]||{},spI=m.bnS?['bnS']:['cb','kc'],ppI=m.bnP?['bnP']:['by','hl','bf'],oiI=m.bnP?'bnP':m.hl?'hl':'by';
+  const m=MAP[st.coin]||{},spI=m.bnS?['bnS']:XSPOT,ppI=m.bnP?['bnP']:['by','hl','bf'],oiI=m.bnP?'bnP':m.hl?'hl':'by';
   const C=[];let cur=null;const SB=sorted();
   /* older candles from the interval's klines, newer ones (fully covered by the 1m history) from the 1m bars so the last candle stays live */
   const liveFrom=SB.length?bk(SB[0].t+step-1,Wn):Infinity,HK=D.hk&&D.hk.w===Wn?D.hk.rows:null;
