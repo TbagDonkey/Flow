@@ -3135,7 +3135,7 @@ function shRender(){
   $('#shCh').hidden=sec==='hist';
   const legs={div:'<span><i style="background:#e9ecef"></i>RSI 14</span><span><i style="background:var(--up)"></i>Bullish divergence</span><span><i style="background:var(--dn)"></i>Bearish divergence</span><span><i class="dash" style="--c:#e2b55c"></i>Trigger level</span><span>▲▼ Triggered</span>',
     pat:'<span><i style="background:var(--up)"></i>Long pattern</span><span><i style="background:var(--dn)"></i>Short pattern</span><span><i style="background:#e2b55c"></i>Forming: confirms past the dashed line</span><span><i class="dash" style="--c:#8d96a0"></i>Stop, half and full target</span>',
-    lv:Object.entries({new:'New POC',naked:'Naked POC',tapped:'Tapped POC',mon:'Monday high / low',open:'Weekly, monthly, yearly open'}).map(([k,v])=>`<span><i class="dash" style="--c:${SHK[k]}"></i>${v}</span>`).join('')};
+    lv:Object.entries({new:'New POC',naked:'Naked POC',tapped:'Tapped POC',mon:'Monday high / low',open:'Weekly, monthly, yearly open'}).map(([k,v])=>`<span><i class="dash" style="--c:${SHK[k]}"></i>${v}</span>`).join('')+'<span>5 nearest above and below</span>'};
   if(sec==='pat'&&ptOk&&e&&!e.err){const R=shPtRows(c,tf,e,px);if(!R.some(r=>r.key===SH.pi))SH.pi=R[0]?R[0].key:null;
     legs.pat=R.length?`<span>Show on the chart:</span><div class="seg" id="shPick" role="group" aria-label="Pattern on the chart" style="flex-wrap:wrap">${R.map(r=>`<button data-k="${esc(r.key)}" aria-pressed="${r.key===SH.pi}" style="min-height:32px"><span class="${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}</span> ${esc(r.p.n)}${r.k==='conf'?' ✓':r.k==='brk'?' !':''}</button>`).join('')}</div>`:''}
   $('#shLeg').innerHTML=legs[sec]||'';
@@ -3164,8 +3164,10 @@ function shPatBody(c,tf,e,px){let h='';
   const O=PTC.TFS.filter(t=>t!==tf).map(t=>{const x=PAT.c[c]&&PAT.c[c][t],R=x?shPtRows(c,t,x,px):null;
     return `<tr data-w="${W_OF[t]}"><td><b>${shTfL(t)}</b></td><td class="small" style="white-space:normal">${R==null?'<span class="mute">not loaded yet: switch to it</span>':R.length?R.slice(0,4).map(r=>`<span class="${r.d>0?'up':'dn'}">${esc(r.p.n)}</span> ${r.k==='conf'?'confirmed':r.k==='brk'?'BREAK':(r.s.gap*100).toFixed(1)+'% away'}`).join(' · '):'<span class="mute">none</span>'}</td></tr>`}).join('');
   return h+`<h2 style="margin-top:16px">Other timeframes <span class="small" style="font-weight:400">tap one to switch</span></h2><div class="scroll"><table><tbody>${O}</tbody></table></div>`}
+/* the 5 nearest levels above price and the 5 below */
+const shNear=(L,px)=>[...L.filter(x=>x.p>=px).sort((a,b)=>a.p-b.p).slice(0,5),...L.filter(x=>x.p<px).sort((a,b)=>b.p-a.p).slice(0,5)];
 function shLvBody(c,tf,L,px,atr,ok){if(isIdx(c))return '';if(!L.length)return `<p class="small">${ok?'No levels with these settings.':'Loading POCs from each exchange. The first load for a coin can take a minute.'}</p>`;
-  const A=L.slice().sort((a,b)=>b.p-a.p);let put=false;const rows=[];
+  const A=shNear(L,px||L[0].p).sort((a,b)=>b.p-a.p);let put=false;const rows=[];
   for(const x of A){if(px&&!put&&x.p<px){rows.push(`<tr style="background:#1a1e22"><td><b>Price now</b></td><td class="n"><b>${fmtPx(px)}</b></td><td></td><td></td></tr>`);put=true}
     const d=atr&&px?Math.abs(x.p-px)/atr:null,nr=d!=null&&d<=DV.o.k;
     rows.push(`<tr${nr?' style="background:#16201b"':''}><td><span class="dot" style="background:${SHK[x.kind]||'#8d96a0'}"></span>${esc(x.name)}${x.kind==='tapped'?` <span class="mute small">${x.taps} tap</span>`:''}</td><td class="n">${fmtPx(x.p)}</td><td class="n ${px?tn(x.p-px):''}">${px?pct((x.p/px-1)*100,2):'–'}</td><td class="n">${d==null?'–':d.toFixed(1)}${nr?' <span class="warn small">near</span>':''}</td></tr>`)}
@@ -3188,12 +3190,13 @@ function shDraw(){const box=$('#shfig');if(st.view!=='coin'||SH.sec==='hist'||!b
   const {g,W,H}=setup($('#shcv'),box),c=st.coin,tf=shTf(),e=SH.k.get(c+'|'+tf),sec=SH.sec;SH.G=null;
   if(!e||e.err||!e.cs||e.cs.length<2){g.fillStyle='#8d96a0';g.fillText(e&&e.err?e.err:'Loading candles…',16,28);return}
   const ms=DVC.tfMs(tf),Rr=Math.max(W<520?58:70,g.measureText(fmtPx(e.cs[e.cs.length-1].c)).width+16),Lm=8,Tm=10,Bm=22,iw=W-Lm-Rr,ih=H-Tm-Bm;
-  const n=Math.max(30,Math.min(e.cs.length,Math.floor(iw/(W<520?5:7)),180)),V=e.cs.slice(-n),t0=V[0].t,slot=iw/n,xt=t=>Lm+((t-t0)/ms+.5)*slot;
+  const R0=sec==='pat'&&PTC.TF[tf]?shPtRows(c,tf,e,shPx(c,e)).filter(r=>r.key===SH.pi):[],tP=R0.length?Math.min(R0[0].p.t0,...((R0[0].p.geo&&R0[0].p.geo.pts)||[]).map(q=>q[0])):null,nP=tP!=null?e.cs.length-e.cs.findIndex(k=>k.t>=tP)+6:0;
+  const n=Math.max(30,Math.min(e.cs.length,Math.max(nP,Math.min(Math.floor(iw/(W<520?5:7)),180)))),V=e.cs.slice(-n),t0=V[0].t,slot=iw/n,xt=t=>Lm+((t-t0)/ms+.5)*slot;
   const div=sec==='div',pP=div?[Tm,Tm+ih*.68]:[Tm,Tm+ih],rP=[Tm+ih*.74,Tm+ih];
   let lo=Math.min(...V.map(k=>k.l)),hi=Math.max(...V.map(k=>k.h));
-  const L=sec==='lv'?dvLv(c):[],R=sec==='pat'&&PTC.TF[tf]?shPtRows(c,tf,e,shPx(c,e)).filter(r=>r.key===SH.pi):[];
+  const L=sec==='lv'?dvLv(c):[],R=R0;
   /* levels: the 4 nearest above and below price are drawn bright and labelled, the rest faint */
-  const lpx=V[V.length-1].c,LK=new Set([...L.filter(x=>x.p>=lpx).sort((a,b)=>a.p-b.p).slice(0,4),...L.filter(x=>x.p<lpx).sort((a,b)=>b.p-a.p).slice(0,4)]);
+  const lpx=V[V.length-1].c,LK=new Set(shNear(L,lpx));
   if(sec==='lv'){const m=(hi-lo)*.35;LK.forEach(x=>{if(x.p>lo-m&&x.p<hi+m){lo=Math.min(lo,x.p);hi=Math.max(hi,x.p)}})}
   if(R.length)R.forEach(r=>{for(const v of [r.v.stop,r.v.tgt])if(v>0&&v>lo-(hi-lo)*.5&&v<hi+(hi-lo)*.5){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
   const pad=(hi-lo)*.05||hi*.001;lo-=pad;hi+=pad;const yp=v=>pP[1]-(v-lo)/(hi-lo)*(pP[1]-pP[0]);
@@ -3202,7 +3205,7 @@ function shDraw(){const box=$('#shfig');if(st.view!=='coin'||SH.sec==='hist'||!b
   const lab=(txt,x,y,col)=>{const tw=g.measureText(txt).width;x=Math.max(Lm+2,Math.min(Lm+iw-tw-8,x));g.fillStyle='#171a1ecc';g.fillRect(x,y-12,tw+8,15);g.fillStyle=col;g.fillText(txt,x+4,y)};
   const hl=(v,x0,col,txt,dash)=>{if(!(v>lo&&v<hi))return;const y=Math.round(yp(v))+.5;g.strokeStyle=col;g.setLineDash(dash||[5,4]);g.beginPath();g.moveTo(Math.max(Lm,x0),y);g.lineTo(Lm+iw,y);g.stroke();g.setLineDash([]);if(txt)lab(txt,Lm+iw-g.measureText(txt).width-10,y-3,col)};
   /* levels */
-  if(sec==='lv'){const used=[];L.filter(x=>x.p>lo&&x.p<hi).sort((a,b)=>LK.has(a)-LK.has(b)).forEach(x=>{const col=SHK[x.kind]||'#8d96a0',y=yp(x.p),on=LK.has(x);g.globalAlpha=on?.9:.18;hl(x.p,Lm,col,'',x.kind==='tapped'?[2,4]:[6,4]);g.globalAlpha=1;
+  if(sec==='lv'){const used=[];L.filter(x=>LK.has(x)&&x.p>lo&&x.p<hi).forEach(x=>{const col=SHK[x.kind]||'#8d96a0',y=yp(x.p),on=LK.has(x);g.globalAlpha=on?.9:.18;hl(x.p,Lm,col,'',x.kind==='tapped'?[2,4]:[6,4]);g.globalAlpha=1;
     if(!on||used.some(u=>Math.abs(u-y)<14))return;used.push(y);lab(`${x.name} ${fmtPx(x.p)}`,Lm+6,y-3,col)})}
   /* candles */
   const bw=Math.max(1,Math.min(12,slot*.66));
