@@ -4,6 +4,10 @@ Live order flow dashboard (BTC by default, coin switcher). Shows spot vs perp CV
 
 Open `index.html` in a browser. No API keys needed.
 
+## Coin sheet
+
+On the Coin tab, under the bias, a sheet for the picked coin with four sections to browse, each with its own chart: **Divergences** (candles with RSI 14, the divergence lines, trigger level and past triggers, plus every timeframe's state), **Patterns** (one pattern at a time on the chart with its entry, stop, half and full target), **Levels** (every POC per exchange, Monday high and low and the opens, nearest ones labelled) and **History** (this coin's divergence triggers, pattern results and Top 500 signals). It follows the coin and the timeframe picker, and uses the Scanner's and Patterns tab's code and settings. Patterns run on 2h and up only.
+
 ## Saved history
 
 `.github/workflows/record.yml` runs `scripts/record.mjs` every 15 minutes on GitHub, whether or not the page is open, and saves the results to the `data` branch (rewritten as one commit each run, so the repo stays small). The page loads it on open and every 5 minutes: index history (30 days), the Top 500 list and signal log (spot bidding and selling over 30m, 1h, 4h, 12h and 1d), Hyperliquid and Bybit open interest and funding, and each watchlist coin's 24h volume profile and lasting walls. Run it by hand from the Actions tab (Record history, Run workflow). If CoinGecko rate-limits the runner, add a free CoinGecko demo key as the repo secret `CG_KEY`.

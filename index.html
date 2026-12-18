@@ -49,7 +49,7 @@ h2{font-size:17px;margin:0 0 8px;font-weight:600}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .fig{position:relative;min-height:540px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%}
-.fig.hm{min-height:380px}.fig.sz{min-height:200px}
+.fig.hm{min-height:380px}.fig.sh{min-height:480px}#shBody tr[data-w]{cursor:pointer}#shBody tr[data-w]:hover{background:#1a1e22}.fig.sz{min-height:200px}
 .tip{position:absolute;pointer-events:none;background:#0b0d0f;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.45;white-space:pre;z-index:2}
 .legend i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
@@ -80,7 +80,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 .pt td{vertical-align:top}.pt td.pp{white-space:normal;min-width:270px}
 @media(max-width:760px){.pt thead{display:none}.pt,.pt tbody{display:block}.pt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.pt td{display:block;border:0;padding:0;text-align:left}.pt td.pc{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;font-size:17px}.pt td.pp{grid-column:1/-1;min-width:0}.pt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.pt td.pn{grid-column:1/-1}}
 [hidden]{display:none!important}
-@media(max-width:600px){.top [aria-label=View]{width:100%}.top [aria-label=View] button{flex:auto;padding:0 4px;font-size:13.5px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
+@media(max-width:600px){.top [aria-label=View]{width:100%}.top [aria-label=View] button{flex:auto;padding:0 4px;font-size:13.5px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.sh{min-height:400px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .8s ease-out}@keyframes fl{from{background:#2a3036}to{background:transparent}}}
 </style></head><body>
 <header class="top">
@@ -114,6 +114,14 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     </div>
     <div class="score">Bias score, smoothed<b id="vScore">0</b><span id="vRaw"></span></div>
     <div class="small" style="grid-column:1/-1;margin-top:10px">Signals right now</div><ul class="why" id="vWhy" style="margin-top:6px"></ul>
+  </section>
+  <section class="band" style="padding-top:4px" id="shBox">
+    <div class="chead"><h2>Coin sheet <span class="small" id="shTf" style="font-weight:400"></span></h2>
+      <div class="seg" role="group" aria-label="Coin sheet section" id="shSec"><button data-s="div">Divergences</button><button data-s="pat">Patterns</button><button data-s="lv">Levels</button><button data-s="hist">History</button></div></div>
+    <ul class="why" id="shSum" style="margin:0 0 12px"></ul>
+    <div id="shCh"><div class="legend" id="shLeg" style="margin-bottom:6px"></div><div class="fig sh" id="shfig"><canvas id="shcv"></canvas><div id="shtip" class="tip" hidden></div></div></div>
+    <p class="note" id="shNote"></p>
+    <div id="shBody" style="margin-top:12px"></div>
   </section>
   <section class="band tiles" id="tiles" style="padding-top:0"></section>
   <section class="band" style="padding-top:0">
@@ -542,7 +550,7 @@ async function loadHK(g){const W=st.win,iv=HKI[W];if(!iv||!D||g!==st.gen)return;
   D.hk={w:W,rows};draw()}
 function startCoin(c){
   st.gen++;st.socks.forEach(w=>{try{w.close()}catch(e){}});st.socks=[];st.timers.forEach(clearInterval);st.timers=[];
-  st.coin=c;LS.set('coin',c);fillCoins();$('#big').placeholder=String(bigDefault(c));$('#whale').placeholder=String(whaleDefault(c));resetD();D.coin=c;aoiLoad();csLoad(c,st.gen);connect(c);renderCoin();draw();
+  st.coin=c;LS.set('coin',c);fillCoins();$('#big').placeholder=String(bigDefault(c));$('#whale').placeholder=String(whaleDefault(c));resetD();D.coin=c;aoiLoad();csLoad(c,st.gen);connect(c);renderCoin();draw();shRender();shRun();
   const g=st.gen;loadHK(g);st.timers.push(setInterval(()=>loadHK(g),60000));
 }
 
@@ -1407,12 +1415,14 @@ function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(c
 const DVC=/*DVCORE:BEGIN*/(()=>{
 const MIN=6e4,H=36e5,DAY=864e5,A0=Date.UTC(2023,8,1),A2W=Date.UTC(2023,8,4);
 const TF={'5m':{ms:5*MIN,g:'scalp'},'15m':{ms:15*MIN,g:'scalp'},'30m':{ms:30*MIN,g:'scalp'},'4h':{ms:4*H,g:'swing'},'12h':{ms:12*H,g:'swing'},'1d':{ms:DAY,g:'swing'},'1w':{ms:7*DAY,g:'swing'},'1M':{ms:31*DAY,g:'swing'}};
+/* timeframes the coin sheet also reads (not scanned, no alerts) */
+const XTF={'1m':{ms:MIN},'1h':{ms:H},'2h':{ms:2*H}},tfMs=tf=>(TF[tf]||XTF[tf]).ms;
 const TFS=Object.keys(TF),PER=['1D','2D','3D','5D','1W','2W','1M'],TAPPER=['2D','3D','5D','1W','2W','1M'];
 const VEN={bn:'Binance',by:'Bybit',okx:'OKX',cb:'Coinbase',hl:'Hyperliquid'},VENS=Object.keys(VEN);
 const PRE=/^(1000000|100000|10000|1000|1M)(?=[A-Z])/;
 const preMult=s=>{const m=s.match(PRE);return m?(m[1]==='1M'?1e6:+m[1]):1};
 /* candle open time to close time */
-const tfEnd=(t,tf)=>{if(tf==='1M'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+TF[tf].ms};
+const tfEnd=(t,tf)=>{if(tf==='1M'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+tfMs(tf)};
 function pStart(t,p){
   if(p==='1M'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
   if(p==='1W'){const o=4*DAY;return Math.floor((t-o)/(7*DAY))*7*DAY+o}
@@ -1421,10 +1431,10 @@ function pStart(t,p){
 function pNext(s,p){if(p==='1M'){const d=new Date(s);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return s+(p==='1W'?7:p==='2W'?14:+p[0])*DAY}
 
 /* ---- exchange candles: ascending [{t,o,h,l,c,v,tb}], v in quote currency, tb = taker buy quote volume (Binance only) ---- */
-const IV={by:{'5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','12h':'720','1d':'D','1w':'W','1M':'M'},
-  okx:{'5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','12h':'12Hutc','1d':'1Dutc','1w':'1Wutc','1M':'1Mutc'},
+const IV={by:{'1m':'1','5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','12h':'720','1d':'D','1w':'W','1M':'M'},
+  okx:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','12h':'12Hutc','1d':'1Dutc','1w':'1Wutc','1M':'1Mutc'},
   cb:{'5m':300,'15m':900,'1h':3600,'1d':86400}};
-const IVMS=iv=>iv==='1h'?H:iv==='2h'?2*H:TF[iv].ms;
+const IVMS=iv=>tfMs(iv);
 const okC=a=>a.filter(k=>k&&k.c>0&&k.h>=k.l);
 async function candles(J,HO,v,sym,iv,from,lim,mult){
   const T=Date.now(),m=mult||1,ms=IVMS(iv);if(from==null)from=T-(lim||300)*(iv==='1M'?31*DAY:ms);
@@ -1643,7 +1653,7 @@ function idxBuild(cg,g,get){
     O.OTHERS.push(mk(ot.o,ot.h,ot.l,ot.c));
     for(const [k,m] of [['USDT.D',g.usdt],['USDC.D',g.usdc]])if(m>0)O[k].push(mk(m/tot.o*100,m/tot.l*100,m/tot.h*100,m/tot.c*100))}
   return O}
-return {TF,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,VERDICT,hitRates,IDX,idxBuild,STK};
+return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,VERDICT,hitRates,IDX,idxBuild,STK};
 })()/*DVCORE:END*/;
 
 /* ---------- Scanner tab: RSI divergences into POCs and key levels ----------
@@ -2721,7 +2731,7 @@ function engine(cs,lo){
 const ceil=(t,tf)=>t+TF[tf].ms;
 /* one chart to a short list of live patterns (forming, confirmed, half target): the newest of each type, with everything the
    tab shows. Levels on a slope are given for the candle that is open now (lv) with the move per candle (sl). */
-function scan(cs,tf,now){now=now||Date.now();let n=cs.length;while(n&&ceil(cs[n-1].t,tf)>now)n--;
+function scan(cs,tf,now,geo){now=now||Date.now();let n=cs.length;while(n&&ceil(cs[n-1].t,tf)>now)n--;
  const c=cs.slice(0,n);if(n<60)return {ce:n?ceil(c[n-1].t,tf):0,atr:null,p:[]};
  const {pats,atr,arm}=engine(c),K=n,best=new Map();
  for(const p of pats)if(p.st<=2){const q=best.get(p.name);if(!q||p.x0>=q.x0)best.set(p.name,p)}
@@ -2732,6 +2742,8 @@ function scan(cs,tf,now){now=now||Date.now();let n=cs.length;while(n&&ceil(cs[n-
   else{o.s=[];for(const up of [true,false]){const y=up?p.upY:p.dnY;if(y!==y||(p.dir&&p.dir!==(up?1:-1)))continue;const sl=up?p.upS:p.dnS,q={...p};arm(q,up,y+sl*(K-(up?p.upX:p.dnX)),K);
     if(!(q.brk>0)||!(q.stop>0)||(up?q.stop>=q.brk:q.stop<=q.brk))continue;o.s.push({d:up?1:-1,lv:r(q.brk),sl:r(sl),stop:r(q.stop),half:r(q.half),tgt:r(q.tgt)})}
    if(!o.s.length)continue;o.hi=r(p.failHi);o.lo=r(p.failLo);o.k0=p.born}
+  if(geo){const G={dr:p.draw,pts:p.px.map((x,i)=>[T(x),r(p.py[i]),p.pt[i]||'']).sort((a,b)=>a[0]-b[0]),tch:p.tx.map((x,i)=>[T(x),r(p.ty[i])])};
+   if(p.ua>0&&p.la>0){const w=p.x1-p.x0;G.ch=[[T(p.x0),r(p.ua),T(p.x1),r(p.ua+(p.us||0)*w)],[T(p.x0),r(p.la),T(p.x1),r(p.la+(p.ls||0)*w)]]}o.geo=G}
   o.id=tf+'|'+p.name+'|'+o.t0;out.push(o)}
  return {ce:ceil(c[n-1].t,tf),atr:r(atr),px:r(c[n-1].c),p:out}}
 /* the last closed low-timeframe candle(s) past the level inside the candle that is open now = BREAK; a low-timeframe close past it
@@ -2910,11 +2922,185 @@ function segPt(){const on=(id,k,v)=>document.querySelectorAll('#'+id+' button').
 function ptSettings(){const o=PAT.o,cb=(g,k,lab,on)=>`<label class="small" style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0"><input type="checkbox" data-g="${g}" data-k="${esc(k)}"${on?' checked':''} style="min-height:18px;width:18px">${esc(lab)}</label>`,row=(t,h)=>`<div style="margin:8px 0"><div class="small" style="font-weight:600;margin-bottom:4px">${t}</div>${h}</div>`;
   $('#ptSetB').innerHTML=row('Timeframes',PTC.TFS.map(t=>cb('tf',t,ptTf(t),o.tf[t])).join(''))+row('Patterns',PTC.TYPES.map(t=>cb('ty',t,t,o.ty[t])).join(''))+row('Lowest grade',`<select id="ptG" style="min-height:34px">${['A','B','C'].map(g=>`<option${o.g===g?' selected':''}>${g}</option>`).join('')}</select>`)}
 
+/* ---------- Coin sheet: one coin's divergences, patterns, levels and history, each with its own chart ----------
+   Follows the coin picker and the timeframe picker. Candles come from the coin's main venue (as on the Scanner), 500 per chart,
+   refreshed every minute and at each close. Divergences and levels use the Scanner's code and settings, patterns the Patterns
+   tab's. On the Scanner's timeframes the candles are shared with it; on 1m, 1h and 2h divergences are read here only. */
+const SH={pi:null,sec:LS.get('sh.sec','div'),k:new Map(),busy:false,G:null,bg:0};
+if(!['div','pat','lv','hist'].includes(SH.sec))SH.sec='div';
+const shTf=()=>WTF[st.win]||'4h';
+const shTfL=tf=>tf==='1d'?'1D':tf==='1w'?'1W':tf;
+const W_OF={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'2h':120,'4h':240,'12h':720,'1d':1440,'1w':10080};
+function shDue(e,tf){if(!e)return true;if(e.err)return now()-e.t>3e5;const last=e.cs[e.cs.length-1];if(!last)return now()-e.t>6e4;
+  return now()>=DVC.tfEnd(last.t,tf)+3000||now()-e.t>(DVC.tfMs(tf)<=9e5?3e4:6e4)}
+async function shLoad(c,tf){const p=dvPrim(c),key=c+'|'+tf;
+  if(!p){SH.k.set(key,{t:now(),err:'Not listed on Binance, Hyperliquid, OKX or Bybit, so there are no candles for the sheet.'});return}
+  let cs;try{cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m)}catch(er){const o=SH.k.get(key);if(o)o.t=now();else SH.k.set(key,{t:now(),err:'Could not load candles from '+DVC.VEN[p.v==='bnp'?'bn':p.v]+'. Trying again shortly.',cs:[]});return}
+  const dc=cs.slice(-300),sc=dc.length>20?DVC.divScan(dc,tf):null,e={t:now(),cs,dc,sc,v:p.v,tf};
+  if(DVC.TF[tf])DV.cs.set(key,{t:now(),cs:dc,v:p.v,sc});
+  if(PTC.TF[tf]){const s=PTC.scan(cs,tf,now(),1),C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];
+    if(old&&old.p)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.br=o.br;if(o.fk)q.fk=o.fk}
+    e.pt=s;C[tf]=Object.assign({},s,{tryT:now()})}
+  SH.k.set(key,e)}
+/* forming patterns price is already through: has the lower timeframe closed past the level? */
+async function shLows(c,tf,e){if(!e.pt||!PTC.TF[tf])return;const px=shPx(c,e),p=dvPrim(c);if(!p)return;
+  for(const q of e.pt.p){if(q.st)continue;const s=PTC.stand(q,px);if(!s||s.dead||s.gap>0||now()-(q.loT||0)<9e4)continue;q.loT=now();
+    try{const los=await DVC.candles(dvJ,DVHO,p.v,p.s,PTC.TF[tf].lo,null,40,p.m),R=PTC.lowState(q,tf,e.pt.ce,los,now());if(R.brk)q.br=R.brk;if(R.fake)q.fk=R.fake}catch(er){}}}
+async function shRun(){if(SH.busy||st.view!=='coin'||!REF.ready)return;SH.busy=true;const c=st.coin;
+  try{await dvUni();const tf=shTf(),key=c+'|'+tf;if(shDue(SH.k.get(key),tf)){await shLoad(c,tf);shRender()}
+    const e=SH.k.get(key);if(e&&!e.err){await shLows(c,tf,e)}
+    if(!isIdx(c))await dvLevels(c);shRender();
+    /* the other Scanner timeframes, for the "other timeframes" lines, a few per run */
+    if(now()-SH.bg>2e4){SH.bg=now();let n=0;for(const t of DVC.TFS){if(t===tf||n>=3||c!==st.coin)continue;if(dvDue(c,t,DV.cs.get(c+'|'+t))){n++;try{await dvFetch(c,t)}catch(er){}}}if(n)shRender()}
+  }finally{SH.busy=false}}
+function shPx(c,e){const r=c===st.coin&&D&&D.coin===c?refPx():null;if(r)return r;const l=e&&e.cs&&e.cs[e.cs.length-1];return l?l.c:ptPx(c)}
+/* one side's divergence on one timeframe as words */
+function shDivTxt(sd,tf){if(!sd)return null;const s=sd.setup,g=sd.leg;
+  if(s)return {s,txt:dvState(s),k:s.state};
+  if(g)return {s:g,txt:g.state==='trig'?`triggered ${mins(now()-g.tt)} ago at ${fmtPx(g.entry)}, RSI not back through 50 yet`:`div in, triggers on a close ${g.side==='bull'?'above':'below'} ${fmtPx(g.bt)}`,k:'leg'};
+  if(sd.armed)return {txt:'RSI leg in play, watching for a div',k:'armed'};return null}
+function shOther(c,tf){const out=[];for(const t of DVC.TFS){if(t===tf)continue;const e=DV.cs.get(c+'|'+t);if(!e||!e.sc)continue;
+  for(const side of ['bull','bear']){const sd=e.sc.sides[side],s=sd.setup||sd.leg;if(!s)continue;const L=DVC.near(dvLv(c),s.pb,e.sc.atr,DV.o.k);out.push({t,side,s,at:L[0]||null})}}
+  return out}
+function shPtRows(c,tf,e,px){const S=e&&(e.pt||e);if(!S||!S.p)return [];const L=[],out=[];
+  for(const p of S.p){if(p.st&&!PTC.alive(p,px))continue;L.push({c,tf,e:S,p,px})}
+  for(const r of L){const p=r.p;if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
+    r.N=PTC.links(r,L);r.key=c+'|'+p.id;r.fl=r.k!=='form';out.push(r)}
+  const o={brk:0,conf:1,form:2};return out.sort((a,b)=>o[a.k]-o[b.k]||(a.s&&b.s?a.s.gap-b.s.gap:(b.p.bt||0)-(a.p.bt||0)))}
+const SHK={new:'#38bdf8',naked:'#e2b55c',tapped:'#8d96a0',mon:'#c084fc',open:'#fb923c'};
+function shRender(){
+  if(st.view!=='coin')return;const c=st.coin,tf=shTf(),e=SH.k.get(c+'|'+tf),px=shPx(c,e),sec=SH.sec,ptOk=!!PTC.TF[tf];
+  document.querySelectorAll('#shSec button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===sec)));
+  $('#shTf').textContent=`${c} on ${shTfL(tf)}, follows the timeframe picker`;
+  const L=isIdx(c)?[]:dvLv(c),sc=e&&e.sc,atr=sc&&sc.atr,lvOk=!!DV.lv[c];
+  /* at a glance */
+  const li=(cls,b,s)=>`<li class="${cls}"><b>${b}</b><span>${s}</span></li>`,sum=[];
+  if(!e)sum.push(li('','Loading '+shTfL(tf)+' candles…',''));else if(e.err)sum.push(li('warn','No candles',esc(e.err)));
+  else{let any=false;
+    for(const side of ['bull','bear']){const d=sc&&shDivTxt(sc.sides[side],tf);if(!d||d.k==='armed')continue;any=true;const nr=d.s?DVC.near(L,d.s.pb,atr,DV.o.k):[];
+      sum.push(li(side==='bull'?'up':'dn',`${shTfL(tf)} ${SIDE(side).toLowerCase()} divergence`,`${d.txt}${nr[0]?'. At '+esc(nr[0].name)+' '+fmtPx(nr[0].p):'. No level near'}`))}
+    if(!any)sum.push(li('',`No ${shTfL(tf)} divergence`,sc&&sc.rsi!=null?`RSI ${sc.rsi.toFixed(0)}${sc.sides.bull.armed?', oversold leg, watching':sc.sides.bear.armed?', overbought leg, watching':''}`:''));
+    if(ptOk){const R=shPtRows(c,tf,e,px),b=R[0];sum.push(b?li(b.d>0?'up':'dn',`${R.length} ${shTfL(tf)} pattern${R.length>1?'s':''}`,`${esc(b.p.n)}: ${b.k==='conf'?'confirmed '+(b.d>0?'long':'short'):b.k==='brk'?'BREAK '+(b.d>0?'up':'down'):(b.s.gap*100).toFixed(1)+'% from confirming '+(b.d>0?'above':'below')+' '+fmtPx(b.v.lv)}`):li('',`No ${shTfL(tf)} pattern`,'nothing forming or in play'))}
+    else sum.push(li('','Patterns','run on 2h, 4h, 12h, 1D and 1W'))}
+  if(px&&L.length){const up=L.filter(x=>x.p>px).sort((a,b)=>a.p-b.p)[0],dn=L.filter(x=>x.p<px).sort((a,b)=>b.p-a.p)[0],f=x=>x?`${esc(x.name)} ${fmtPx(x.p)} (${pct((x.p/px-1)*100,1)}${atr?', '+(Math.abs(x.p-px)/atr).toFixed(1)+' ATR':''})`:'none';
+    sum.push(li('','Nearest levels',`Above: ${f(up)}<br>Below: ${f(dn)}`))}else if(!isIdx(c))sum.push(li('','Levels',lvOk?'none with these settings':'loading POCs…'));
+  {const O=shOther(c,tf).sort((a,b)=>(!!b.at-!!a.at)||DVC.TF[b.t].ms-DVC.TF[a.t].ms).slice(0,4);if(O.length)sum.push(li('','Other timeframes',O.map(o=>`<span class="${o.side==='bull'?'up':'dn'}">${shTfL(o.t)} ${o.side==='bull'?'bull':'bear'}</span>${o.at?' at '+esc(o.at.name):''}`).join('<br>')))}
+  $('#shSum').innerHTML=sum.join('');
+  $('#shCh').hidden=sec==='hist';
+  const legs={div:'<span><i style="background:#e9ecef"></i>RSI 14</span><span><i style="background:var(--up)"></i>Bullish divergence</span><span><i style="background:var(--dn)"></i>Bearish divergence</span><span><i class="dash" style="--c:#e2b55c"></i>Trigger level</span><span>▲▼ Triggered</span>',
+    pat:'<span><i style="background:var(--up)"></i>Long pattern</span><span><i style="background:var(--dn)"></i>Short pattern</span><span><i style="background:#e2b55c"></i>Forming: confirms past the dashed line</span><span><i class="dash" style="--c:#8d96a0"></i>Stop, half and full target</span>',
+    lv:Object.entries({new:'New POC',naked:'Naked POC',tapped:'Tapped POC',mon:'Monday high / low',open:'Weekly, monthly, yearly open'}).map(([k,v])=>`<span><i class="dash" style="--c:${SHK[k]}"></i>${v}</span>`).join('')};
+  if(sec==='pat'&&ptOk&&e&&!e.err){const R=shPtRows(c,tf,e,px);if(!R.some(r=>r.key===SH.pi))SH.pi=R[0]?R[0].key:null;
+    legs.pat=R.length?`<span>Show on the chart:</span><div class="seg" id="shPick" role="group" aria-label="Pattern on the chart" style="flex-wrap:wrap">${R.map(r=>`<button data-k="${esc(r.key)}" aria-pressed="${r.key===SH.pi}" style="min-height:32px"><span class="${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}</span> ${esc(r.p.n)}${r.k==='conf'?' ✓':r.k==='brk'?' !':''}</button>`).join('')}</div>`:''}
+  $('#shLeg').innerHTML=legs[sec]||'';
+  $('#shNote').textContent=sec==='div'?`RSI 14 divergences as on the Scanner: the first low must reach 30 (70 for highs), the second at least 5 candles later, and a close back through 50 resets it. Near a level = within ${DV.o.k} ATR (Scanner settings).`:
+    sec==='pat'?(ptOk?'The Patterns tab\'s detection on this coin and timeframe, drawn on the chart.':'Patterns run on 2h, 4h, 12h, 1D and 1W, the same as the Patterns tab and its results log. Pick one of those at the top to see them.'):
+    sec==='lv'?`POCs per exchange on your settings, Monday high and low, and the weekly, monthly and yearly opens. Toggles are in the Scanner's settings. ${atr?'ATR here is the '+shTfL(tf)+' ATR: '+fmtPx(atr)+'.':''}`:'';
+  $('#shBody').innerHTML=sec==='div'?shDivBody(c,tf,e,L,px):sec==='pat'?shPatBody(c,tf,e,px):sec==='lv'?shLvBody(c,tf,L,px,atr,lvOk):shHistBody(c,tf);
+  shDraw()}
+function shDivBody(c,tf,e,L,px){if(!e||e.err)return '';const sc=e.sc;if(!sc)return '<p class="small">Not enough candles yet.</p>';
+  const rows=['bull','bear'].map(side=>{const sd=sc.sides[side],d=shDivTxt(sd,tf),s=d&&d.s,nr=s?DVC.near(L,s.pb,sc.atr,DV.o.k):[];
+    const f=s&&nr.length&&DVC.TF[tf]&&(s.state==='set'||s.state==='trig'||s.state==='trig_live'||s.state==='forming')?dvFlow(Object.assign({},s,{c,key:c+'|'+tf+'|'+side+'|'+s.tb,state:s.state==='forming'?'set':s.state})):null;
+    return `<tr><td><span class="pill ${side==='bull'?'up':'dn'}">${SIDE(side)}</span></td><td style="white-space:normal;min-width:220px">${d?esc(d.txt):'<span class="mute">none</span>'}</td>
+      <td class="n">${s?`${fmtPx(s.pa)} → ${fmtPx(s.pb)}`:'–'}</td><td class="n">${s?`${s.ra.toFixed(0)} → ${s.rb.toFixed(0)}`:'–'}</td>
+      <td style="white-space:normal;min-width:180px">${s?(nr[0]?`${esc(nr[0].name)} <b>${fmtPx(nr[0].p)}</b> <span class="mute small">${nr[0].d.toFixed(1)} ATR</span>`:'<span class="mute small">no level near</span>'):''}</td>
+      <td>${f?`<span class="pill ${f.verdict==='backs'?'up':f.verdict==='against'?'dn':''}">${DVC.VERDICT[f.verdict]}</span>${f.cvd?' <span class="up small">CVD ✓</span>':''}`:'<span class="mute small">–</span>'}</td></tr>`}).join('');
+  const tg=e.dc,T=sc.trig.slice().sort((a,b)=>b.tt-a.tt).slice(0,8).map(t=>{const g=DVC.target(dvAllPoc(c),t),o=DVC.outcome(tg,t,g?g.p:null);
+    return `<tr><td class="small">${new Date(t.tt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><span class="pill ${t.side==='bull'?'up':'dn'}">${SIDE(t.side)}</span></td><td class="n">${fmtPx(t.entry)}</td><td class="n">${g?fmtPx(g.p):'–'}</td><td>${o.res==='win'?'<span class="up">hit target</span>':o.res==='fail'?'<span class="dn">failed</span>':o.res==='expired'?'<span class="mute">expired</span>':'<span class="warn">open</span>'}</td></tr>`}).join('');
+  const O=DVC.TFS.map(t=>{const x=DV.cs.get(c+'|'+t),s=x&&x.sc;if(!s)return `<tr${W_OF[t]?` data-w="${W_OF[t]}"`:''}><td>${shTfL(t)}</td><td colspan="3" class="mute small">loading…</td></tr>`;
+    const one=side=>{const d=shDivTxt(s.sides[side],t);if(!d)return '<span class="mute">–</span>';const nr=d.s?DVC.near(dvLv(c),d.s.pb,s.atr,DV.o.k):[];return `<span class="${side==='bull'?'up':'dn'}">${d.k==='armed'?'watching':esc(d.txt)}</span>${nr[0]?' <span class="small">at '+esc(nr[0].name)+'</span>':''}`};
+    return `<tr${W_OF[t]?` data-w="${W_OF[t]}"`:''}${t===tf?' style="background:#16201b"':''}><td><b>${shTfL(t)}</b></td><td class="n">${s.rsi==null?'–':s.rsi.toFixed(0)}</td><td class="small" style="white-space:normal">${one('bull')}</td><td class="small" style="white-space:normal">${one('bear')}</td></tr>`}).join('');
+  return `<div class="scroll"><table><thead><tr><th>${shTfL(tf)}</th><th>Now</th><th class="n">Price low → low</th><th class="n">RSI</th><th>Level</th><th>Flow</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="grid2" style="margin-top:16px"><div><h2>Recent ${shTfL(tf)} triggers</h2><div class="scroll"><table><thead><tr><th>Closed</th><th>Side</th><th class="n">Entry</th><th class="n">Target POC</th><th>Result</th></tr></thead><tbody>${T||'<tr><td colspan="5" class="mute">None in the last 300 candles.</td></tr>'}</tbody></table></div></div>
+  <div><h2>All timeframes <span class="small" style="font-weight:400">tap one to switch</span></h2><div class="scroll"><table><thead><tr><th>TF</th><th class="n">RSI</th><th>Bullish</th><th>Bearish</th></tr></thead><tbody>${O}</tbody></table></div></div></div>`}
+function shPatBody(c,tf,e,px){let h='';
+  if(PTC.TF[tf]&&e&&!e.err){const R=shPtRows(c,tf,e,px);h=`<div class="scroll"><table class="pt"><thead><tr><th>Coin</th><th>Pattern</th><th class="n">Level</th><th class="n">Stop</th><th class="n">Half target</th><th class="n">Full target</th><th class="n">R:R</th><th>Flow</th></tr></thead><tbody>${R.map(ptRowHtml).join('')||`<tr><td colspan="8" class="mute">No ${shTfL(tf)} pattern forming or in play.</td></tr>`}</tbody></table></div>`}
+  const O=PTC.TFS.filter(t=>t!==tf).map(t=>{const x=PAT.c[c]&&PAT.c[c][t],R=x?shPtRows(c,t,x,px):null;
+    return `<tr data-w="${W_OF[t]}"><td><b>${shTfL(t)}</b></td><td class="small" style="white-space:normal">${R==null?'<span class="mute">not loaded yet: switch to it</span>':R.length?R.slice(0,4).map(r=>`<span class="${r.d>0?'up':'dn'}">${esc(r.p.n)}</span> ${r.k==='conf'?'confirmed':r.k==='brk'?'BREAK':(r.s.gap*100).toFixed(1)+'% away'}`).join(' · '):'<span class="mute">none</span>'}</td></tr>`}).join('');
+  return h+`<h2 style="margin-top:16px">Other timeframes <span class="small" style="font-weight:400">tap one to switch</span></h2><div class="scroll"><table><tbody>${O}</tbody></table></div>`}
+function shLvBody(c,tf,L,px,atr,ok){if(isIdx(c))return '';if(!L.length)return `<p class="small">${ok?'No levels with these settings.':'Loading POCs from each exchange. The first load for a coin can take a minute.'}</p>`;
+  const A=L.slice().sort((a,b)=>b.p-a.p);let put=false;const rows=[];
+  for(const x of A){if(px&&!put&&x.p<px){rows.push(`<tr style="background:#1a1e22"><td><b>Price now</b></td><td class="n"><b>${fmtPx(px)}</b></td><td></td><td></td></tr>`);put=true}
+    const d=atr&&px?Math.abs(x.p-px)/atr:null,nr=d!=null&&d<=DV.o.k;
+    rows.push(`<tr${nr?' style="background:#16201b"':''}><td><span class="dot" style="background:${SHK[x.kind]||'#8d96a0'}"></span>${esc(x.name)}${x.kind==='tapped'?` <span class="mute small">${x.taps} tap</span>`:''}</td><td class="n">${fmtPx(x.p)}</td><td class="n ${px?tn(x.p-px):''}">${px?pct((x.p/px-1)*100,2):'–'}</td><td class="n">${d==null?'–':d.toFixed(1)}${nr?' <span class="warn small">near</span>':''}</td></tr>`)}
+  if(px&&!put)rows.push(`<tr style="background:#1a1e22"><td><b>Price now</b></td><td class="n"><b>${fmtPx(px)}</b></td><td></td><td></td></tr>`);
+  return `<div class="scroll" style="max-height:520px;overflow-y:auto"><table><thead><tr><th>Level</th><th class="n">Price</th><th class="n">From price</th><th class="n">${shTfL(tf)} ATR away</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
+function shHistBody(c,tf){const dt=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const M=new Map();((DV.rec&&DV.rec.log)||[]).forEach(x=>{if(x.c===c)M.set(x.id,x)});DV.log.forEach(x=>{if(x.c!==c)return;const o=M.get(x.id);if(!o||(o.res==='open'&&x.res!=='open'))M.set(x.id,x)});
+  const dv=[...M.values()].sort((a,b)=>b.tt-a.tt),dvT=dv.filter(x=>x.tf===tf),res=x=>x.res==='win'?'<span class="up">hit target</span>':x.res==='fail'?'<span class="dn">failed</span>':x.res==='expired'?'<span class="mute">expired</span>':'<span class="warn">open</span>';
+  const dvRows=(dvT.length?dvT:dv).slice(0,30).map(x=>`<tr><td class="small">${dt(x.tt)}</td><td><span class="pill ${x.side==='bull'?'up':'dn'}">${shTfL(x.tf)} ${SIDE(x.side)}</span></td><td class="small">${x.lvl?esc(x.lvl):'<span class="mute">no level</span>'}</td><td class="n">${fmtPx(x.entry)}</td><td class="n">${fmtPx(x.tg)}</td><td>${res(x)}</td></tr>`).join('');
+  const pr=((PAT.rec&&PAT.rec.recent)||[]).filter(x=>x.c===c),prT=pr.filter(x=>x.tf===tf);
+  const ptR=(prT.length?prT:pr).slice(0,30).map(x=>`<tr><td class="small">${dt(x.t)}</td><td><span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${x.d>0?'Long':'Short'}</span> ${esc(x.n)}</td><td class="n">${fmtPx(x.en)}</td><td class="n">${fmtPx(x.stop)}</td><td class="n">${fmtPx(x.tgt)}</td><td>${x.res==='target'?'<span class="up">full target</span>':x.res==='stop'?'<span class="dn">stopped</span>'+(x.hf?' after half':''):x.res==='expired'?'<span class="mute">ran out of time</span>':'<span class="warn">open</span>'}</td></tr>`).join('');
+  const t=now(),sg=[...((HIST.fl&&HIST.fl.sig)||[]),...SC.log].filter(e=>e.s===c&&e.l>t-48*36e5).sort((a,b)=>b.l-a.l).slice(0,20);
+  const sgR=sg.map(e=>`<tr><td><span class="pill ${e.k==='ss'?'dn':'up'}">${e.k==='sp'?'Spot bidding':e.k==='ss'?'Spot selling':'Squeeze'}${e.k==='sq'?'':' '+(e.w||'1h')}</span></td><td class="small">${dt(e.f)}</td><td class="small">${dt(e.l)}</td><td class="n">${fmtPx(e.first&&e.first.px)}</td></tr>`).join('');
+  const sub=(a,b,n)=>a.length?'':b.length?` <span class="small" style="font-weight:400">none on ${shTfL(tf)}, showing all timeframes</span>`:'';
+  return `<h2>Divergence triggers${sub(dvT,dv)}</h2><div class="scroll"><table><thead><tr><th>Closed</th><th>Setup</th><th>Level</th><th class="n">Entry</th><th class="n">Target</th><th>Result</th></tr></thead><tbody>${dvRows||'<tr><td colspan="6" class="mute">None logged for this coin yet.</td></tr>'}</tbody></table></div>
+  <h2 style="margin-top:16px">Pattern results${sub(prT,pr)}</h2><div class="scroll"><table><thead><tr><th>Confirmed</th><th>Setup</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Result</th></tr></thead><tbody>${ptR||'<tr><td colspan="6" class="mute">None in the recent log for this coin.</td></tr>'}</tbody></table></div>
+  <h2 style="margin-top:16px">Top 500 flow signals, last 48h</h2><div class="scroll"><table><thead><tr><th>Signal</th><th>First seen</th><th>Last seen</th><th class="n">Price then</th></tr></thead><tbody>${sgR||'<tr><td colspan="4" class="mute">None for this coin.</td></tr>'}</tbody></table></div>`}
+/* the section's chart: candles, plus RSI and divergences, or patterns, or levels */
+function shDraw(){const box=$('#shfig');if(st.view!=='coin'||SH.sec==='hist'||!box||!box.clientWidth)return;
+  const {g,W,H}=setup($('#shcv'),box),c=st.coin,tf=shTf(),e=SH.k.get(c+'|'+tf),sec=SH.sec;SH.G=null;
+  if(!e||e.err||!e.cs||e.cs.length<2){g.fillStyle='#8d96a0';g.fillText(e&&e.err?e.err:'Loading candles…',16,28);return}
+  const ms=DVC.tfMs(tf),Rr=Math.max(W<520?58:70,g.measureText(fmtPx(e.cs[e.cs.length-1].c)).width+16),Lm=8,Tm=10,Bm=22,iw=W-Lm-Rr,ih=H-Tm-Bm;
+  const n=Math.max(30,Math.min(e.cs.length,Math.floor(iw/(W<520?5:7)),180)),V=e.cs.slice(-n),t0=V[0].t,slot=iw/n,xt=t=>Lm+((t-t0)/ms+.5)*slot;
+  const div=sec==='div',pP=div?[Tm,Tm+ih*.68]:[Tm,Tm+ih],rP=[Tm+ih*.74,Tm+ih];
+  let lo=Math.min(...V.map(k=>k.l)),hi=Math.max(...V.map(k=>k.h));
+  const L=sec==='lv'?dvLv(c):[],R=sec==='pat'&&PTC.TF[tf]?shPtRows(c,tf,e,shPx(c,e)).filter(r=>r.key===SH.pi):[];
+  /* levels: the 4 nearest above and below price are drawn bright and labelled, the rest faint */
+  const lpx=V[V.length-1].c,LK=new Set([...L.filter(x=>x.p>=lpx).sort((a,b)=>a.p-b.p).slice(0,4),...L.filter(x=>x.p<lpx).sort((a,b)=>b.p-a.p).slice(0,4)]);
+  if(sec==='lv'){const m=(hi-lo)*.35;LK.forEach(x=>{if(x.p>lo-m&&x.p<hi+m){lo=Math.min(lo,x.p);hi=Math.max(hi,x.p)}})}
+  if(R.length)R.forEach(r=>{for(const v of [r.v.stop,r.v.tgt])if(v>0&&v>lo-(hi-lo)*.5&&v<hi+(hi-lo)*.5){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
+  const pad=(hi-lo)*.05||hi*.001;lo-=pad;hi+=pad;const yp=v=>pP[1]-(v-lo)/(hi-lo)*(pP[1]-pP[0]);
+  const tick=nice((hi-lo)/6);g.lineWidth=1;g.strokeStyle='#1f2428';g.fillStyle='#8d96a0';
+  for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){const y=Math.round(yp(v))+.5;g.beginPath();g.moveTo(Lm,y);g.lineTo(Lm+iw,y);g.stroke();g.fillText(fmtPx(v),Lm+iw+6,y+4)}
+  const lab=(txt,x,y,col)=>{const tw=g.measureText(txt).width;x=Math.max(Lm+2,Math.min(Lm+iw-tw-8,x));g.fillStyle='#171a1ecc';g.fillRect(x,y-12,tw+8,15);g.fillStyle=col;g.fillText(txt,x+4,y)};
+  const hl=(v,x0,col,txt,dash)=>{if(!(v>lo&&v<hi))return;const y=Math.round(yp(v))+.5;g.strokeStyle=col;g.setLineDash(dash||[5,4]);g.beginPath();g.moveTo(Math.max(Lm,x0),y);g.lineTo(Lm+iw,y);g.stroke();g.setLineDash([]);if(txt)lab(txt,Lm+iw-g.measureText(txt).width-10,y-3,col)};
+  /* levels */
+  if(sec==='lv'){const used=[];L.filter(x=>x.p>lo&&x.p<hi).sort((a,b)=>LK.has(a)-LK.has(b)).forEach(x=>{const col=SHK[x.kind]||'#8d96a0',y=yp(x.p),on=LK.has(x);g.globalAlpha=on?.9:.18;hl(x.p,Lm,col,'',x.kind==='tapped'?[2,4]:[6,4]);g.globalAlpha=1;
+    if(!on||used.some(u=>Math.abs(u-y)<14))return;used.push(y);lab(`${x.name} ${fmtPx(x.p)}`,Lm+6,y-3,col)})}
+  /* candles */
+  const bw=Math.max(1,Math.min(12,slot*.66));
+  V.forEach(k=>{const x=xt(k.t),col=k.c>=k.o?'#22c38e':'#f0506e';g.strokeStyle=col;g.fillStyle=col;g.beginPath();g.moveTo(Math.round(x)+.5,yp(k.h));g.lineTo(Math.round(x)+.5,yp(k.l));g.stroke();const y1=yp(Math.max(k.o,k.c)),y2=yp(Math.min(k.o,k.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))});
+  /* patterns */
+  if(sec==='pat'){if(!PTC.TF[tf]){lab('Patterns run on 2h, 4h, 12h, 1D and 1W',Lm+8,Tm+16,'#8d96a0')}
+    else if(!R.length)lab(`No ${shTfL(tf)} pattern forming or in play`,Lm+8,Tm+16,'#8d96a0');
+    const lastT=V[V.length-1].t;
+    R.forEach((r,ix)=>{const p=r.p,G=p.geo,col=r.k==='form'?'#e2b55c':r.d>0?'#22c38e':'#f0506e';g.strokeStyle=col;g.lineWidth=1.6;
+      if(G){if(G.ch){G.ch.forEach(([a,y0,b,y1])=>{g.beginPath();g.moveTo(xt(a),yp(y0));g.lineTo(xt(b),yp(y1));g.stroke()})}
+        else if(G.pts.length>1){g.beginPath();G.pts.forEach(([t,y],i)=>i?g.lineTo(xt(t),yp(y)):g.moveTo(xt(t),yp(y)));g.stroke()}
+        g.fillStyle=col;G.pts.forEach(([t,y,l])=>{if(!l)return;const x=xt(t),yy=yp(y);g.beginPath();g.arc(x,yy,2.5,0,7);g.fill();g.font='11px "IBM Plex Sans",system-ui,sans-serif';g.fillText(l,x-g.measureText(l).width/2,yy+(y>=(lo+hi)/2?-6:14));g.font='12px "IBM Plex Sans",system-ui,sans-serif'});
+        G.tch.forEach(([t,y])=>{g.beginPath();g.arc(xt(t),yp(y),2.5,0,7);g.fill()})}
+      g.lineWidth=1;const x0=xt(p.t0);if(x0>Lm-50)lab(`${p.n}${r.k==='conf'?' ✓':''}`,x0,Math.max(Tm+14,Math.min(pP[1]-4,yp(Math.max(...(G&&G.pts.length?G.pts.map(q=>q[1]):[p.hi||hi]))) - 8)),col);
+      if(p.st){const xb=xt(p.bt-ms);hl(p.brk,xb,col,'entry '+fmtPx(p.brk),[1,0]);hl(p.stop,xb,'#f0506e','stop '+fmtPx(p.stop));hl(p.half,xb,'#8d96a0','half '+fmtPx(p.half));hl(p.tgt,xb,'#22c38e','target '+fmtPx(p.tgt))}
+      else{const K=(e.pt.ce-t0)/ms,xs=xt(p.t1);for(const s of p.s){const yA=s.lv+s.sl*((p.t1-t0)/ms-K),yB=s.lv+s.sl*((lastT-t0)/ms-K);g.strokeStyle=col;g.setLineDash([5,4]);g.beginPath();g.moveTo(xs,yp(yA));g.lineTo(xt(lastT),yp(yB));g.stroke();g.setLineDash([]);if(s.d===r.d){lab(`confirms ${s.d>0?'above':'below'} ${fmtPx(yB)}`,xt(lastT)-150,yp(yB)+(s.d>0?-4:14),col);hl(s.tgt,xt(lastT)-40,s.d>0?'#22c38e':'#f0506e','target '+fmtPx(s.tgt))}}}})}
+  /* divergences and RSI */
+  let RS=null;if(div){const r=DVC.rsi(V.length===e.cs.length?V.map(k=>k.c):e.cs.map(k=>k.c)).slice(-n);RS=r;const yr=v=>rP[1]-v/100*(rP[1]-rP[0]);
+    g.strokeStyle='#272c32';g.beginPath();g.moveTo(Lm,rP[0]-6.5);g.lineTo(Lm+iw,rP[0]-6.5);g.stroke();
+    [30,50,70].forEach(v=>{g.strokeStyle=v===50?'#30363d':'#3a3f46';g.setLineDash(v===50?[2,4]:[4,4]);g.beginPath();g.moveTo(Lm,yr(v)+.5);g.lineTo(Lm+iw,yr(v)+.5);g.stroke();g.setLineDash([]);g.fillStyle='#8d96a0';g.fillText(String(v),Lm+iw+6,yr(v)+4)});
+    g.strokeStyle='#e9ecef';g.lineWidth=1.4;g.beginPath();let s0=false;r.forEach((v,i)=>{if(v==null)return;const x=xt(V[i].t),y=yr(v);s0?g.lineTo(x,y):g.moveTo(x,y);s0=true});g.stroke();g.lineWidth=1;
+    g.fillStyle='#8d96a0';g.fillText('RSI 14',Lm+4,rP[0]+10);
+    const sc=e.sc,dc=e.dc;if(sc){const T=i=>dc[i]&&dc[i].t;
+      const seg=(s,col,w)=>{const ta=T(s.ia),tb=T(s.ib);if(ta==null||tb==null||ta<t0)return;g.strokeStyle=col;g.lineWidth=w||2;g.beginPath();g.moveTo(xt(ta),yp(s.pa));g.lineTo(xt(tb),yp(s.pb));g.stroke();g.beginPath();g.moveTo(xt(ta),yr(s.ra));g.lineTo(xt(tb),yr(s.rb));g.stroke();g.lineWidth=1};
+      sc.trig.forEach(t=>{const col=t.side==='bull'?'#22c38e':'#f0506e';g.globalAlpha=.55;seg(t,col,1.5);g.globalAlpha=1;const ti=T(t.it);if(ti==null||ti<t0)return;const x=xt(ti),k=dc[t.it];g.fillStyle=col;g.beginPath();if(t.side==='bull'){const y=yp(k.l)+6;g.moveTo(x,y);g.lineTo(x-5,y+8);g.lineTo(x+5,y+8)}else{const y=yp(k.h)-6;g.moveTo(x,y);g.lineTo(x-5,y-8);g.lineTo(x+5,y-8)}g.fill()});
+      for(const side of ['bull','bear']){const sd=sc.sides[side],s=sd.setup||sd.leg;if(!s)continue;const col=side==='bull'?'#22c38e':'#f0506e';seg(s,col,2.4);
+        if(s.state!=='trig'&&s.state!=='trig_live'&&s.bt){const tb=T(s.ib);hl(s.bt,tb!=null?xt(tb):Lm,'#e2b55c',`triggers on a close ${side==='bull'?'above':'below'} ${fmtPx(s.bt)}`)}}}}
+  /* price tag and time axis */
+  const last=V[V.length-1],ly=yp(last.c),lt=fmtPx(last.c);g.fillStyle=last.c>=last.o?'#22c38e':'#f0506e';g.fillRect(Lm+iw+2,ly-9,g.measureText(lt).width+8,18);g.fillStyle='#0b0d0f';g.fillText(lt,Lm+iw+6,ly+4);
+  g.fillStyle='#8d96a0';const every=Math.max(1,Math.ceil(n/Math.max(3,Math.floor(iw/90))));for(let i=0;i<n;i+=every){const x=xt(V[i].t),lb=tLab(V[i].t,ms>=864e5?864e5:ms);if(x>Lm+20&&x<Lm+iw-30)g.fillText(lb,x-g.measureText(lb).width/2,H-6)}
+  SH.G={V,t0,ms,slot,Lm,RS}}
+function shTip(ev){const tip=$('#shtip'),G=SH.G;if(!G){tip.hidden=true;return}const r=$('#shfig').getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,i=Math.floor((x-G.Lm)/G.slot),k=G.V[i];if(!k){tip.hidden=true;return}
+  tip.textContent=`${tLab(k.t,G.ms<864e5?60000:864e5)}\nOpen ${fmtPx(k.o)}  Close ${fmtPx(k.c)}\nHigh ${fmtPx(k.h)}  Low ${fmtPx(k.l)}`+(G.RS&&G.RS[i]!=null?`\nRSI ${G.RS[i].toFixed(1)}`:'');
+  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.min(r.width-tw-6,x+14)+'px';tip.style.top=Math.max(4,y-80)+'px'}
+$('#shfig').addEventListener('mousemove',shTip);$('#shfig').addEventListener('mouseleave',()=>$('#shtip').hidden=true);
+$('#shLeg').addEventListener('click',ev=>{const b=ev.target.closest('#shPick button');if(!b)return;SH.pi=b.dataset.k;shRender()});
+$('#shSec').addEventListener('click',ev=>{const s=ev.target.dataset.s;if(!s)return;SH.sec=s;LS.set('sh.sec',s);shRender()});
+$('#shBody').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-w]');if(tr){const b=$(`#win button[data-w="${tr.dataset.w}"]`);if(b)b.click();return}});
+
 /* ---------- UI wiring ---------- */
 const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes'};
 function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
-  if(v==='coin'){renderCoin();draw();drawH();drawZ()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready)dvRun()}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready)dvRun()}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else{renderScan(true);if(REF.ready)scRun()}}
+  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready)dvRun()}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready)dvRun()}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else{renderScan(true);if(REF.ready)scRun()}}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
 function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coin').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coin').value=st.coin}
 fillCoins();
@@ -2927,7 +3113,7 @@ $('#scQ').addEventListener('input',e=>{SC.q=clean(e.target.value);renderScan(tru
 $('#scT').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(!h)return;const k=h.dataset.k,cur=SC.ws;SC.ws=cur.k===k?{k,d:-cur.d}:{k,d:k==='coin'||k==='r'||k==='f8'?1:-1};LS.set('scs',SC.ws);renderScan(true)});
 $('#scT').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('th[data-k]')){e.preventDefault();e.target.click()}});
 $('#vScan').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
-$('#win').addEventListener('click',e=>{const w=+e.target.dataset.w;if(!w)return;st.win=w;LS.set('win',w);segSet('#win','w',w);renderCoin();loadHK(st.gen);draw();renderWatch(true)});
+$('#win').addEventListener('click',e=>{const w=+e.target.dataset.w;if(!w)return;st.win=w;LS.set('win',w);segSet('#win','w',w);renderCoin();loadHK(st.gen);draw();renderWatch(true);shRender();shRun()});
 $('#zk').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;st.zk=z;LS.set('zk',z);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===z)));drawZ()});
 $('#venT').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)return;st.on[id]=e.target.checked?1:0;LS.set('on',st.on);renderCoin();draw()});
 $('#big').value=st.big||'';$('#big').placeholder=String(bigDefault(st.coin));$('#whale').value=st.whale||'';$('#whale').placeholder=String(whaleDefault(st.coin));
@@ -2958,7 +3144,7 @@ $('#ptAl').addEventListener('change',async e=>{PAT.o.alert=e.target.checked;ptSa
 $('#ptSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='ptG')PAT.o.g=t.value;else PAT.o[t.dataset.g][t.dataset.k]=t.checked;ptSave();ptRender(true);if(t.dataset.g==='tf')ptRun()});
 $('#vPat').addEventListener('click',e=>{const m=e.target.closest('button.more');if(m){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 addEventListener('hashchange',()=>setView(viewOf(location.hash)));
-const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#ixfig'));
+const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx();shDraw()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#ixfig'));ro.observe($('#shfig'));
 segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===st.zk)));
 function renderSrc(){const parts=Object.entries(SRC).map(([k,v])=>`${k}: ${v}`);$('#srcs').textContent='Public exchange data, no keys. '+(parts.length?'Sources: '+parts.join(' · ')+'.':'')}
 
@@ -2979,7 +3165,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
     for(const v of VEN){const V=D.V[v.id];if(V.status==='live'&&now()-V.last>120000)setV(v.id,'quiet','no trades in the last 2 minutes');}
     const cut=now()-1450*60000;for(const k of D.bars.keys())if(k<cut)D.bars.delete(k);
     renderCoin();renderWatch()},1000);
-  setInterval(()=>{draw();drawZ()},3000);
+  setInterval(()=>{draw();drawZ();shRender()},3000);setInterval(shRun,10000);shRun();
   setInterval(()=>{pollHL().then(scHL);renderSrc()},30000);
   setInterval(loadPrem,300000);
 })();
