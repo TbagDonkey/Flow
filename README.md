@@ -1,6 +1,6 @@
 # Flow
 
-Live order flow dashboard (BTC by default, coin switcher). Shows spot vs perp CVD, spot premium, OI vs price, funding, liquidations, book depth and a bias summary across Hyperliquid, Blofin, Binance, KuCoin, Coinbase and Bybit.
+Live order flow dashboard (BTC by default, coin switcher). Shows spot vs perp CVD, spot premium, OI vs price, funding, liquidations, book depth and a bias summary across Hyperliquid, Blofin, Binance, KuCoin, Coinbase and Bybit, with spot flow also from Bybit, OKX, Bitget and Gate spot.
 
 Open `index.html` in a browser. No API keys needed.
 
