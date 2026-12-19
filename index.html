@@ -33,6 +33,8 @@ h1.up{color:var(--up)}h1.dn{color:var(--dn)}h1.flat{color:var(--ink)}
 .why{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
 .why li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:420px}
 .why li b{display:block;font-weight:600}.why li span{color:var(--mute);font-size:13px}
+#ixWhy{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:10px}
+#ixWhy li{padding:5px 9px;max-width:none;border-radius:6px;line-height:1.3}#ixWhy li b{font-size:13.5px}#ixWhy li span{font-size:12px}
 .why li.up b{color:var(--up)}.why li.dn b{color:var(--dn)}.why li.warn b{color:var(--warn)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;line-height:1.3}
@@ -230,12 +232,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
   </section>
   <section class="band" style="padding-top:0">
     <div class="scroll"><table id="ixT" class="sc"></table></div>
-    <p class="note">Click an index to chart it. Change columns: market caps and ratios in %, dominance in percentage points (hover for the % move). The Reading column follows the window picked above.</p>
-  </section>
-  <section class="band" style="padding-top:0">
-    <div class="chead"><h2 id="ixCt">Chart</h2><div class="seg" role="group" aria-label="Chart range" id="ixRng"><button data-h="1">1h</button><button data-h="24">24h</button><button data-h="168">7d</button><button data-h="720">30d</button></div></div>
-    <div class="legend" style="margin-bottom:6px"><span><i style="background:var(--spot)"></i>Recorded (every 15 minutes, plus live while open)</span><span><i class="dash" style="--c:#8d96a0"></i>Estimated from CoinGecko 1h, 24h and 7d changes</span></div>
-    <div class="fig sz" id="ixfig" style="min-height:300px"><canvas id="ixcv"></canvas><div id="ixtip" class="tip" hidden></div></div>
+    <p class="note">Change columns: market caps and ratios in %, dominance in percentage points (hover for the % move). The Reading column follows the window picked above.</p>
     <p class="note" id="ixNote"></p>
   </section>
   <section class="band" style="padding-top:0">
@@ -1426,7 +1423,7 @@ function renderIdx(){
     return d.u==='d'?`<td class="n ${tn(c.a)}" style="${hl}" title="${pct(c.p,2)} over ${IXL[h]}">${(c.a>0?'+':'')+c.a.toFixed(Math.abs(c.a)<.1?3:2)}</td>`:`<td class="n ${tn(c.p)}" style="${hl}" title="${d.u==='usd'?sUsd(c.a)+' ':''}over ${IXL[h]}">${pct(c.p,2)}</td>`};
   const read=d=>{const c=ixCh(d.k,w);if(!c)return '<td></td>';const big=d.u==='d'?Math.abs(c.a)>=(d.k==='BTC.D'||d.inv?TH.d:TH.d/3):Math.abs(c.p)>=TH.p/2;if(!big)return '<td class="small mute">Flat</td>';const upish=c.a>0,good=d.inv?!upish:upish;return `<td class="small" style="white-space:normal;min-width:200px"><span class="${good?'up':'dn'}">${d.m[upish?0:1]}</span></td>`};
   $('#ixT').innerHTML='<thead><tr><th>Index</th><th class="n">Value</th><th class="n">1h</th><th class="n">24h</th><th class="n">7d</th><th>Reading ('+wl+')</th></tr></thead><tbody>'+
-    IXD.map(d=>d.g?`<tr style="cursor:default"><td colspan="6" class="small mute" style="padding-top:14px">${d.g}</td></tr>`:`<tr data-ix="${d.k}"${d.k===IX.sel?' style="background:#1c2126"':''}><td><b>${d.k}</b> <span class="mute small">${d.n}</span></td><td class="n">${fIx(d,IX.c.V[0][d.k])}</td>${IXW.map(h=>cc(d,h)).join('')}${read(d)}</tr>`).join('')+
+    IXD.map(d=>d.g?`<tr style="cursor:default"><td colspan="6" class="small mute" style="padding-top:14px">${d.g}</td></tr>`:`<tr data-ix="${d.k}" style="cursor:default"><td><b>${d.k}</b> <span class="mute small">${d.n}</span></td><td class="n">${fIx(d,IX.c.V[0][d.k])}</td>${IXW.map(h=>cc(d,h)).join('')}${read(d)}</tr>`).join('')+
     `<tr style="cursor:default"><td colspan="6" class="small mute" style="padding-top:14px">Stock market (Hyperliquid index perps)</td></tr>`+
     [['SP500','S&amp;P 500'],['XYZ100','Top 100 US non-financial stocks']].map(([k,n])=>{const s=stkIx(k);if(!s)return `<tr style="cursor:default"><td><b>${k}</b> <span class="mute small">${n}</span></td><td class="n mute">…</td><td colspan="4" class="small mute">loading</td></tr>`;
       const c=h=>s.ch[h]==null?null:(s.px/s.ch[h]-1)*100,r=c(w),big=r!=null&&Math.abs(r)>=TH.p/3;
@@ -1442,29 +1439,8 @@ function ixSeries(k,h){
   const E=[];if(IX.c){for(const w of IXW)if(w<=h&&IX.c.V[w][k]!=null)E.push({t:IX.t-w*36e5,v:IX.c.V[w][k],e:1});if(IX.c.V[0][k]!=null)E.push({t:IX.t,v:IX.c.V[0][k]})}
   return {R,E:E.sort((a,b)=>a.t-b.t)};
 }
-function drawIx(){
-  if(st.view!=='idx')return;const d=IXM[IX.sel]||IXM['USDT.D+USDC.D'];IX.sel=d.k;$('#ixCt').textContent=d.k+': '+d.n;
-  const {g,W,H}=setup($('#ixcv'),$('#ixfig'));const {R,E}=ixSeries(d.k,IX.r);IX.hv={pts:[]};
-  if(!R.length&&E.length<2){g.fillStyle='#8d96a0';g.fillText(IX.c?'Not enough data for this range yet.':'Loading…',16,28);return}
-  const all=R.concat(E),t1=now(),t0=t1-IX.r*36e5,vs=all.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);const pd=(hi-lo)*.12||Math.abs(hi)*.002||1;lo-=pd;hi+=pd;
-  g.font='12px "IBM Plex Sans",system-ui,sans-serif';const Rr=Math.max(70,g.measureText(fIx(d,hi)).width+14),L=8,T=10,B=22,iw=W-L-Rr,ih=H-T-B;
-  const x=t=>L+(t-t0)/(t1-t0)*iw,y=v=>T+ih-(v-lo)/(hi-lo)*ih;
-  const tick=nice((hi-lo)/4);g.fillStyle='#8d96a0';g.strokeStyle='#22272d';
-  for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){const yy=y(v);g.beginPath();g.moveTo(L,yy);g.lineTo(L+iw,yy);g.stroke();g.fillText(fIx(d,v),L+iw+6,yy+4)}
-  const ts=IX.r<=1?15*60000:IX.r<=24?4*36e5:IX.r<=168?864e5:5*864e5;for(let t=Math.ceil(t0/ts)*ts;t<=t1;t+=ts){const xx=x(t);if(xx>L+20&&xx<L+iw-20)g.fillText(IX.r>24?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):hhmm(t),xx-16,H-6)}
-  if(E.length>1){g.strokeStyle='#8d96a0';g.setLineDash([4,4]);g.lineWidth=1.4;g.beginPath();E.forEach((p,i)=>i?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();g.setLineDash([]);
-    E.forEach(p=>{if(!p.e)return;g.beginPath();g.arc(x(p.t),y(p.v),3.5,0,7);g.fillStyle='#171a1e';g.fill();g.stroke()})}
-  if(R.length){g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();R.forEach((p,i)=>i&&p.t-R[i-1].t<45*60000?g.lineTo(x(p.t),y(p.v)):g.moveTo(x(p.t),y(p.v)));g.stroke();if(R.length===1){g.fillStyle='#38bdf8';g.beginPath();g.arc(x(R[0].t),y(R[0].v),3,0,7);g.fill()}}
-  g.lineWidth=1;IX.hv={pts:all.map(p=>({x:x(p.t),y:y(p.v),p})),d};
-}
-function ixTip(e){const h=IX.hv,tip=$('#ixtip');if(!h||!h.pts||!h.pts.length){tip.hidden=true;return}const r=$('#ixfig').getBoundingClientRect(),mx=e.clientX-r.left;
-  let b=null;for(const q of h.pts)if(!b||Math.abs(q.x-mx)<Math.abs(b.x-mx))b=q;if(!b||Math.abs(b.x-mx)>40){tip.hidden=true;return}
-  const dt=new Date(b.p.t);tip.textContent=`${dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${hhmm(b.p.t)}\n${h.d.k} ${fIx(h.d,b.p.v)}${b.p.e?'\nestimated':''}`;tip.hidden=false;
-  tip.style.left=Math.min(b.x+12,r.width-tip.offsetWidth-4)+'px';tip.style.top=Math.max(4,b.y-40)+'px'}
-$('#ixfig').addEventListener('mousemove',ixTip);$('#ixfig').addEventListener('mouseleave',()=>$('#ixtip').hidden=true);
+function drawIx(){return}
 $('#ixWin').addEventListener('click',e=>{const h=+e.target.dataset.h;if(!h)return;IX.w=h;LS.set('ixw',h);renderIdx()});
-$('#ixRng').addEventListener('click',e=>{const h=+e.target.dataset.h;if(!h)return;IX.r=h;LS.set('ixr',h);renderIdx();drawIx()});
-$('#ixT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ix]');if(!tr)return;IX.sel=tr.dataset.ix;LS.set('ixs',IX.sel);renderIdx();drawIx()});
 
 /* ---------- saved history ----------
    .github/workflows/record.yml records every 15 minutes, page open or not, into the repo's data branch:
@@ -3293,7 +3269,7 @@ $('#ptAl').addEventListener('change',async e=>{PAT.o.alert=e.target.checked;ptSa
 $('#ptSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='ptG')PAT.o.g=t.value;else PAT.o[t.dataset.g][t.dataset.k]=t.checked;ptSave();ptRender(true);if(t.dataset.g==='tf')ptRun()});
 $('#vPat').addEventListener('click',e=>{const m=e.target.closest('button.more');if(m){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 addEventListener('hashchange',()=>setView(viewOf(location.hash)));
-const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx();shDraw()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#ixfig'));ro.observe($('#shfig'));
+const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx();shDraw()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#shfig'));
 segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===st.zk)));
 function renderSrc(){const parts=Object.entries(SRC).map(([k,v])=>`${k}: ${v}`);$('#srcs').textContent='Public exchange data, no keys. '+(parts.length?'Sources: '+parts.join(' · ')+'.':'')}
 
