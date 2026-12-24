@@ -11,12 +11,15 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: divergence-scanner
+  group: divergence-scanner-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    env:
+      # any branch but main is a trial: it saves to its own branch and never posts to Discord
+      SAVE_TO: ${{ github.ref_name == 'main' && 'scan' || 'scan-test' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,21 +28,23 @@ jobs:
       - name: Load saved state
         run: |
           mkdir -p out
-          if git fetch --depth=1 origin scan; then git archive FETCH_HEAD | tar -x -C out; fi
+          if git fetch --depth=1 origin "$SAVE_TO" || git fetch --depth=1 origin scan; then git archive FETCH_HEAD | tar -x -C out; fi
+          mkdir -p pat
+          if git fetch --depth=1 origin patterns; then git archive FETCH_HEAD patterns.json log | tar -x -C pat; fi
       - name: Scan
         env:
           CG_KEY: ${{ secrets.CG_KEY }}
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        run: node scripts/scan.mjs out
+          DISCORD_WEBHOOK: ${{ github.ref_name == 'main' && secrets.DISCORD_WEBHOOK || '' }}
+        run: node scripts/scan.mjs out pat
       - name: Save
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd out
-          git init -q -b scan
+          git init -q -b "$SAVE_TO"
           git add -A
           git -c user.name='flow-scanner' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Scan $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" scan
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$SAVE_TO"
       - name: Keep the schedule alive
         if: always()
         env:

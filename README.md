@@ -26,6 +26,8 @@ RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watch
 
 `.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has a divergence at a level. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
 
+**R after fees** (trigger log): each trigger is also scored in R after 0.11% fees, out at the half target, held to the full target, and half and half. Two plans: into a confirmed 2h+ pattern the same way (pattern's stop, half and full target, when price is between its stop and break level), and on its own (divergence stop, next POC, half way there). A wick through the stop is a loss. This sits beside the win rates and does not change them. Finished triggers are kept for good in `div/YYYY-MM.csv` on the `scan` branch. Running the workflow from any branch but main saves to `scan-test` and posts nothing.
+
 ## Patterns tab
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.

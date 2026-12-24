@@ -1,5 +1,5 @@
 /* Divergence scanner for the Scanner tab, run by .github/workflows/scan.yml every 5 minutes (GitHub often runs it less often).
-   Usage: node scripts/scan.mjs <dir>. Reads and writes <dir>/scan.json (the `scan` branch), which index.html loads.
+   Usage: node scripts/scan.mjs <dir> [patterns dir]. Reads and writes <dir>/scan.json (the `scan` branch), which index.html loads.
    It scans the watchlist and the indexes on 5m to 1M for RSI divergences, keeps POCs per exchange for the watchlist
    (built once from 2023-09-01, then topped up each day), logs every trigger with its flow reading and result, and posts to
    Discord when a coin has a divergence at a level, if the repo has a DISCORD_WEBHOOK secret.
@@ -86,7 +86,11 @@ const fmt = (c, p) => { if (p == null || !isFinite(p)) return '–'; if (isIdx(c
 const mins = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm' };
 
 /* triggers since the last run, logged with flow; results of open trades */
-const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
+/* every trigger is kept: the newest 3000 in scan.json for the page, older ones still running in div/open.json, finished ones in div/YYYY-MM.csv */
+const DIV = path.join(OUT, 'div'), OPENF = path.join(DIV, 'open.json'); fs.mkdirSync(DIV, { recursive: true });
+/* a damaged file stops the run, so it can never be saved over */
+const older = fs.existsSync(OPENF) ? JSON.parse(fs.readFileSync(OPENF, 'utf8')) : [];
+const LOG = [...new Map(older.concat(old.log || []).map(x => [x.id, x])).values()].sort((a, b) => a.tt - b.tt), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
 for (const k in SENT) if (SENT[k] < T0 - 7 * DAY) delete SENT[k];
 const shown = [...new Set(WATCH.concat(DVC.IDX))];
 /* indexes (crypto and the S&P 500 / XYZ100 perps) are reference only: logged and shown, never pinged to Discord */
@@ -106,6 +110,52 @@ for (const c of shown) for (const tf of DVC.TFS) {
   const last = e.cs[e.sc.nC - 1]; if (last) SEEN[k] = DVC.tfEnd(last.t, tf);
 }
 for (const x of LOG) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
+
+/* R after fees at the half and full targets, next to the win / fail result above, which it does not touch (planA, planB, stepR in DVCORE).
+   Patterns come from the `patterns` branch: the running ones, plus the finished ones when working through older triggers */
+const PDIR = process.argv[3], PATS = {}; let patOk = false;
+if (PDIR) try {
+  const put = p => (PATS[p.c] || (PATS[p.c] = [])).push(p);
+  for (const x of JSON.parse(fs.readFileSync(path.join(PDIR, 'patterns.json'), 'utf8')).open || []) put(x);
+  patOk = true;
+  const first = Math.min(Infinity, ...LOG.filter(x => !x.v).map(x => x.tt)), LD = path.join(PDIR, 'log');
+  if (first < Infinity && fs.existsSync(LD)) for (const f of fs.readdirSync(LD).filter(f => /^\d{4}-\d\d\.csv$/.test(f))) {
+    const [hd, ...rows] = fs.readFileSync(path.join(LD, f), 'utf8').split('\n'), H = hd.split(','), at = n => H.indexOf(n), I = ['coin', 'timeframe', 'setup', 'direction', 'started', 'confirmed', 'break_level', 'stop', 'half_target', 'full_target', 'result_time'].map(at);
+    for (const l of rows) { if (!l) continue; const v = l.split(','), g = i => v[I[i]], end = Date.parse(g(10)); if (end > first) put({ c: g(0), tf: g(1), n: g(2), d: g(3) === 'long' ? 1 : -1, t0: Date.parse(g(4)), t: Date.parse(g(5)), brk: +g(6), stop: +g(7), half: +g(8), tgt: +g(9), at: end }) }
+  }
+} catch (e) { console.log('patterns not read: ' + e.message) }
+const gaps = new Map(), idxC = x => DVC.IDX.includes(x.c);
+for (const x of LOG) {
+  if (idxC(x)) { x.v = 1; x.rd = 1; continue }
+  if (!x.v) { if (!patOk) continue; const a = DVC.planA(x), b = DVC.planB(x, PATS[x.c]); if (a) x.a = a; if (b) x.b = b; x.v = 1; x.lt = x.tt }
+  if (x.rd) continue; const k = x.c + '|' + x.tf, e = CS.get(k);
+  if (!e || !DVC.stepR(e.cs, x, T0)) { if (!gaps.has(k)) gaps.set(k, []); gaps.get(k).push(x) }
+}
+/* candles missing since the last look (or older triggers): fetch them, within a time limit; what is left waits for the next run */
+let nGap = 0;
+await pool([...gaps], 4, async ([k, L]) => {
+  if (Date.now() - T0 > 6.5 * MIN) return; const [c, tf] = k.split('|'), p = prim(c); let cs = [];
+  if (p) try { cs = await DVC.candles(J, HO, p.v, p.s, tf, Math.min(...L.map(x => x.lt)) - DVC.tfMs(tf), null, p.m) } catch (e) { return }
+  nGap++; for (const x of L) if (!DVC.stepR(cs, x, T0)) { x.gt = (x.gt || 0) + 1; if (x.gt >= 5) { x.gap = 1; x.rd = 1 } }
+});
+
+/* finished trades go to the monthly files once, then the averages are taken over everything */
+const COL = ['id', 'coin', 'timeframe', 'side', 'triggered', 'entry', 'div_stop', 'level', 'flow', 'spot_cvd_div', 'result', 'poc_half', 'poc_full', 'poc_r_half', 'poc_r_full', 'pattern', 'pattern_tf', 'pattern_stop', 'pattern_half', 'pattern_full', 'pattern_r_half', 'pattern_r_full', 'poc_hits', 'pattern_hits', 'no_candles'];
+const cell = v => v == null ? '' : String(v).replace(/[,\n]/g, ' '), hits = p => p ? (p.hh ? 'h' : '') + (p.fh ? 'f' : '') : '';
+const rowOf = x => { const a = x.a || {}, b = x.b || {}; return [x.id, x.c, x.tf, x.side, new Date(x.tt).toISOString().slice(0, 16) + 'Z', x.entry, x.pb, x.lvl, x.fv, x.cvd ? 1 : 0, x.res, a.h, a.f, a.hr, a.fr, b.n, b.tf, b.s, b.h, b.f, b.hr, b.fr, hits(x.a), hits(x.b), x.gap ? 1 : ''].map(cell).join(',') };
+const numOr = v => v === '' ? null : +v, DONE = [], files = {};
+for (const f of fs.readdirSync(DIV).filter(f => /^\d{4}-\d\d\.csv$/.test(f))) for (const l of (files[f] = fs.readFileSync(path.join(DIV, f), 'utf8').split('\n').filter(Boolean)).slice(1)) {
+  const v = l.split(','), P = (s, i, h, q) => numOr(v[i + 1]) == null ? undefined : { s: +s, hr: numOr(v[i]), fr: numOr(v[i + 1]), hh: /h/.test(h) ? 1 : 0, fh: /f/.test(h) ? 1 : 0, tf: q };
+  DONE.push({ id: v[0], c: v[1], tf: v[2], side: v[3], entry: +v[5], lvl: v[7] || null, fv: v[8], lt: 1, gap: v[24] ? 1 : 0, a: P(v[6], 13, v[22]), b: P(v[17], 20, v[23], v[16]) });
+}
+const have = new Set(DONE.map(x => x.id)), fin = x => x.rd && (x.res !== 'open' || x.tt < T0 - 90 * DAY);
+for (const x of LOG) if (fin(x) && !have.has(x.id)) { const f = new Date(x.tt).toISOString().slice(0, 7) + '.csv'; (files[f] || (files[f] = [COL.join(',')])).push(rowOf(x)); files[f].ch = true }
+for (const f in files) if (files[f].ch) fs.writeFileSync(path.join(DIV, f), files[f].join('\n') + '\n');
+const RS = DVC.rStats([...new Map(DONE.concat(LOG).map(x => [x.id, x])).values()]);
+RS.wait = LOG.filter(x => !idxC(x) && !x.rd && (!x.v || x.gt || (gaps.has(x.c + '|' + x.tf) && x.lt < T0 - 2 * DVC.tfMs(x.tf)))).length; RS.gap = DONE.filter(x => x.gap && !LOG.some(y => y.id === x.id)).length + LOG.filter(x => x.gap).length;
+const LAST = LOG.slice(-3000), keep = new Set(LAST);
+fs.writeFileSync(OPENF, JSON.stringify(LOG.filter(x => !keep.has(x) && !fin(x))));
+console.log(`R after fees: ${LOG.length} triggers in hand, ${DONE.length} filed before, ${gaps.size} charts needed older candles (${nGap} fetched), ${RS.wait} waiting, ${RS.gap} without candles`);
 
 /* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen forming */
 const live = [];
@@ -137,6 +187,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, lv: LV, log: LAST, rs: RS, seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
