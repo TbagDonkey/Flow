@@ -10,6 +10,6 @@ Open `index.html` in a browser. No API keys needed.
 
 ## Scanner tab
 
-RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watchlist (or the Top 500 with $5M+ volume) plus TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D. POCs per exchange (Binance, Bybit, OKX, Coinbase, Hyperliquid) on Terry's settings: new and naked 1D to 1M, tapped 2D to 1M (nearest, gone after 2 taps), 24 rows from daily candles since 2023-09-01. Each setup at a level gets a flow reading, and every trigger is logged with its result.
+RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watchlist (or the Top 500 with $5M+ volume) plus TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D. POCs per exchange (Binance, Bybit, OKX, Coinbase, Hyperliquid) on the dashboard's settings: new and naked 1D to 1M, tapped 2D to 1M (nearest, gone after 2 taps), 24 rows from daily candles since 2023-09-01. Each setup at a level gets a flow reading, and every trigger is logged with its result.
 
 `.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has a divergence at a level. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
