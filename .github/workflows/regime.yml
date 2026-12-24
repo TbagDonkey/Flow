@@ -1,0 +1,61 @@
+# Logs the Risk-Regime page's scores twice an hour and notes the regime on every live pattern, on the `regime` branch. Reads the `patterns` branch,
+# never writes to it. Logging only: no alerts, and no pattern is filtered. A run from any branch but main is a test and saves nothing.
+name: Regime log
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [regime-log]
+    paths: ['scripts/regime.mjs', '.github/workflows/regime.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: regime-log-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  regime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load the regime page, the patterns and the saved log
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY_OWNER}/Risk-Regime.git" site
+          git clone -q --depth 1 --branch patterns "$URL" patterns
+          # if GitHub cannot be reached this step fails, rather than starting a new log over the old one
+          REFS=$(git ls-remote --heads "$URL" regime)
+          if [ -n "$REFS" ]; then
+            git clone -q --depth 1 --branch regime "$URL" out
+          else
+            git init -q -b regime out && git -C out remote add origin "$URL"
+          fi
+      - name: Read the regime and note it on live patterns
+        env:
+          CG_KEY: ${{ secrets.CG_KEY }}
+          TD_KEY: ${{ secrets.TD_KEY }}
+        run: node scripts/regime.mjs site patterns out
+      - name: Summary
+        if: always()
+        run: cat out/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Save
+        if: always() && github.ref_name == 'main'
+        run: |
+          cd out
+          git config user.name 'flow-regime' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then echo 'nothing new'; exit 0; fi
+          if git rev-parse -q --verify HEAD >/dev/null; then git commit -q --amend -m "Regime $(date -u +%FT%TZ)"; else git commit -q -m "Regime $(date -u +%FT%TZ)"; fi
+          git push -q --force-with-lease origin regime || git push -q -u origin regime
+      - name: Keep the schedule alive
+        if: always() && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/regime.yml/enable" || true
