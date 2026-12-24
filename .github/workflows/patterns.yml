@@ -39,6 +39,7 @@ jobs:
           CG_KEY: ${{ secrets.CG_KEY }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_PATTERNS_WEBHOOK: ${{ secrets.DISCORD_PATTERNS_WEBHOOK }}
+          FLOW_ALERTS: ${{ vars.FLOW_ALERTS }}
         run: node scripts/patterns.mjs out
       - name: Save
         run: |

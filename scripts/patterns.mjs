@@ -128,7 +128,7 @@ let nRead = 0;
 await pool([...grp].sort((a, b) => WS.has(b[1][0][0].c) - WS.has(a[1][0][0].c)), 4, async ([k, L]) => {
   if (Date.now() - TW > WB) return; const [c, lo] = k.split('|'), lm = PTC.LOMS[lo], from = Math.min(...L.map(l => l[1].T)), okx = sym('okx', c);
   const cs = await DVC.candles(J, HO, 'bn', sym('bn', c), lo, from, null, 1), P = new Map(), O = [];
-  if (okx) { try { for (const q of await rubik('taker-volume-contract', okx, lo)) P.set(+q[0], [+q[2] - +q[1], +q[2] + +q[1]]) } catch (e) { } try { for (const q of await rubik('contracts/open-interest-history', okx, lo)) O.push([+q[0], +q[1]]); O.sort((a, b) => a[0] - b[0]) } catch (e) { } }
+  if (okx) { try { for (const q of await rubik('taker-volume-contract', okx, lo)) if (+q[1] > 0 && +q[2] > 0) P.set(+q[0], [+q[2] - +q[1], +q[2] + +q[1]]) /* one side at zero = a gap in OKX's data */ } catch (e) { } try { for (const q of await rubik('contracts/open-interest-history', okx, lo)) if (+q[1] > 0) O.push([+q[0], +q[1]]); O.sort((a, b) => a[0] - b[0]); const md = O.map(z => z[1]).sort((a, b) => a - b)[O.length >> 1]; for (let i = O.length; i--;) if (O[i][1] < md / 5) O.splice(i, 1) } catch (e) { } }
   const newest = P.size ? Math.max(...P.keys()) : 0; nRead++;
   for (const [x, w, id] of L) for (const q of cs) {
     const e = q.t + lm; if (q.t < w.T || e > Date.now() || w.end) continue;
@@ -148,9 +148,13 @@ for (const id in W) {
 }
 const flowRows = []; let flowN = 0;
 for (const f of fs.readdirSync(FLD).filter(f => /^\d{4}-\d\d\.csv$/.test(f))) for (const l of fs.readFileSync(path.join(FLD, f), 'utf8').split('\n').slice(1)) if (l) { const v = l.split(','); flowN++; if (v[10] === '1') KS.forEach((k, i) => { if (v[11 + 3 * i]) flowRows.push({ k, d: v[3] === 'long' ? 1 : -1, tf: v[1], t: Date.parse(v[4]), fw: +v[13 + 3 * i], ex: null }) }) }
+/* Discord only gets a colour that works on past trades (replay.json, same side): the first replay, 24 Dec 2026, found none that did. The repo
+   variable FLOW_ALERTS=all sends every colour anyway, marked testing */
+let RP = null; if (process.env.FLOW_ALERTS !== 'all') try { RP = await J(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'TbagDonkey/Flow'}/replay/replay.json?t=${T0}`) } catch (e) { }
+const proven = z => process.env.FLOW_ALERTS === 'all' || !!RP && PTC.flowCall(z.k, RP.rates[`${z.k}|${z.x.d > 0 ? 'long' : 'short'}|all`]).k === 'good';
 /* one alert per trade and run, the newest colour, only while it is fresh. Opposite divergences come from the Scanner's last run */
 const FW = {}; for (const id in W) if (W[id].s) FW[id] = { s: W[id].s, T: W[id].T, f: W[id].f, e: W[id].end || undefined };
-const last = new Map(); for (const z of fired) if (WS.has(z.x.c) && z.x.res === 'open' && !z.w.end && Date.now() - z.b.e < 3 * 60 * MIN) last.set(z.id, z);
+const last = new Map(); for (const z of fired) if (proven(z) && WS.has(z.x.c) && z.x.res === 'open' && !z.w.end && Date.now() - z.b.e < 3 * 60 * MIN) last.set(z.id, z);
 let divs = []; if (last.size) try { const j = await J(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'TbagDonkey/Flow'}/scan/scan.json?t=${T0}`); if (T0 - j.t < 2 * 60 * MIN) divs = (j.live || []).filter(z => /m$/.test(z.tf)) } catch (e) { }
 for (const z of last.values()) msgs.push({ c: z.x.c, tf: z.x.tf, k: z.id + '|FLOW|' + z.k, flow: z, div: divs.find(q => q.c === z.x.c && (q.side === 'bull') !== (z.x.d > 0)) });
 
@@ -168,14 +172,14 @@ const byT = ALL.slice().sort((a, b) => b.t - a.t), recent = [...new Set(byT.filt
 function hit(x, what) { if (!WS.has(x.c) || (x.at && T0 - x.at > DAY)) return; msgs.push({ c: x.c, tf: x.tf, x, what, d: x.d, k: idOf(x) + '|' + what }) }
 function say(c, tf, p, what, d) { if (!WS.has(c)) return; msgs.push({ c, tf, p, what, d, k: c + '|' + p.id + '|' + what + '|' + d }) }
 const fmt = p => { if (p == null || !isFinite(p)) return '–'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
-const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [], OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - DAY);
+const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [], OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - DAY && (process.env.FLOW_ALERTS === 'all' || !x.k.includes('|FLOW|')));
 for (const k in SENT) if (SENT[k] < T0 - 60 * DAY) delete SENT[k];
 for (const m of msgs) {
   if (SENT[m.k]) continue; SENT[m.k] = T0;
   if (m.flow) {
     const { x, w, k, b } = m.flow, f = w.f[k], lo = tfT(PTC.TF[x.tf].lo), pc = v => v == null ? 'no data' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(0)}%`, side = x.d > 0 ? 'long' : 'short';
     const why = { g: 'Spot and perps both behind it for 2 closes', b: 'Spot and perps are both behind it again after turning', y: f.s3 != null && f.s3 <= PTC.FLAT && x.sp > PTC.FLAT ? 'Spot was behind the break and has gone ' + (f.s3 < -PTC.FLAT ? 'against it' : 'flat') : `Price moved your way but open interest fell ${Math.abs(f.oi).toFixed(1)}%: positions closing, not new ones`, o: 'Spot and perps both against it for 2 closes', r: `Flow has turned and ${lo} closed back ${x.d > 0 ? 'below' : 'above'} the break level` }[k];
-    const t = `${PTC.FCOL[k][0]} **${x.c} ${tfT(x.tf)} ${x.n}: flow ${PTC.FCOL[k][1].toUpperCase()}** (${side}) · testing\n${why}\nLast ${lo}, + is your way: spot ${pc(f.sp)} · perps ${pc(f.pr)}${f.oi == null ? '' : ` · OI ${f.oi > 0 ? '+' : ''}${f.oi.toFixed(1)}%`}\nPrice ${fmt(b.c)} · Break ${fmt(x.brk)} · Stop ${fmt(x.stop)} · now ${f.r > 0 ? '+' : ''}${f.r.toFixed(1)}R${m.div && 'yor'.includes(k) ? `\n⚠️ ${m.div.tf} ${m.div.side === 'bull' ? 'bullish' : 'bearish'} div against it as well` : ''}`;
+    const t = `${PTC.FCOL[k][0]} **${x.c} ${tfT(x.tf)} ${x.n}: flow ${PTC.FCOL[k][1].toUpperCase()}** (${side})${process.env.FLOW_ALERTS === 'all' ? ' · testing' : ''}\n${why}\nLast ${lo}, + is your way: spot ${pc(f.sp)} · perps ${pc(f.pr)}${f.oi == null ? '' : ` · OI ${f.oi > 0 ? '+' : ''}${f.oi.toFixed(1)}%`}\nPrice ${fmt(b.c)} · Break ${fmt(x.brk)} · Stop ${fmt(x.stop)} · now ${f.r > 0 ? '+' : ''}${f.r.toFixed(1)}R${m.div && 'yor'.includes(k) ? `\n⚠️ ${m.div.tf} ${m.div.side === 'bull' ? 'bullish' : 'bearish'} div against it as well` : ''}`;
     texts.push(t); if (!HOOK) OUTBOX.push({ t: T0, k: m.k, ch: 'confirmed', text: t }); continue;
   }
   if (m.x || m.what === 'FORMING') {
