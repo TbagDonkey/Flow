@@ -10,13 +10,13 @@ Open `index.html` in a browser. No API keys needed.
 
 ## Scanner tab
 
-RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watchlist (or the Top 500 with $5M+ volume) plus TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D. POCs per exchange (Binance, Bybit, OKX, Coinbase, Hyperliquid) on Terry's settings: new and naked 1D to 1M, tapped 2D to 1M (nearest, gone after 2 taps), 24 rows from daily candles since 2023-09-01. Each setup at a level gets a flow reading, and every trigger is logged with its result.
+RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watchlist (or the Top 500 with $5M+ volume) plus TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D. POCs per exchange (Binance, Bybit, OKX, Coinbase, Hyperliquid) on the dashboard's settings: new and naked 1D to 1M, tapped 2D to 1M (nearest, gone after 2 taps), 24 rows from daily candles since 2023-09-01. Each setup at a level gets a flow reading, and every trigger is logged with its result.
 
 `.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has a divergence at a level. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
 
 ## Patterns tab
 
-Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from Terry's TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
+Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
 
 - **Break**: a lower-timeframe candle closes past the level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W). **Confirmed**: the pattern's own candle closes past it. **Fakeout**: the lower timeframe closed past it but the pattern's own candle closed back inside.
 - Flow behind a break: Binance spot taker flow and volume, perp flow, open interest and funding. It is logged, not used as a filter, until the results show whether it helps.
