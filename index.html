@@ -1402,7 +1402,7 @@ function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(c
    new price low (wick) with RSI more than 1 point above the leg's RSI low, after RSI bounced 4+ points and 5+ candles on.
    It triggers when a later candle closes above the div candle's body (below it for bearish). Fail: a close beyond the div
    low. Win: price reaches the next POC on the other side. RSI closing through 50 resets the leg.
-   POCs: Terry's settings. Profiles of 24 rows built from 1D candles (1D periods use 1h candles, as one daily candle has no
+   POCs: dashboard settings. Profiles of 24 rows built from 1D candles (1D periods use 1h candles, as one daily candle has no
    shape), periods 1D 2D 3D 5D 1W 2W 1M from 2023-09-01 UTC, taps counted by whole daily candle, removed after 2 taps. */
 const DVC=/*DVCORE:BEGIN*/(()=>{
 const MIN=6e4,H=36e5,DAY=864e5,A0=Date.UTC(2023,8,1),A2W=Date.UTC(2023,8,4);
@@ -1526,7 +1526,7 @@ function outcome(cs,t,target){
     if(i-i0>=60)return {res:'expired',at:k.t,mfe:t.atr?mfe/t.atr:null}}
   return {res:'open',mfe:t.atr?mfe/t.atr:null}}
 
-/* ---- POCs (Terry's settings) ---- */
+/* ---- POCs (dashboard settings) ---- */
 function prof(rows,n=24){let lo=Infinity,hi=-Infinity;rows.forEach(r=>{if(r.l<lo)lo=r.l;if(r.h>hi)hi=r.h});
   if(!(hi>lo))return isFinite(lo)?lo:null;const w=(hi-lo)/n,b=new Array(n).fill(0);
   for(const r of rows){if(!(r.v>0))continue;if(r.h<=r.l){b[Math.min(n-1,Math.floor((r.l-lo)/w))]+=r.v;continue}
@@ -2718,7 +2718,7 @@ function stand(p,px){if(p.st||px==null)return null;if((p.hi!=null&&px>p.hi)||(p.
  let b=null;for(const s of p.s){const gap=s.d*(s.lv-px)/px;if(!b||gap<b.gap)b={s,gap}}return b}
 /* is a confirmed pattern still in play at this price? */
 const alive=(p,px)=>px==null||(p.d*(px-p.stop)>0&&p.d*(p.tgt-px)>0);
-/* Terry's target idea, across one coin's charts (L = [{tf,p}]): a lower-timeframe target that lands in the entry zone of an opposite
+/* Target idea, across one coin's charts (L = [{tf,p}]): a lower-timeframe target that lands in the entry zone of an opposite
    higher-timeframe pattern, one that would confirm a higher-timeframe pattern still forming, and higher timeframes pointing the same way */
 function links(x,L){const N=[],rank=t=>TFS.indexOf(t),p=x.p,s=p.st?p.d:null;
  for(const y of L){const q=y.p;if(q===p||!q.st)continue;const low=rank(y.tf)<rank(x.tf);
