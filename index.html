@@ -2956,7 +2956,35 @@ function rates(log){const g={},add=(k,e)=>(g[k]||(g[k]=[])).push(e);
 function call(r){if(!r||!r.f)return {k:'early',t:'No results yet'};if(r.f<40||r.w<12||r.ar==null)return {k:'early',t:'Too early'};const z=2.6;
  return r.a+z*r.ar<0?{k:'bad',t:'Keeps failing'}:r.ed!=null&&r.a>0&&r.ed-z*r.er>0?{k:'good',t:'Beats chance'}:r.ed!=null&&r.ed+z*r.er<0?{k:'bad',t:'Worse than chance'}:{k:'mid',t:'Not proven'}}
 
-return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call}
+/* ---- flow colours: flow re-read on every lower-timeframe close after a pattern confirms. x = the trade, w = its running state, b = one closed
+   candle {t open, e close, h, l, c, sn/sv spot net and total taker volume, pn/pv the same for perps, oi open interest}. Used by the live
+   scanner and by the replay, so both follow the same rules. Net flow counts from 3% of volume (FLAT).
+   g WITH: spot and perps both net with the trade for 2 closes. y FADING: spot was behind the break and its last 3 candles are flat or against,
+   or price moved with the trade over 3 candles while open interest fell 1%. o TURNING: spot and perps both net against for 2 closes. r AGAINST:
+   turned, and closed back through the break level. b BACK: with it again after turning. Each is logged once per trade, the first time. ---- */
+const FLAT=.03,FCOL={g:['🟢','With it'],y:['🟡','Fading'],o:['🟠','Turning'],r:['🔴','Against'],b:['🔵','Back with it'],n:['⚪','Flat']};
+const rAt=(x,c)=>(x.d*(c-x.en)-FEE*x.en)/riskOf(x);
+function flowStep(w,x,b){if(w.end)return [];const d=x.d,hi=d>0?b.h:-b.l,lo=d>0?b.l:-b.h;w.T=b.e;if(lo<=d*x.stop||hi>=d*x.tgt){w.end=1;return []}
+ if(!w.f){w.f={};w.L=[];w.i=w.ag=w.wi=w.tn=0}
+ const sp=b.sv>0?d*b.sn/b.sv:null,pr=b.pv>0?d*b.pn/b.pv:null,L=w.L,hit=[];L.push([b.sn||0,b.sv||0,b.c,b.oi==null?null:b.oi]);if(L.length>4)L.shift();w.i++;
+ w.ag=sp!=null&&pr!=null&&sp<-FLAT&&pr<-FLAT?w.ag+1:0;w.wi=sp!=null&&pr!=null&&sp>FLAT&&pr>FLAT?w.wi+1:0;
+ const l3=L.slice(-3),v3=l3.reduce((s,k)=>s+k[1],0),s3=w.i>=3&&v3>0?d*l3.reduce((s,k)=>s+k[0],0)/v3:null,a=L.length===4?L[0]:null,oi=a&&a[3]>0&&b.oi!=null?(b.oi/a[3]-1)*100:null,back=d*(b.c-x.brk)<0;
+ const had=w.tn;if(w.ag>=2)w.tn=1;else if(w.wi>=2||(s3!=null&&s3>FLAT))w.tn=0;
+ const fade=(x.sp>FLAT&&s3!=null&&s3<=FLAT)||(oi!=null&&oi<-1&&d*(b.c-a[2])>0);
+ w.s=w.tn?(back?'r':'o'):w.wi>=2?'g':fade?'y':'n';
+ const log=k=>{if(!w.f[k]){w.f[k]={t:b.e,c:b.c,r:+rAt(x,b.c).toFixed(3),sp:sp==null?null:+sp.toFixed(3),pr:pr==null?null:+pr.toFixed(3),s3:s3==null?null:+s3.toFixed(3),oi:oi==null?null:+oi.toFixed(2)};hit.push(k)}};
+ if(w.tn&&!had)log('o');if(w.s==='g'&&w.f.o)log('b');if(w.s!=='n')log(w.s);return hit}
+/* what trades did after each colour. rows {k,d,tf,t,fw,ex}: fw = R still to come when it fired (held to the end), ex = the same against other trades at
+   the same R, age and side of the break level, so the colour gets no credit for what price already showed. Margins by week, as in rates() */
+function flowRates(rows){const g={},M=a=>{const n=a.length;if(!n)return [null,null,0];const m=a.reduce((s,x)=>s+x[1],0)/n,W=new Map();a.forEach(([t,v])=>{const k=Math.floor(t/(7*DAY));W.set(k,(W.get(k)||0)+v-m)});const G=W.size;return [+m.toFixed(3),G>1?+(Math.sqrt([...W.values()].reduce((s,y)=>s+y*y,0)*G/(G-1))/n).toFixed(3):null,G]};
+ for(const x of rows)for(const s of ['all',x.d>0?'long':'short'])for(const t of ['all',x.tf]){const k=x.k+'|'+s+'|'+t;(g[k]||(g[k]=[])).push(x)}
+ for(const k in g){const E=g[k],[a,ar,w]=M(E.map(x=>[x.t,x.fw])),[e,er]=M(E.filter(x=>x.ex!=null).map(x=>[x.t,x.ex]));g[k]={n:E.length,w,a,ar,e,er}}return g}
+/* does a colour do its job? 100 trades over 4 weeks or more, then what follows has to be the right side of zero, and of similar trades, by 2.6 margins */
+function flowCall(k,r){if(!r||r.n<100||r.w<4||r.ar==null)return {k:'early',t:'Too early'};const z=2.6,q=k==='g'||k==='b'?1:-1,ok=(m,e)=>q*m-z*e>0,no=(m,e)=>q*m+z*e<0;
+ if(r.e==null)return ok(r.a,r.ar)?{k:'good',t:'Works so far'}:no(r.a,r.ar)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Not proven'};
+ return ok(r.a,r.ar)&&ok(r.e,r.er)?{k:'good',t:'Works'}:ok(r.e,r.er)?{k:'mid',t:'Useful, not enough alone'}:no(r.e,r.er)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Adds nothing yet'}}
+
+return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
 })()/*PTCORE:END*/;
 
 /* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
@@ -2997,6 +3025,15 @@ function ptRows(){const out=[],gr={A:3,B:2,C:1};
 function ptFlow(r,live){const R=PAT.rec&&PAT.rec.fl&&PAT.rec.fl[r.key],f=PAT.fl.get(r.key),best=f&&f.o?f.o:R;if((best&&now()-best.t<3e5)||!live||(f&&f.p)||PAT.fq>=3||!REF.ready)return best;
   if(f&&now()-f.t<6e4)return best;PAT.fq++;const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(r.c);return x&&x.s},x={t:now(),o:f&&f.o,p:1};PAT.fl.set(r.key,x);
   PTC.flow(dvJ,DVHO,{bn:g('bn'),bnp:g('bnp'),okx:g('okx'),hl:g('hl')},r.tf,r.d,r.p.st?r.p.bt-PTC.TF[r.tf].ms:r.e.ce).then(o=>{x.o=o},()=>{}).finally(()=>{x.p=null;x.t=now();PAT.fq--;ptRender()});return best}
+/* flow colour of a confirmed pattern since it confirmed (GitHub scanner, on each lower-timeframe close) */
+const PTCOL={g:'With it',y:'Fading',o:'Turning',r:'Against',b:'Back with it',n:'Flat'};
+function ptColour(r){if(!r.p.st||!PAT.rec||!PAT.rec.fw)return '';const w=PAT.rec.fw[[r.c,r.tf,r.p.n,r.p.kt].join('|')];if(!w||!w.s)return '';const ev=Object.keys(w.f||{}).sort((a,b)=>w.f[a].t-w.f[b].t).map(k=>PTCOL[k]+' '+durS(now()-w.f[k].t)+' ago at '+(w.f[k].r>0?'+':'')+w.f[k].r.toFixed(1)+'R');
+  return `<div class="small" style="white-space:nowrap" title="${esc('Spot and perp flow since it confirmed, as of the '+ptTf(PTC.TF[r.tf].lo)+' close '+durS(now()-w.T)+' ago. Still being tested.'+(ev.length?'\n'+ev.join('\n'):''))}">${PTC.FCOL[w.s][0]} ${PTCOL[w.s]} now</div>`}
+let ptRep=null,ptRepT=0;async function ptRepLoad(){if(ptRep||now()-ptRepT<3e5)return;ptRepT=now();try{ptRep=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/replay/replay.json?t='+Math.floor(now()/36e5));ptLog(true)}catch(e){}}
+/* the colours' results: every past trade replayed, and the ones followed live */
+function ptColLog(tf){ptRepLoad();const L=PAT.rec&&PAT.rec.flowLog,sg=(v,e)=>v==null?'–':`<span class="${e!=null&&Math.abs(v)>2.6*e?(v>0?'up':'dn'):''}">${v>0?'+':''}${v.toFixed(2)}</span>`;
+  const tab=(R,rep)=>`<div class="scroll"><table><thead><tr><th>Colour</th><th>Side</th><th class="n">Fired on</th><th class="n" title="Average R a trade still made or lost from that close to its end">R still to come</th>${rep?'<th class="n" title="Against other trades at the same R, age and side of the break level">vs similar trades</th>':''}<th>Verdict</th></tr></thead><tbody>${['g','y','o','r','b'].flatMap(k=>['long','short'].map(d=>{const r=R[k+'|'+d+'|'+tf];if(!r)return '';const c=PTC.flowCall(k,r);return `<tr><td>${PTC.FCOL[k][0]} <b>${PTCOL[k]}</b></td><td>${d==='long'?'Long':'Short'}</td><td class="n">${r.n.toLocaleString()}</td><td class="n">${sg(r.a,r.ar)}</td>${rep?`<td class="n">${sg(r.e,r.er)}</td>`:''}<td><span class="pill ${c.k==='good'?'up':c.k==='bad'?'dn':''}">${c.t}</span></td></tr>`})).join('')}</tbody></table></div>`;
+  return `<h2 style="margin-top:18px">Flow colours after the break (testing)</h2><p class="small" style="max-width:95ch">🟢 spot and perps both with the trade for 2 closes. 🟡 spot support gone, or price moving your way while open interest falls. 🟠 spot and perps both against for 2 closes. 🔴 the same, and back through the break level. 🔵 with it again after turning. For 🟢 and 🔵 you want R still to come above zero, for the rest below.</p>${ptRep?`<h3>Past trades replayed: ${ptRep.used.toLocaleString()}</h3>${tab(ptRep.rates,1)}`:''}<h3>Followed live: ${((L&&L.n)||0).toLocaleString()} finished</h3>${L&&Object.keys(L.rates).length?tab(L.rates,0)+'<p class="small">Trades that finish quickly land here first, and those are mostly stops, so early live numbers look worse than they are.</p>':'<p class="small">Fills as followed trades finish.</p>'}`}
 const ptTag=r=>`<span class="pill ${r.d>0?'up':'dn'}">${ptTf(r.tf)} ${r.d>0?'Long':'Short'}</span>`;
 const ptFlTxt=f=>f?`<span class="pill ${f.verdict==='backs'?'up':f.verdict==='against'?'dn':''}" title="${esc(f.c.map(x=>(x.v>0?'+ ':x.v<0?'- ':'0 ')+x.t).join('\n')+'\nFrom: '+(f.src||[]).join(', '))}">${PTC.VERDICT[f.verdict]}</span>`:'<span class="mute small">–</span>';
 /* the log's verdict on this setup and timeframe, once it has enough results */
@@ -3014,7 +3051,7 @@ function ptRowHtml(r){const p=r.p,v=r.v,ms=PTC.TF[r.tf].ms,cl=mins(r.e.ce+ms-now
   return `<tr data-c="${r.c}"${r.k==='brk'?' style="background:#211d12"':''}><td class="pc"><b>${r.c}</b><div class="mute small">${r.px==null?'…':fmtPx(r.px)}</div></td>
    <td class="pp">${ptTag(r)} <b>${esc(p.n)}</b> <span class="mute small" title="A = clean and tall, C = only just qualifies">grade ${p.g}</span>${cal&&cal.k!=='early'&&cal.k!=='mid'?` <span class="small ${cal.k==='good'?'up':'dn'}" title="Average ${cal.r.a}R over ${cal.r.f} finished trades">${cal.t.toLowerCase()}</span>`:''}<div class="small">${s}</div>${both}${ptNotes(r)}</td>
    <td class="n" data-l="${p.st?'Confirmed at':r.k==='brk'?'Break level':'Confirms '+word}">${fmtPx(lv)}${pc(lv)}</td><td class="n" data-l="Stop"><span class="dn">${fmtPx(v.stop)}</span>${pc(v.stop)}</td><td class="n" data-l="Half target">${fmtPx(v.half)}${hf?'<div class="up small">✓ reached</div>':pc(v.half)}</td><td class="n" data-l="Full target"><span class="up">${fmtPx(v.tgt)}</span>${pc(v.tgt)}</td>
-   <td class="n" data-l="${p.st?'R:R from here':'R:R'}">${(p.st?rr:rr0)==null?'–':(p.st?rr:rr0).toFixed(1)}</td><td data-l="Flow" class="pf">${r.k==='form'?'<span class="mute small">read at the break</span>':ptFlTxt(ptFlow(r,r.fl))}</td></tr>`}
+   <td class="n" data-l="${p.st?'R:R from here':'R:R'}">${(p.st?rr:rr0)==null?'–':(p.st?rr:rr0).toFixed(1)}</td><td data-l="Flow" class="pf">${r.k==='form'?'<span class="mute small">read at the break</span>':ptFlTxt(ptFlow(r,r.fl))+ptColour(r)}</td></tr>`}
 function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))return;PAT.rlast=now();
   const R=ptRows(),S={brk:[],conf:[],form:[]};R.forEach(r=>S[r.k].push(r));const tfR=r=>PTC.TF[r.tf].ms;
   S.brk.sort((a,b)=>b.p.br.t-a.p.br.t);S.conf.sort((a,b)=>b.p.bt-a.p.bt||tfR(b)-tfR(a));S.form.sort((a,b)=>a.s.gap-b.s.gap);
@@ -3038,6 +3075,7 @@ function ptLog(force){const box=$('#ptLog');if(!box||!$('#ptLogD').open)return;c
   box.innerHTML=`<div class="scroll" style="margin-top:10px"><table>${hd('Setup')}<tbody>${names.map(x=>row(x[0],x[1])).join('')}${tf==='all'?row('All setups',S.All):''}</tbody></table></div>
   <p class="small" style="max-width:95ch">Best first. <b>R vs random</b> is the column to trust: it compares each trade with random entries around the same time, so a rising market can't flatter longs. <b>Reverses at target</b> well over 50% means the target is a place to fade; well under means price tends to carry on. A verdict needs 40 finished trades over 12 different weeks, then has to clear a 99% margin.</p>
   <h2 style="margin-top:18px">Does flow or context help?</h2><div class="scroll"><table>${hd('Group')}<tbody>${grp('F|')}${grp('C|')}</tbody></table></div>${bt?`<p class="small">Lower-timeframe breaks seen live: ${bt}. ${p(bk.conf,bt)} went on to confirm on that candle, ${p(bk.fake,bt)} were fakeouts.</p>`:''}
+  ${ptColLog(tf)}
   <h2 style="margin-top:18px">Latest entries</h2><div class="scroll" style="max-height:60vh;overflow-y:auto"><table class="sc"><thead><tr><th>Confirmed</th><th>Coin</th><th>Setup</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Half</th><th class="n">Target</th><th class="n">R:R</th><th>Flow</th><th>Result</th></tr></thead><tbody>${(J.recent||[]).filter(x=>(PAT.st.u==='top'||WSET.has(x.c))&&(tf==='all'||x.tf===tf)).slice(0,150).map(x=>`<tr data-c="${x.c}"><td class="small">${dt(x.t)}</td><td><b>${x.c}</b></td><td><span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${x.d>0?'Long':'Short'}</span> ${esc(x.n)}</td><td class="n">${fmtPx(x.en)}</td><td class="n">${fmtPx(x.stop)}</td><td class="n">${fmtPx(x.half)}${x.hf?' <span class="up">✓</span>':''}</td><td class="n">${fmtPx(x.tgt)}</td><td class="n">${x.rr.toFixed(1)}</td><td class="small">${x.fv?PTC.VERDICT[x.fv]:x.sp==null?'–':x.sp>.03?'Spot with it':x.sp<-.03?'Spot against':'Spot flat'}</td><td class="small">${res(x)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">${(J.logN||0).toLocaleString()} patterns logged and nothing is deleted. <a style="color:var(--spot)" href="https://github.com/TbagDonkey/Flow/tree/patterns/log">Full log as spreadsheets, one per month</a>. Entry is the close that confirmed the pattern. If one candle touches both stop and target it counts as a stop. Fees of 0.11% included. History covers coins listed today, which flatters it a little.</p>`;segPt()}
 function segPt(){const on=(id,k,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k]===v)));on('ptUni','u',PAT.o.uni);on('ptShow','m',PAT.o.show);on('ptSide','m',PAT.o.side);on('ptLu','u',PAT.st.u);on('ptLs','m',PAT.st.src)}

@@ -2,6 +2,8 @@
    Usage: node scripts/patterns.mjs <dir>. <dir> is a checkout of the `patterns` branch:
      patterns.json       every coin's live patterns, flow behind the breaks, open trades, statistics and the latest log entries
      log/YYYY-MM.csv     one row per finished pattern, by the month it confirmed. Nothing is ever deleted
+     flow/YYYY-MM.csv    one row per finished pattern whose flow was re-read after it confirmed: when each flow colour fired and what came next
+     watch.json          the flow colours of open trades, with every reading so far
    It scans the watchlist and the Top 500 coins with $5M+ volume on 2h to 1w. The first time it sees a chart it replays the past 1000
    candles through the same engine, so the log starts with history. Discord gets every watchlist pattern event (forming, break,
    confirmed, fakeout, half target, target, stop): posted from here if the repo has a DISCORD_PATTERNS_WEBHOOK (or DISCORD_WEBHOOK) secret, otherwise left in `outbox` in
@@ -115,6 +117,43 @@ await pool(fresh.slice(0, 60), 3, async f => {
 const alive = new Set(); for (const c in C) for (const tf in C[c].tf) for (const p of C[c].tf[tf].p) alive.add(c + '|' + p.id);
 for (const k in FL) if (!alive.has(k)) delete FL[k];
 
+/* flow colours: re-read spot, perps and open interest on every open trade that confirmed recently enough to follow from its first candle.
+   The rules are PTC.flowStep in index.html. Coins without Binance spot have no real taker flow here and are left out */
+const WF = path.join(OUT, 'watch.json'), FLD = path.join(OUT, 'flow'), W = fs.existsSync(WF) ? JSON.parse(fs.readFileSync(WF, 'utf8')) : {}, KS = ['g', 'y', 'o', 'r', 'b'], fired = [], TW = Date.now(), WB = 4 * MIN;
+fs.mkdirSync(FLD, { recursive: true });
+const loOf = x => PTC.LOMS[PTC.TF[x.tf].lo], OKP = { '30m': '30m', '1h': '1H', '2h': '2H', '4h': '4H', '1d': '1Dutc' }, grp = new Map();
+for (const x of OPEN) { const id = idOf(x); if (x.src !== 'l' || x.wd || !sym('bn', x.c)) continue; if (!W[id]) { if (T0 - x.t > 90 * loOf(x)) continue; W[id] = { T: x.t, tr: [] } } const w = W[id]; if (!w.end && T0 >= w.T + loOf(x) + 60000) { const k = x.c + '|' + PTC.TF[x.tf].lo; (grp.get(k) || grp.set(k, []).get(k)).push([x, w, id]) } }
+const rubik = async (what, s, lo) => ((await J(`https://www.okx.com/api/v5/rubik/stat/${what}?instId=${s}&period=${OKP[lo]}&limit=100${what.startsWith('taker') ? '&unit=2' : ''}`)) || {}).data || [];
+let nRead = 0;
+await pool([...grp].sort((a, b) => WS.has(b[1][0][0].c) - WS.has(a[1][0][0].c)), 4, async ([k, L]) => {
+  if (Date.now() - TW > WB) return; const [c, lo] = k.split('|'), lm = PTC.LOMS[lo], from = Math.min(...L.map(l => l[1].T)), okx = sym('okx', c);
+  const cs = await DVC.candles(J, HO, 'bn', sym('bn', c), lo, from, null, 1), P = new Map(), O = [];
+  if (okx) { try { for (const q of await rubik('taker-volume-contract', okx, lo)) P.set(+q[0], [+q[2] - +q[1], +q[2] + +q[1]]) } catch (e) { } try { for (const q of await rubik('contracts/open-interest-history', okx, lo)) O.push([+q[0], +q[1]]); O.sort((a, b) => a[0] - b[0]) } catch (e) { } }
+  const newest = P.size ? Math.max(...P.keys()) : 0; nRead++;
+  for (const [x, w, id] of L) for (const q of cs) {
+    const e = q.t + lm; if (q.t < w.T || e > Date.now() || w.end) continue;
+    const pv = P.get(q.t); if (okx && !pv && q.t > newest && Date.now() - e < 4 * lm) break; /* perps not published for this candle yet: next run */
+    const oi = O.filter(z => z[0] <= e).pop(), b = { t: q.t, e, h: q.h, l: q.l, c: q.c, sn: q.tb == null ? 0 : 2 * q.tb - q.v, sv: q.tb == null ? 0 : q.v, pn: pv ? pv[0] : 0, pv: pv ? pv[1] : 0, oi: oi && e - oi[0] <= 2 * lm ? oi[1] : null };
+    const hit = PTC.flowStep(w, x, b); if (w.end) break; if (hit.length) fired.push({ x, w, id, k: hit[hit.length - 1], b });
+    if (w.tr.length < 120) w.tr.push([w.s, b.sv > 0 ? Math.round(100 * x.d * b.sn / b.sv) : '', b.pv > 0 ? Math.round(100 * x.d * b.pn / b.pv) : '', b.oi == null ? '' : +b.oi.toPrecision(5), +PTC.rAt(x, b.c).toFixed(2)].join('/'));
+  }
+});
+/* finished ones go to flow/YYYY-MM.csv */
+const FH = 'coin,timeframe,setup,direction,confirmed,result,result_time,result_r,spot_at_break,closes_read,perps,' + KS.map(k => { const n = PTC.FCOL[k][1].toLowerCase().replace(/ /g, '_'); return `${n}_time,${n}_r,${n}_r_after` }).join(',') + ',readings_colour/spot/perps/oi/r';
+const clipR = v => Math.max(-1.5, Math.min(8, v)), byId = new Map(OPEN.map(x => [idOf(x), x]));
+for (const id in W) {
+  const w = W[id], x = byId.get(id); if (!x) { delete W[id]; continue } if (x.res === 'open') continue;
+  x.wd = 1; delete W[id]; if (!w.i) continue; const f = path.join(FLD, monthOf(x) + '.csv');
+  fs.appendFileSync(f, (fs.existsSync(f) ? '' : FH + '\n') + [x.c, x.tf, x.n, x.d > 0 ? 'long' : 'short', iso(x.t), x.res, iso(x.at), +x.r.toFixed(3), x.sp ?? '', w.i, w.tr.some(z => z.split('/')[2] !== '') ? 1 : 0, ...KS.flatMap(k => w.f[k] ? [iso(w.f[k].t), w.f[k].r, +(clipR(x.r) - clipR(w.f[k].r)).toFixed(3)] : ['', '', '']), w.tr.join(' ')].join(',') + '\n');
+}
+const flowRows = []; let flowN = 0;
+for (const f of fs.readdirSync(FLD).filter(f => /^\d{4}-\d\d\.csv$/.test(f))) for (const l of fs.readFileSync(path.join(FLD, f), 'utf8').split('\n').slice(1)) if (l) { const v = l.split(','); flowN++; if (v[10] === '1') KS.forEach((k, i) => { if (v[11 + 3 * i]) flowRows.push({ k, d: v[3] === 'long' ? 1 : -1, tf: v[1], t: Date.parse(v[4]), fw: +v[13 + 3 * i], ex: null }) }) }
+/* one alert per trade and run, the newest colour, only while it is fresh. Opposite divergences come from the Scanner's last run */
+const FW = {}; for (const id in W) if (W[id].s) FW[id] = { s: W[id].s, T: W[id].T, f: W[id].f, e: W[id].end || undefined };
+const last = new Map(); for (const z of fired) if (WS.has(z.x.c) && z.x.res === 'open' && !z.w.end && Date.now() - z.b.e < 3 * 60 * MIN) last.set(z.id, z);
+let divs = []; if (last.size) try { const j = await J(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'TbagDonkey/Flow'}/scan/scan.json?t=${T0}`); if (T0 - j.t < 2 * 60 * MIN) divs = (j.live || []).filter(z => /m$/.test(z.tf)) } catch (e) { }
+for (const z of last.values()) msgs.push({ c: z.x.c, tf: z.x.tf, k: z.id + '|FLOW|' + z.k, flow: z, div: divs.find(q => q.c === z.x.c && (q.side === 'bull') !== (z.x.d > 0)) });
+
 /* finished trades move to their month's CSV */
 const keep = []; for (const x of OPEN) { if (!settled(x)) { if (!coins.includes(x.c) && T0 - x.t > 400 * DAY) continue; keep.push(x); continue } const m = monthOf(x); (dirty.get(m) || dirty.set(m, []).get(m)).push(x); DONE.push(x) } OPEN = keep;
 for (const [m, L] of dirty) { const f = path.join(LOGD, m + '.csv'); L.sort((a, b) => a.t - b.t); fs.appendFileSync(f, (fs.existsSync(f) ? '' : HEAD + '\n') + L.map(x => COLS.map(c => { const v = c[1](x); return v == null ? '' : String(v).replace(/[,\n]/g, ' ') }).join(',') + '\n').join('')) }
@@ -133,6 +172,12 @@ const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK
 for (const k in SENT) if (SENT[k] < T0 - 60 * DAY) delete SENT[k];
 for (const m of msgs) {
   if (SENT[m.k]) continue; SENT[m.k] = T0;
+  if (m.flow) {
+    const { x, w, k, b } = m.flow, f = w.f[k], lo = tfT(PTC.TF[x.tf].lo), pc = v => v == null ? 'no data' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(0)}%`, side = x.d > 0 ? 'long' : 'short';
+    const why = { g: 'Spot and perps both behind it for 2 closes', b: 'Spot and perps are both behind it again after turning', y: f.s3 != null && f.s3 <= PTC.FLAT && x.sp > PTC.FLAT ? 'Spot was behind the break and has gone ' + (f.s3 < -PTC.FLAT ? 'against it' : 'flat') : `Price moved your way but open interest fell ${Math.abs(f.oi).toFixed(1)}%: positions closing, not new ones`, o: 'Spot and perps both against it for 2 closes', r: `Flow has turned and ${lo} closed back ${x.d > 0 ? 'below' : 'above'} the break level` }[k];
+    const t = `${PTC.FCOL[k][0]} **${x.c} ${tfT(x.tf)} ${x.n}: flow ${PTC.FCOL[k][1].toUpperCase()}** (${side}) · testing\n${why}\nLast ${lo}, + is your way: spot ${pc(f.sp)} · perps ${pc(f.pr)}${f.oi == null ? '' : ` · OI ${f.oi > 0 ? '+' : ''}${f.oi.toFixed(1)}%`}\nPrice ${fmt(b.c)} · Break ${fmt(x.brk)} · Stop ${fmt(x.stop)} · now ${f.r > 0 ? '+' : ''}${f.r.toFixed(1)}R${m.div && 'yor'.includes(k) ? `\n⚠️ ${m.div.tf} ${m.div.side === 'bull' ? 'bullish' : 'bearish'} div against it as well` : ''}`;
+    texts.push(t); if (!HOOK) OUTBOX.push({ t: T0, k: m.k, ch: 'confirmed', text: t }); continue;
+  }
   if (m.x || m.what === 'FORMING') {
     const x = m.x, t = x ? `${m.what === 'TARGET HIT' ? '🎯' : m.what === 'HALF TARGET' ? '✅' : '❌'} **${m.c} ${tfT(m.tf)} ${x.n} ${m.what}** (${m.d > 0 ? 'long' : 'short'})\nBreak ${fmt(x.brk)} · Stop ${fmt(x.stop)} · Half ${fmt(x.half)} · Target ${fmt(x.tgt)}` :
       `⚪ **${m.c} ${tfT(m.tf)} ${m.p.n} FORMING** (grade ${m.p.g})\n${m.p.s.map(s => `${s.d > 0 ? 'Long above' : 'Short below'} **${fmt(s.lv)}** · Stop ${fmt(s.stop)} · Half ${fmt(s.half)} · Target ${fmt(s.tgt)}`).join('\n')}`;
@@ -149,6 +194,8 @@ if (HOOK && texts.length) {
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
 const bc = k => BR.filter(b => b.out === k).length;
-fs.writeFileSync(path.join(OUT, 'patterns.json'), JSON.stringify({ v: 1, t: T0, src: SRC, top, c: C, fl: FL, open: OPEN, hist, seen, forms: FS, breaks: BR.slice(-4000), brk: { conf: bc('conf'), fake: bc('fake'), gone: bc('gone') }, sent: SENT, outbox: OUTBOX, logN: ALL.length, stats, recent }));
+fs.writeFileSync(path.join(OUT, 'patterns.json'), JSON.stringify({ v: 1, t: T0, src: SRC, top, c: C, fl: FL, open: OPEN, hist, seen, forms: FS, breaks: BR.slice(-4000), brk: { conf: bc('conf'), fake: bc('fake'), gone: bc('gone') }, sent: SENT, outbox: OUTBOX, logN: ALL.length, stats, recent, fw: FW, flowLog: { n: flowN, rates: PTC.flowRates(flowRows) } }));
+fs.writeFileSync(WF, JSON.stringify(W));
 console.log('sources', JSON.stringify(SRC));
+console.log(`flow colours: ${Object.keys(W).length} trades followed, ${nRead} of ${grp.size} charts read, fired ${JSON.stringify(fired.reduce((o, z) => (o[z.k] = (o[z.k] || 0) + 1, o), {}))}, ${last.size} for Discord, ${flowN} finished`);
 console.log(`${coins.length} coins, ${nCh} of ${jobs.length} charts read, ${nHist} history entries, ${fresh.length} new breaks and confirmations, ${OPEN.length} open, ${DONE.length} finished, ${texts.length} Discord messages, patterns.json ${(fs.statSync(path.join(OUT, 'patterns.json')).size / 1024).toFixed(0)} KB, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
