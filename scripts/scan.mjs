@@ -2,7 +2,7 @@
    Usage: node scripts/scan.mjs <dir>. Reads and writes <dir>/scan.json (the `scan` branch), which index.html loads.
    It scans the watchlist and the indexes on 5m to 1M for RSI divergences, keeps POCs per exchange for the watchlist
    (built once from 2023-09-01, then topped up each day), logs every trigger with its flow reading and result, and posts to
-   Discord when a coin has a divergence at a level, if the repo has a DISCORD_WEBHOOK secret.
+   Discord when a coin has an A setup (a divergence at a level with flow backing it), if the repo has a DISCORD_WEBHOOK secret.
    The divergence, POC and flow code is read straight out of index.html (the DVCORE block), so page and scanner agree. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -79,6 +79,40 @@ await pool(lvJobs, 4, async ([c, v, x, n]) => {
 for (const c in LV) if (!WATCH.includes(c)) delete LV[c];
 console.log(`levels: ${lvDone} of ${lvJobs.length} venue-coin updates`);
 
+/* weekly Risk Regime tier, the Risk-Regime page's six weekly inputs read once at the weekly close (Monday 00:00 UTC). Nasdaq is
+   Hyperliquid's XYZ100 perp, weekdays only, as QQQ needs a key. Inputs that fail are retried hourly until all six are in */
+const WEEK = 7 * DAY, wkEnd = DVC.pStart(T0, '1W');
+let wk = old.wk || null;
+if (!wk || wk.w !== wkEnd || (wk.n < 6 && T0 - wk.t > H)) {
+  const ema = (c, n) => { const a = 2 / (n + 1); let e = null; return c.map(v => e = e === null ? v : v * a + e * (1 - a)) };
+  const last = a => a[a.length - 1], pct = (a, b) => (a / b - 1) * 100, n2 = x => x < 1 ? x.toFixed(5) : x.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const wkly = async (s, lim) => (await DVC.candles(J, HO, 'bn', s, '1w', null, lim)).filter(k => k.t + WEEK <= wkEnd).map(k => k.c);
+  const r = [], add = (k, v, t) => r.push([k, v, t]);
+  try {
+    const c = await wkly('BTCUSDT', 120), px = last(c), e20 = ema(c, 20), e50 = last(ema(c, 50)), sl = pct(last(e20), e20[e20.length - 5]), rs = last(DVC.rsi(c));
+    if (![px, e50, sl, rs].every(Number.isFinite)) throw new Error('short history');
+    add('BTC vs 50-week EMA', px > e50 ? 1 : -1, `${n2(px)} vs ${n2(e50)}`);
+    add('20-week EMA slope', sl > .5 ? 1 : sl < -.5 ? -1 : 0, sl.toFixed(1) + '% in 4 weeks');
+    add('Weekly RSI', rs >= 55 ? 1 : rs <= 45 ? -1 : 0, rs.toFixed(1));
+  } catch (e) { }
+  try { const c = await wkly('ETHBTC', 60), e = last(ema(c, 20)); if (e > 0) add('ETH/BTC vs 20-week EMA', last(c) > e ? 1 : -1, `${n2(last(c))} vs ${n2(e)}`) } catch (e) { }
+  try {
+    const at = (a, t) => { let v = null; for (const p of a) if (p[0] <= t + H) v = p[1]; return v }; let a = 0, b = 0;
+    for (const id of ['tether', 'usd-coin']) { const m = (await J(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=120&interval=daily`, CGH)).market_caps, x = at(m, wkEnd), y = at(m, wkEnd - 90 * DAY); if (!(x > 0 && y > 0)) throw new Error('no history'); a += x; b += y }
+    const ch = pct(a, b); add('Stablecoin supply', ch >= 2 ? 1 : ch < 0 ? -1 : 0, ch.toFixed(1) + '% in 90 days');
+  } catch (e) { }
+  try {
+    const x = UNI.hl.get('XYZ100'), c = (await DVC.candles(J, HO, 'hl', x.s, '1d', T0 - 420 * DAY)).filter(k => k.t + DAY <= wkEnd && new Date(k.t).getUTCDay() % 6).map(k => k.c), e = last(ema(c, 100));
+    if (e > 0) add('Nasdaq vs 100-day EMA', last(c) > e ? 1 : -1, `${n2(last(c))} vs ${n2(e)}`);
+  } catch (e) { }
+  /* keep a fuller reading of the same week over a thinner retry */
+  const s = r.reduce((q, x) => q + x[1], 0);
+  if (!wk || wk.w !== wkEnd || r.length >= wk.n) wk = { w: wkEnd, t: T0, n: r.length, s, st: s >= 2 ? 1 : s <= -2 ? -1 : 0, r }; else wk.t = T0;
+  console.log(`weekly tier: ${DVC.WKN[wk.st]} (${wk.s}), ${wk.n} of 6 inputs: ${wk.r.map(x => x.join(' ')).join(' | ')}`);
+}
+const against = (c, side) => DVC.wkFit(wk, c, side) === 'against' ? `\n⚠️ Against the weekly Risk Regime tier (${DVC.WKN[wk.st]})` : '';
+const rrTxt = (c, t, tg) => { const x = tg && DVC.rewardRisk(t.entry, t.pb, tg.p); return x == null ? '' : ` · Reward/risk ${x.toFixed(1)}` };
+
 /* levels a coin shows, as the page does with everything switched on */
 const pxOf = c => { for (const tf of ['5m', '15m', '1d']) { const e = CS.get(c + '|' + tf); if (e) return e.cs[e.cs.length - 1].c } return null };
 const lvOf = (c, prims) => { const d = CS.get(c + '|1d'), w = CS.get(c + '|1w'), m = CS.get(c + '|1M'); return DVC.levels(LV[c], d && d.cs[d.cs.length - 1], pxOf(c), prims === false ? null : { d: d && d.cs, w: w && w.cs, m: m && m.cs }, null) };
@@ -97,17 +131,17 @@ for (const c of shown) for (const tf of DVC.TFS) {
     if (t.tt <= since || t.tt > T0) continue; const id = k + '|' + t.side + '|' + t.tb; if (LOG.some(x => x.id === id)) continue;
     const L = lvOf(c), lv = DVC.near(L, t.pb, t.atr, 1), tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t);
     let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
-    LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, res: 'open', src: 'gh' });
-    if (lv[0] && !SENT[id + '|T'] && !NOPING.has(c)) {
+    LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'open', src: 'gh' });
+    if (DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T'] && !NOPING.has(c)) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
-      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}`);
+      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
     }
   }
   const last = e.cs[e.sc.nC - 1]; if (last) SEEN[k] = DVC.tfEnd(last.t, tf);
 }
 for (const x of LOG) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
 
-/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen forming */
+/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen as an A setup */
 const live = [];
 for (const c of shown) {
   const L = lvOf(c), px = pxOf(c);
@@ -117,8 +151,11 @@ for (const c of shown) {
       const s = e.sc.sides[side].setup; if (!s) continue; if (px == null || Math.abs(px - s.pb) > 3 * e.sc.atr) continue; const nr = DVC.near(L, s.pb, e.sc.atr, 1); if (!nr.length) continue;
       live.push({ c, tf, side, state: s.state, pb: s.pb, bt: s.bt, lvl: nr[0].name, lp: nr[0].p, px });
       const key = s.state === 'trig' || s.state === 'trig_live' ? c + '|' + tf + '|' + side + '|' + s.tb + '|T' : c + '|' + tf + '|' + side + '|' + s.ta + '|F'; // one forming ping per leg
-      if (s.state === 'set' || s.state === 'trig' || SENT[key] || NOPING.has(c)) continue; SENT[key] = T0; const bull = side === 'bull';
-      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence ${s.state === 'forming' ? 'forming' : 'about to trigger'}** at ${nr[0].name} **${fmt(c, nr[0].p)}**\nPrice ${fmt(c, px)} · ${bull ? 'low' : 'high'} ${fmt(c, s.pb)} · ${s.state === 'forming' ? 'candle closes in ' + mins(s.closeAt - T0) : `triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)})`}`);
+      if (s.state === 'set' || s.state === 'trig' || SENT[key] || NOPING.has(c)) continue;
+      let fo = null; try { fo = await DVC.flow(J, HO, c, Object.assign({}, s, { tt: T0 }), e.cs, syms(c)) } catch (er) { }
+      if (!DVC.isA(true, fo && fo.verdict)) continue; SENT[key] = T0;
+      const bull = side === 'bull', t = { side, entry: s.state === 'trig_live' ? px : s.bt, pb: s.pb, atr: e.sc.atr }, tg = DVC.target(lvOf(c, false), t);
+      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence ${s.state === 'forming' ? 'forming' : 'about to trigger'}** (A setup) at ${nr[0].name} **${fmt(c, nr[0].p)}**\nPrice ${fmt(c, px)} · ${bull ? 'low' : 'high'} ${fmt(c, s.pb)} · ${s.state === 'forming' ? 'candle closes in ' + mins(s.closeAt - T0) : `triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)})`}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}\n${DVC.VERDICT.backs}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ')}${against(c, side)}`);
     }
   }
 }
@@ -137,6 +174,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);

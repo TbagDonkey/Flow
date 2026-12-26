@@ -24,7 +24,11 @@ TOTAL, TOTAL2, TOTAL3, OTHERS, dominance, stablecoin share and ratios from CoinG
 
 RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watchlist (or the Top 500 with $5M+ volume) plus TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D and USDC.D. POCs per exchange (Binance, Bybit, OKX, Coinbase, Hyperliquid) on the dashboard's settings: new and naked 1D to 1M, tapped 2D to 1M (nearest, gone after 2 taps), 24 rows from daily candles since 2023-09-01. Each setup at a level gets a flow reading, and every trigger is logged with its result.
 
-`.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has a divergence at a level. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
+- **A setup**: at a level with flow backing it. Listed first, and the only kind that alerts (browser and Discord). Stocks have no spot flow to read, so they do not become A setups. 5m and 15m setups sit below 30m and up.
+- **Reward / risk**: distance to the target (next POC the other way) over distance to the divergence's low or high, from the trigger close, or the trigger level before it triggers. Under 1 is amber.
+- **Weekly Risk Regime tier**: the Risk-Regime page's six weekly inputs, read by the GitHub scanner once at each weekly close (Monday 00:00 UTC), with Hyperliquid's XYZ100 perp standing in for QQQ. Crypto setups that go against it are marked. It is a warning, not a filter.
+
+`.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has an A setup. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
 
 ## Patterns tab
 
