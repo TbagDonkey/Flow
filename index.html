@@ -1763,7 +1763,7 @@ const rewardRisk=(entry,pb,tg)=>tg==null||entry==null||!(Math.abs(entry-pb)>0)?n
 /* a setup against the weekly Risk Regime tier: a warning, not a filter. Crypto only. wk = {w: week's close, n: live inputs, st: 1 / 0 / -1} */
 const NOWK=new Set([...STK,'SP500','XYZ100','CL','GOLD','SILVER']);
 const wkOk=(wk,now)=>!!wk&&wk.n>=3&&(now||Date.now())-wk.w<8*DAY;
-const wkFit=(wk,c,side,now)=>!wkOk(wk,now)||!wk.st||NOWK.has(c)?null:(wk.st>0)===(side==='bull')?'with':'against';
+const wkFit=(wk,c,side,now)=>!wkOk(wk,now)||!wk.st||NOWK.has(c)||IDX.includes(c)?null:(wk.st>0)===(side==='bull')?'with':'against';
 /* one coin's signals stacked, divergences and patterns alike. sig = {d: 1 bullish / -1 bearish, f: with / against / mixed / unknown (null = not
    read yet), at: div at a level, pat: pattern}. sigFlow: a followed pattern's flow colour now, else the reading behind the signal */
 const sigFlow=(verdict,colour)=>colour?({g:'with',b:'with',o:'against',r:'against'}[colour]||'mixed'):verdict?({backs:'with',against:'against',mixed:'mixed'}[verdict]||'unknown'):null;
@@ -1787,7 +1787,21 @@ function hitRates(log){const g={},add=(k,e)=>{const r=g[k]||(g[k]={n:0,w:0,f:0,x
    Each coin is weighted by its supply (market cap / price); the rest of the market is assumed to move with them, and the sum is
    scaled to CoinGecko's live total. OTHERS = everything outside the top 8 non-stable coins (about TradingView's top 10 with USDT
    and USDC). No volume, so indexes get no POCs or flow, only Monday high/low and the opens. */
-const IDX=['TOTAL','TOTAL2','TOTAL3','OTHERS','USDT.D','USDC.D'];
+const IDX=['TOTAL','TOTAL2','TOTAL3','OTHERS','BTC.D','ETH.D','SOL.D','OTHERS.D','USDT.D','USDC.D','USDT.D+USDC.D','OTHERS/BTC','BTC/GOLD','DXY'];
+/* what each index going up or down means for coins */
+const IDXN={TOTAL:['money coming into crypto','money leaving crypto'],TOTAL2:['alts and ETH being bid','alts and ETH being sold'],TOTAL3:['alts being bid','alts being sold'],OTHERS:['small caps being bid','small caps being sold'],
+  'BTC.D':['money moving into Bitcoin over alts','money moving out of Bitcoin into alts'],'ETH.D':['ETH gaining on the market','ETH losing to the market'],'SOL.D':['SOL gaining on the market','SOL losing to the market'],'OTHERS.D':['small caps gaining on the market','small caps losing to the market'],
+  'USDT.D':['risk off','risk on'],'USDC.D':['risk off','risk on'],'USDT.D+USDC.D':['risk off','risk on'],'OTHERS/BTC':['small caps beating Bitcoin','small caps losing to Bitcoin'],'BTC/GOLD':['Bitcoin beating gold','gold beating Bitcoin'],DXY:['stronger dollar, usually risk off','weaker dollar, usually risk on'],
+  SP500:['US stocks being bid','US stocks being sold'],XYZ100:['US tech being bid','US tech being sold']};
+/* one candle divided by another. The high and low within the candle are estimates, as the two do not peak at the same moment */
+const ratio=(t,n,d,x=1)=>{const v=f=>n[f]/d[f]*x,o=v('o'),c=v('c'),h=v('h'),l=v('l');return {t,o,h:Math.max(o,h,l,c),l:Math.min(o,h,l,c),c,v:0}};
+/* DXY from Hyperliquid's euro, yen and pound perps (83% of the index), with ICE's weights. r = the krona, franc and Canadian dollar part, held
+   at its latest daily value. get(tf, ccy) = candles. Weeks and months are built from days, so they start on Mondays and the 1st */
+const FX=['FX:EUR','FX:JPY','FX:GBP'],FXR=1.1355;
+function dxyBuild(get,tf,r){const big=tf==='1w'||tf==='1M',src=big?'1d':tf,[E,J,G]=FX.map(k=>get(src,k));if(!E||!J||!G)return null;const jm=new Map(J.map(k=>[k.t,k])),gm=new Map(G.map(k=>[k.t,k])),q=(e,j,g)=>50.14348112*Math.pow(e,-.576)*Math.pow(j,.136)*Math.pow(g,-.119)*(r||FXR);
+  let out=[];for(const e of E){const j=jm.get(e.t),g=gm.get(e.t);if(!j||!g)continue;const o=q(e.o,j.o,g.o),c=q(e.c,j.c,g.c);out.push({t:e.t,o,h:Math.max(o,c,q(e.l,j.c,g.c)),l:Math.min(o,c,q(e.h,j.c,g.c)),c,v:0})}
+  if(big){const m=new Map();for(const k of out){const s=pStart(k.t,tf==='1w'?'1W':'1M'),b=m.get(s);if(!b)m.set(s,Object.assign({},k,{t:s}));else{b.h=Math.max(b.h,k.h);b.l=Math.min(b.l,k.l);b.c=k.c}}out=[...m.values()]}
+  return out.length?out:null}
 function idxBuild(cg,g,get){
   if(!cg||!g||!(g.total>0))return null;const top=[];cg.slice(0,30).forEach((x,i)=>{const cs=get(x.s);if(x.mc>0&&x.px>0&&cs&&cs.length)top.push({s:x.s,i,sup:x.mc/x.px,m:new Map(cs.map(k=>[k.t,k])),n:cs.length})});
   const btc=top.find(x=>x.s==='BTC'),eth=top.find(x=>x.s==='ETH');if(!btc||!eth)return null;
@@ -1795,6 +1809,7 @@ function idxBuild(cg,g,get){
   const oth=S.filter(x=>x.i>=8);if(!oth.length)return null;
   const st=(g.usdt||0)+(g.usdc||0),nonSt=g.total-st,top8=cg.slice(0,8).reduce((s,x)=>s+(x.mc||0),0),last=T[T.length-1];
   const sum=(set,t,f)=>set.reduce((s,x)=>s+x.sup*x.m.get(t)[f],0),sc=nonSt/sum(S,last,'c'),scO=Math.max(0,nonSt-top8)/sum(oth,last,'c');
+  const sol=top.find(x=>x.s==='SOL'),gold=new Map((get('PAXG')||[]).map(k=>[k.t,k]));
   const O={};IDX.forEach(k=>O[k]=[]);const F=['o','h','l','c'];
   for(const t of T){const tot={},b={},e={},ot={};F.forEach(f=>{tot[f]=sum(S,t,f)*sc+st;b[f]=btc.sup*btc.m.get(t)[f];e[f]=eth.sup*eth.m.get(t)[f];ot[f]=sum(oth,t,f)*scO});
     const mk=(o,h,l,c)=>({t,o,h:Math.max(o,h,l,c),l:Math.min(o,h,l,c),c,v:0});
@@ -1802,9 +1817,12 @@ function idxBuild(cg,g,get){
     O.TOTAL2.push(mk(tot.o-b.o,tot.h-b.h,tot.l-b.l,tot.c-b.c));
     O.TOTAL3.push(mk(tot.o-b.o-e.o,tot.h-b.h-e.h,tot.l-b.l-e.l,tot.c-b.c-e.c));
     O.OTHERS.push(mk(ot.o,ot.h,ot.l,ot.c));
-    for(const [k,m] of [['USDT.D',g.usdt],['USDC.D',g.usdc]])if(m>0)O[k].push(mk(m/tot.o*100,m/tot.l*100,m/tot.h*100,m/tot.c*100))}
+    for(const [k,m] of [['USDT.D',g.usdt],['USDC.D',g.usdc]])if(m>0)O[k].push(mk(m/tot.o*100,m/tot.l*100,m/tot.h*100,m/tot.c*100));
+    if(st>0)O['USDT.D+USDC.D'].push(mk(st/tot.o*100,st/tot.l*100,st/tot.h*100,st/tot.c*100));
+    O['BTC.D'].push(ratio(t,b,tot,100));O['ETH.D'].push(ratio(t,e,tot,100));O['OTHERS.D'].push(ratio(t,ot,tot,100));if(sol&&sol.m.has(t)){const q={};F.forEach(f=>q[f]=sol.sup*sol.m.get(t)[f]);O['SOL.D'].push(ratio(t,q,tot,100))}
+    O['OTHERS/BTC'].push(ratio(t,ot,btc.m.get(t)));const au=gold.get(t);if(au)O['BTC/GOLD'].push(ratio(t,b,au))}
   return O}
-return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,idxBuild,STK};
+return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,IDXN,idxBuild,FX,FXR,dxyBuild,STK};
 })()/*DVCORE:END*/;
 
 /* ---------- Scanner tab: RSI divergences into POCs and key levels ----------
@@ -1824,13 +1842,13 @@ const isIdx=c=>DVC.IDX.includes(c);
 /* venue symbol maps, refreshed every 30 minutes */
 async function dvUni(){if(now()-DV.uniT<18e5&&DV.uni.bn)return;DV.uniT=now();
   await Promise.all(['bn','bnp','hl','okx','by','cb'].map(v=>DVC.loadUni(dvJ,DVHO,v).then(m=>{if(m.size)DV.uni[v]=m},()=>{})))}
-function dvPrim(c){for(const v of ['bn','bnp','hl','okx','by']){const u=DV.uni[v],x=u&&u.get(c);if(x)return {v,s:x.s,m:x.m}}return null}
+function dvPrim(c){if(c.startsWith('FX:')){const x=DV.uni.hl&&DV.uni.hl.get(c.slice(3));return x?{v:'hl',s:x.s,m:x.m}:null}for(const v of ['bn','bnp','hl','okx','by']){const u=DV.uni[v],x=u&&u.get(c);if(x)return {v,s:x.s,m:x.m}}return null}
 function dvSyms(c){const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(c);return x&&x.s};return {bnp:g('bnp'),okx:g('okx'),hl:g('hl')}}
 /* coins scanned: the watchlist or Top 500 ($5M+ 24h volume), plus the top 30 coins the indexes are built from (hidden unless listed) */
 function dvCoins(){const u=DV.o.uni,set=new Set(u==='stocks'?STOCKS:u==='top'&&SC.cg?SC.cg.filter(x=>x.v>=5e6&&!isStk(x.s)).map(x=>x.s):[]);
   if(u!=='stocks')WATCH.forEach(c=>{if(!isStk(c)&&!IDXS.includes(c))set.add(c)});
   /* indexes live on the Indexes tab: scanned only while it is open */
-  const shown=[...set];if(st.view==='idx'){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s))}return {all:[...set],shown}}
+  const shown=[...set];if(st.view==='idx'){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
 /* CoinGecko global market caps for the indexes */
 async function dvGlobal(){if(DV.g&&now()-DV.gT<3e5)return;try{const j=await getJ('https://api.coingecko.com/api/v3/global',null,'CoinGecko global'),d=j.data,t=d.total_market_cap.usd,p=d.market_cap_percentage||{};DV.g={total:t,usdt:t*(p.usdt||0)/100,usdc:t*(p.usdc||0)/100};DV.gT=now()}catch(e){if(DV.rec&&DV.rec.g&&!DV.g)DV.g=DV.rec.g}}
 /* when a coin + timeframe needs fresh candles: just after each close, and between closes while something is in play */
@@ -1848,8 +1866,9 @@ async function dvLevels(c){if(isIdx(c)||now()-(DV.lvT[c]||0)<18e5)return;DV.lvT[
     try{const [d,h]=await Promise.all([DVC.candles(dvJ,DVHO,v,x.s,'1d',n.d,null,x.m),DVC.candles(dvJ,DVHO,v,x.s,'1h',n.h,null,x.m)]);if(d.length)L[v]=DVC.build(L[v],d,h)}catch(e){}}
   csPut('dvlv:'+c,{t:now(),lv:L}).catch(()=>{});dvRender(true)}
 /* index candles, rebuilt from the top coins whenever their candles change */
-function dvIdx(tf){if(!DV.o.idx||!SC.cg||!DV.g)return;const O=DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null});if(!O)return;
-  for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<30)continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf)});
+function dvIdx(tf){if(!DV.o.idx||st.view!=='idx')return;const O=(SC.cg&&DV.g&&DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null}))||{};
+  O.DXY=DVC.dxyBuild((t,c)=>{const e=DV.cs.get(c+'|'+t);return e&&e.cs},tf,DV.rec&&DV.rec.fx&&DV.rec.fx.r);
+  for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf)});
     /* chart patterns on the index candles, once per closed candle */
     if(PTC.TF[tf]){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
 async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;
@@ -1896,7 +1915,7 @@ function dvFlow(s){if(isIdx(s.c))return null;const k=s.key+'|'+s.state,f=DV.fl.g
   return f&&f.o}
 /* trigger log: every trigger seen while the page is open (at a level or not, so they can be compared), its flow and result */
 async function dvTrades(){const L=DV.log,T=now();let ch=false;
-  for(const [k,e] of DV.cs){if(!e.sc)continue;const [c,tf]=k.split('|');if(isIdx(c)||IDXS.includes(c))continue;
+  for(const [k,e] of DV.cs){if(!e.sc)continue;const [c,tf]=k.split('|');if(isIdx(c)||IDXS.includes(c)||c==='PAXG'||c.startsWith('FX:'))continue;
     for(const t of e.sc.trig){if(t.tt<DV.start-DVC.TF[tf].ms*2||t.tt>T)continue;const id=c+'|'+tf+'|'+t.side+'|'+t.tb;if(L.some(x=>x.id===id)||(DV.rec&&(DV.rec.log||[]).some(x=>x.id===id)))continue;
       if(!isIdx(c))await dvLevels(c);const lv=DVC.near(dvLv(c),t.pb,t.atr,DV.o.k),tg=DVC.target(isIdx(c)?dvLv(c):dvAllPoc(c),t);
       let fo=null;if(!isIdx(c))try{fo=await DVC.flow(dvJ,DVHO,c,t,e.cs,dvSyms(c))}catch(er){}
@@ -1907,7 +1926,7 @@ async function dvTrades(){const L=DV.log,T=now();let ch=false;
 /* browser alerts: only for A setups, once per setup and state */
 function dvAlert(key,title,body){if(DV.sent[key])return;DV.sent[key]=now();const cut=now()-7*864e5;for(const k in DV.sent)if(DV.sent[k]<cut)delete DV.sent[k];LS.set('dv.sent',DV.sent);
   if(!DV.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;try{new Notification(title,{body,tag:key})}catch(e){}}
-const dvP=p=>{const c=DV.cur;if(p==null||!isFinite(p)||!c||!isIdx(c))return fmtPx(p);return c.endsWith('.D')?p.toFixed(3)+'%':p>=1e12?'$'+(p/1e12).toFixed(3)+'T':'$'+(p/1e9).toFixed(1)+'B'};
+const dvP=p=>{const c=DV.cur;if(p==null||!isFinite(p)||!c||!isIdx(c))return fmtPx(p);return c.endsWith('.D')?p.toFixed(3)+'%':c==='DXY'?p.toFixed(3):c.includes('/')?(p/1e6).toFixed(3)+'M':p>=1e12?'$'+(p/1e12).toFixed(3)+'T':'$'+(p/1e9).toFixed(1)+'B'};
 const SIDE=s=>s==='bull'?'Bullish':'Bearish';
 const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+'m':m<1440?Math.floor(m/60)+'h '+(m%60)+'m':Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h'};
 function dvState(s){const side=s.side==='bull',cl=mins(s.closeAt-now());
@@ -1942,7 +1961,7 @@ function dvRender(force){
   if(!IXV)busy.sort((a,b)=>(b.A-a.A)||(b.As-a.As)||(!!b.sig.length-!!a.sig.length)||(b.k.w-a.k.w)||(a.k.a-b.k.a)||(b.sig.length?sigRank(b.sig[0]):-1)-(a.sig.length?sigRank(a.sig[0]):-1)||a.c.localeCompare(b.c));
   dvStack($(IXV?'#ixDv':'#dvCards'),(IXV?rows:busy).map(r=>dvCard(r,IXV)));
   const qt=r=>{DV.cur=r.c;return `<b>${r.c}</b> ${r.px==null?'…':dvP(r.px)}${r.armed.length?` <span class="warn">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`:r.nl?` nearest ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}`};
-  if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction only: no alerts, no Discord pings, nothing logged. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, so their wicks and patterns are approximate.';renderIdx();return}
+  if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction. Discord gets a ping when an index div at a level is about to trigger or has triggered, on 30m and up. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, and DXY from the euro, yen and pound (83% of it), so their wicks and patterns are approximate.';renderIdx();return}
   $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} coin${quiet.length===1?'':'s'} with no signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
   const nS=busy.filter(r=>r.sig.length).length,nA=rows.filter(r=>r.A).length,nM=busy.filter(r=>r.k.clash).length,rec=DV.rec&&DV.rec.t,pr=PAT.rec&&PAT.rec.t;
   $('#dvNote').textContent=`${nS} coins with signals: ${nA} with an A setup, ${nM} mixed. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Forming or older patterns and broken divs are listed but not counted. Any div drops off once RSI closes back through 50 on its timeframe. A broken one also goes when a new div forms there, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
@@ -1975,7 +1994,7 @@ function dvCard(r,ixv){DV.cur=r.c;const c=r.c,S=r.sig,k=r.k,b=S[0],idx=isIdx(c)|
     if(k.clash)tag='<span class="pill" style="background:#3a3216;color:var(--warn)" title="Flow backs strong signals both ways, so leave it alone">Mixed</span> ';
     cnt+=`<div class="small">${k.lean?`flow leans ${k.lean>0?'buying':'selling'}`:'no clear flow'}</div>`}
   if(b&&r.br.length)cnt+=`<div class="mute small">${r.br.length} div${r.br.length>1?'s':''} broke</div>`;
-  const inv=c==='USDT.D'||c==='USDC.D'?'<div class="mute small">rising is risk off</div>':'';
+  const inv=DVC.IDXN[c]?`<div class="mute small">up: ${DVC.IDXN[c][0]}</div>`:'';
   const head=`<span class="ckc"><b>${c}</b> <span class="mute">${r.px==null?'…':dvP(r.px)}</span>${inv}</span><span class="ckb">${b?`${b.A?A_PILL:''}${tag}${sigPill(b)} ${sigTxt(b)}${idx?'':dvWkTag({c,side:b.side})}`:r.br.length?`<span class="mute">No live signals.</span> <span class="pill">${r.br[0].tf} ${SIDE(r.br[0].side)}</span> ${brkTxt(r.br[0])}`:`<span class="mute">No signals.${r.nl?` Nearest level ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}</span>`}</span><span class="ckr">${b&&!isIdx(c)?rr(b):''}</span><span class="ckn">${cnt}</span>`;
   let body='';if(DV.op.has(c)){
     body=S.map(x=>`<li><span class="cki ${(SIGF[x.f]||['mute'])[0]}" aria-hidden="true">${idx?(x.d>0?'▲':'▼'):(SIGF[x.f]||['','…'])[1]}</span><span class="ckb">${x.A?A_PILL:''}${sigPill(x)} ${sigTxt(x)}</span><span class="ckr">${isIdx(c)?'':rr(x)}</span><span class="ckn">${idx?'':sigFl(x)}</span></li>`).join('');
