@@ -148,7 +148,7 @@ for (const id in W) {
 }
 const flowRows = []; let flowN = 0;
 for (const f of fs.readdirSync(FLD).filter(f => /^\d{4}-\d\d\.csv$/.test(f))) for (const l of fs.readFileSync(path.join(FLD, f), 'utf8').split('\n').slice(1)) if (l) { const v = l.split(','); flowN++; if (v[10] === '1') KS.forEach((k, i) => { if (v[11 + 3 * i]) flowRows.push({ k, d: v[3] === 'long' ? 1 : -1, tf: v[1], t: Date.parse(v[4]), fw: +v[13 + 3 * i], ex: null }) }) }
-/* Discord only gets a colour that works on past trades (replay.json, same side): the first replay, 24 Dec 2026, found none that did. The repo
+/* Discord only gets a colour that works on past trades (replay.json, same side). The repo
    variable FLOW_ALERTS=all sends every colour anyway, marked testing */
 let RP = null; if (process.env.FLOW_ALERTS !== 'all') try { RP = await J(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'TbagDonkey/Flow'}/replay/replay.json?t=${T0}`) } catch (e) { }
 const proven = z => process.env.FLOW_ALERTS === 'all' || !!RP && PTC.flowCall(z.k, RP.rates[`${z.k}|${z.x.d > 0 ? 'long' : 'short'}|all`]).k === 'good';

@@ -250,7 +250,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 <script>
 {
 const WATCH='AAVE ADA AIXBT ALGO APT ARB ASTER ATOM AVAX BCH BNB BONK BTC CL CRV DOGE DOT ENA ETC ETHFI ETH FARTCOIN FIL FLOKI GRASS HBAR HYPE ICP INJ KAITO JTO JUP LDO LINK LIT LTC MON MOODENG NEAR ONDO OP PENDLE PENGU PEPE PNUT POL POPCAT PUMP RENDER SHIB SILVER SOL SP500 STX SUI S TAO TIA TRUMP TRX UNI VIRTUAL WIF WLD XLM XPL XRP ZEC ZRO XYZ100 GOLD NVDA META GOOGL AAPL MSFT AMZN TSLA SPCX MU SKHY SNDK INTC NBIS AMD CRWV CRCL'.split(' ');
-/* Breakout prop stocks: Hyperliquid builder-dex perps only (the busiest dex for each). Keep in step with STK in the DVCORE block */
+/* Stocks: Hyperliquid builder-dex perps only (the busiest dex for each). Keep in step with STK in the DVCORE block */
 const STOCKS='NVDA META GOOGL AAPL MSFT AMZN TSLA SPCX MU SKHY SNDK INTC NBIS AMD CRWV CRCL'.split(' '),STK=new Set(STOCKS),IDXS=['SP500','XYZ100'],isStk=c=>STK.has(c);
 const WSET=new Set(WATCH);const COMMOD=['CL','GOLD','SILVER','SP500','XYZ100'].concat(STOCKS);
 const VEN=[{id:'bnS',name:'Binance',kind:'spot'},{id:'cb',name:'Coinbase',kind:'spot'},{id:'kc',name:'KuCoin',kind:'spot'},{id:'byS',name:'Bybit',kind:'spot'},{id:'okS',name:'OKX',kind:'spot'},{id:'bgS',name:'Bitget',kind:'spot'},{id:'gtS',name:'Gate',kind:'spot'},{id:'bnP',name:'Binance',kind:'perp'},{id:'by',name:'Bybit',kind:'perp'},{id:'hl',name:'Hyperliquid',kind:'perp'},{id:'bf',name:'Blofin',kind:'perp'}];
