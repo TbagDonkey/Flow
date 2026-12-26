@@ -1798,8 +1798,10 @@ const ratio=(t,n,d,x=1)=>{const v=f=>n[f]/d[f]*x,o=v('o'),c=v('c'),h=v('h'),l=v(
 /* DXY from Hyperliquid's euro, yen and pound perps (83% of the index), with ICE's weights. r = the krona, franc and Canadian dollar part, held
    at its latest daily value. get(tf, ccy) = candles. Weeks and months are built from days, so they start on Mondays and the 1st */
 const FX=['FX:EUR','FX:JPY','FX:GBP'],FXR=1.1355;
-function dxyBuild(get,tf,r){const big=tf==='1w'||tf==='1M',src=big?'1d':tf,[E,J,G]=FX.map(k=>get(src,k));if(!E||!J||!G)return null;const jm=new Map(J.map(k=>[k.t,k])),gm=new Map(G.map(k=>[k.t,k])),q=(e,j,g)=>50.14348112*Math.pow(e,-.576)*Math.pow(j,.136)*Math.pow(g,-.119)*(r||FXR);
-  let out=[];for(const e of E){const j=jm.get(e.t),g=gm.get(e.t);if(!j||!g)continue;const o=q(e.o,j.o,g.o),c=q(e.c,j.c,g.c);out.push({t:e.t,o,h:Math.max(o,c,q(e.l,j.c,g.c)),l:Math.min(o,c,q(e.h,j.c,g.c)),c,v:0})}
+function dxyBuild(get,tf,r){const big=tf==='1w'||tf==='1M',src=big?'1d':tf,[E,J,G]=FX.map(k=>get(src,k));if(!E||!J||!G)return null;const q=(e,j,g)=>50.14348112*Math.pow(e,-.576)*Math.pow(j,.136)*Math.pow(g,-.119)*(r||FXR);
+  /* a quiet pair has no candle for that time: carry its last close */
+  const ts=[...new Set([E,J,G].flatMap(a=>a.map(k=>k.t)))].sort((a,b)=>a-b),fill=a=>{const m=new Map(a.map(k=>[k.t,k]));let c=null;return ts.map(t=>{const k=m.get(t);if(k){c=k.c;return k}return c==null?null:{t,o:c,h:c,l:c,c}})},[e_,j_,g_]=[E,J,G].map(fill);
+  let out=[];for(let i=0;i<ts.length;i++){const e=e_[i],j=j_[i],g=g_[i];if(!e||!j||!g)continue;const o=q(e.o,j.o,g.o),c=q(e.c,j.c,g.c);out.push({t:e.t,o,h:Math.max(o,c,q(e.l,j.c,g.c)),l:Math.min(o,c,q(e.h,j.c,g.c)),c,v:0})}
   if(big){const m=new Map();for(const k of out){const s=pStart(k.t,tf==='1w'?'1W':'1M'),b=m.get(s);if(!b)m.set(s,Object.assign({},k,{t:s}));else{b.h=Math.max(b.h,k.h);b.l=Math.min(b.l,k.l);b.c=k.c}}out=[...m.values()]}
   return out.length?out:null}
 function idxBuild(cg,g,get){
