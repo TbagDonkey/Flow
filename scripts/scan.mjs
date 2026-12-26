@@ -58,9 +58,11 @@ if (!cg) try {
 try { const d = (await J('https://api.coingecko.com/api/v3/global', CGH)).data, t = d.total_market_cap.usd, p = d.market_cap_percentage || {}; g = { total: t, usdt: t * (p.usdt || 0) / 100, usdc: t * (p.usdc || 0) / 100, t: T0 } } catch (e) { }
 
 /* candles: every watchlist coin and the index components, all timeframes, from each coin's main venue */
-const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s)); coins.add('PAXG'); DVC.FX.forEach(x => coins.add(x));
-const jobs = []; for (const c of coins) { const p = prim(c); if (!p) continue; for (const tf of DVC.TFS) jobs.push([c, tf, p]) }
-await pool(jobs, 6, async ([c, tf, p]) => { const cs = await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m); if (cs.length > 20) CS.set(c + '|' + tf, { cs, v: p.v, sc: DVC.divScan(cs, tf) }) });
+const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s)); coins.add('PAXG');
+/* Hyperliquid limits requests per minute and the end of the queue loses out, so DXY's three pairs go first, on the timeframes that can ping */
+const jobs = []; for (const c of DVC.FX) { const p = prim(c); if (p) for (const tf of ['30m', '4h', '12h', '1d']) jobs.push([c, tf, p]) }
+let lost = 0; for (const c of coins) { const p = prim(c); if (!p) continue; for (const tf of DVC.TFS) jobs.push([c, tf, p]) }
+await pool(jobs, 6, async ([c, tf, p]) => { let cs; try { cs = await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m) } catch (e) { lost++; throw e } if (cs.length > 20) CS.set(c + '|' + tf, { cs, v: p.v, sc: DVC.divScan(cs, tf) }) });
 if (cg && g) for (const tf of DVC.TFS) { const O = DVC.idxBuild(cg.a, g, s => { const e = CS.get(s + '|' + tf); return e && e.v === 'bn' ? e.cs : null }); if (O) for (const k of DVC.IDX) if (O[k] && O[k].length >= 30) CS.set(k + '|' + tf, { cs: O[k], v: 'idx', sc: DVC.divScan(O[k], tf) }) }
 /* DXY: the krona, franc and Canadian dollar part comes from daily rates (Federal Reserve, via the datasets repo), read once a day */
 let fx = old.fx || null;
@@ -71,7 +73,7 @@ if (!fx || T0 - fx.t > DAY) try {
 } catch (e) { console.log('fx rates', e.message) }
 for (const tf of DVC.TFS) { const cs = DVC.dxyBuild((t, c) => { const e = CS.get(c + '|' + t); return e && e.cs }, tf, fx && fx.r); if (cs && cs.length >= (tf === '1M' ? 1 : 30)) CS.set('DXY|' + tf, { cs, v: 'idx', sc: DVC.divScan(cs, tf) }) }
 const isIdx = c => DVC.IDX.includes(c);
-console.log(`candles: ${CS.size} coin-timeframes from ${jobs.length} jobs, Binance via ${HO.bn}`);
+console.log(`candles: ${CS.size} coin-timeframes from ${jobs.length} jobs (${lost} failed), Binance via ${HO.bn}`);
 
 /* POCs per exchange for the watchlist, kept across runs; the first build is spread over runs (4 minutes of fetching each) */
 const LV = old.lv || {};
