@@ -11,6 +11,7 @@ const OUT = process.argv[2] || 'out', T0 = Date.now(), MIN = 60000, H = 36e5, DA
 const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const DVC = new Function('return ' + html.match(/\/\*DVCORE:BEGIN\*\/([\s\S]*?)\/\*DVCORE:END\*\//)[1])();
+const PTC = new Function('return ' + html.match(/\/\*PTCORE:BEGIN\*\/([\s\S]*?)\/\*PTCORE:END\*\//)[1])();
 const WATCH = (html.match(/const WATCH='([^']+)'/) || [, ''])[1].split(' ').filter(Boolean);
 const SRC = {}, sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
@@ -119,6 +120,22 @@ const lvOf = (c, prims) => { const d = CS.get(c + '|1d'), w = CS.get(c + '|1w'),
 const fmt = (c, p) => { if (p == null || !isFinite(p)) return '–'; if (isIdx(c)) return c.endsWith('.D') ? p.toFixed(3) + '%' : p >= 1e12 ? '$' + (p / 1e12).toFixed(3) + 'T' : '$' + (p / 1e9).toFixed(1) + 'B'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
 const mins = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm' };
 
+/* a coin's other signals when a divergence triggers: its other live divergences, plus patterns past their level from the pattern
+   scanner's last save (3 hours old at most). Logged as counts, to see whether stacked setups win more */
+let PJ; const DS = new Map();
+const pats = async () => { if (PJ === undefined) try { PJ = await J(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'TbagDonkey/Flow'}/patterns/patterns.json?t=${T0}`); if (!(T0 - PJ.t < 3 * H)) PJ = null } catch (e) { PJ = null } return PJ };
+async function stackAt(c, t) {
+  const P = await pats(); if (!P) return null; const L = lvOf(c), px = pxOf(c);
+  if (!DS.has(c)) { const D = []; for (const tf of DVC.TFS) { const e = CS.get(c + '|' + tf); if (!e) continue; for (const side of ['bull', 'bear']) { const s = e.sc.sides[side].setup; if (!s) continue;
+    let fo = null; try { fo = await DVC.flow(J, HO, c, Object.assign({}, s, { tt: s.state === 'trig' ? s.tt : T0 }), e.cs, syms(c)) } catch (er) { }
+    D.push({ tf, side, d: side === 'bull' ? 1 : -1, f: DVC.sigFlow(fo && fo.verdict), at: Math.abs(px - s.pb) <= 3 * e.sc.atr && DVC.near(L, s.pb, e.sc.atr, 1).length > 0 }) } } DS.set(c, D) }
+  const S = DS.get(c).filter(x => !(x.tf === t.tf && x.side === t.side)), C = P.c[c];
+  if (C) for (const tf of PTC.TFS) { const e = C.tf[tf]; if (!e || T0 > e.ce + 3 * PTC.TF[tf].ms) continue; for (const p of e.p) {
+    const d = p.st ? p.d : p.br && p.br.t > e.ce ? p.br.d : 0; if (!d || (p.st && (!PTC.alive(p, px) || !PTC.fresh(p, tf, T0)))) continue;
+    const w = P.fw && P.fw[[c, tf, p.n, p.kt].join('|')], f = P.fl && P.fl[c + '|' + p.id]; S.push({ d, pat: 1, f: DVC.sigFlow(f && f.verdict, p.st && w && !w.e && w.s) }) } }
+  return DVC.agree(S, t.side === 'bull' ? 1 : -1);
+}
+
 /* triggers since the last run, logged with flow; results of open trades */
 const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
 for (const k in SENT) if (SENT[k] < T0 - 7 * DAY) delete SENT[k];
@@ -131,7 +148,8 @@ for (const c of shown) for (const tf of DVC.TFS) {
     if (t.tt <= since || t.tt > T0) continue; const id = k + '|' + t.side + '|' + t.tb; if (LOG.some(x => x.id === id)) continue;
     const L = lvOf(c), lv = DVC.near(L, t.pb, t.atr, 1), tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t);
     let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
-    LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'open', src: 'gh' });
+    let sk = null; if (!isIdx(c)) try { sk = await stackAt(c, t) } catch (er) { }
+    LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), sk, res: 'open', src: 'gh' });
     if (DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T'] && !NOPING.has(c)) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
