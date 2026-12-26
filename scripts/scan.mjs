@@ -150,7 +150,7 @@ for (const c of shown) for (const tf of DVC.TFS) {
     let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
     let sk = null; if (!isIdx(c)) try { sk = await stackAt(c, t) } catch (er) { }
     LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), sk, res: 'open', src: 'gh' });
-    if (DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T'] && !NOPING.has(c)) {
+    if (!t.rs && DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T'] && !NOPING.has(c)) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
     }
