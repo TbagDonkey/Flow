@@ -73,6 +73,10 @@ td.n,th.n{text-align:right}
 #wlT td.lab{font-weight:600}
 th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}th[aria-sort=ascending],th[aria-sort=descending]{color:var(--ink)}
 .pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;background:#22272d}
+.cks{display:grid;gap:6px}.ck{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}.ck.a{border-color:#6b5a26}
+.ck summary,.ck li{display:grid;grid-template-columns:130px minmax(0,1fr) 170px 215px;gap:4px 14px;align-items:center;padding:9px 0}.ck summary{cursor:pointer;list-style:none}.ck summary::-webkit-details-marker{display:none}
+.ck ul{list-style:none;margin:0;padding:0;font-size:14px}.ck li{border-top:1px solid #1e2226;padding:7px 0}.ck .ckr{text-align:right}.ck .sts{color:var(--ink);font-weight:600}.ck .cki{text-align:right;font-weight:700}.ck .ckd .more{margin:4px 0 12px}.ck .ckd p{margin:6px 0}
+@media(max-width:760px){.ck summary{grid-template-columns:minmax(0,1fr) auto}.ck summary .ckb,.ck summary .ckr{grid-column:1/-1}.ck summary .ckn{grid-column:2;grid-row:1;text-align:right}.ck .ckr{text-align:left}.ck .ckr:empty{display:none}.ck li{grid-template-columns:18px minmax(0,1fr) auto}.ck li .ckb{grid-column:2/-1}.ck li .ckr{grid-column:2}}
 .pill.up{background:#0f3a2b}.pill.dn{background:#43182a}
 details.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.help summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -198,9 +202,9 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 </main>
 <main id="vDiv" hidden>
   <section class="band">
-    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Divergence scanner</h1><p class="small" style="margin:0;max-width:95ch">RSI divergences into POCs and key levels, refreshing all the time. A coin jumps to the top, highlighted, when a divergence is forming, waiting or triggering near a level, with price still close to it. <b>A setups</b> (at a level with flow backing them) come first and are the only ones that alert; 5m and 15m sit below 30m and up. Click a coin for its live flow.</p><p class="small" id="dvWk" style="margin:8px 0 0"></p></div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button></div><div class="seg" role="group" aria-label="List" id="dvMode"><button data-m="list">All coins</button><button data-m="active" title="Every coin in a divergence off a level that RSI has not yet reset through 50">Active divs</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
-    <div class="scroll" style="margin-top:12px"><table id="dvT" class="sc"></table></div>
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Divergence scanner</h1><p class="small" style="margin:0;max-width:95ch">One card per coin, with its RSI divergences and chart patterns stacked and marked with or against flow. <b>A setups</b> (a divergence at a level with flow backing it) come first and are the only ones that alert, then the coins with the most signals flow agrees with. <b>Mixed</b> means flow backs strong signals both ways. Tap a coin for the rest.</p><p class="small" id="dvWk" style="margin:8px 0 0"></p></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button></div><div class="seg" role="group" aria-label="List" id="dvMode"><button data-m="list" title="One card per coin, with its divergences and patterns stacked">By coin</button><button data-m="active" title="Every coin in a divergence off a level that RSI has not yet reset through 50">Active divs</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
+    <div id="dvCards" class="cks" style="margin-top:12px"></div><details class="mini" id="dvQuiet"></details><div class="scroll" id="dvAct" style="margin-top:12px" hidden><table id="dvT" class="sc"></table></div>
     <p class="note" id="dvNote"></p>
     <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="dvSetB"></div></details>
     <details class="help" style="margin-top:8px" id="dvLogD"><summary>Trigger log and hit rates</summary><div id="dvLog"></div></details>
@@ -236,8 +240,8 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <p class="note" id="ixNote"></p>
   </section>
   <section class="band" style="padding-top:0">
-    <h2>Levels and divergences</h2>
-    <div class="scroll"><table id="ixDv" class="sc"></table></div>
+    <h2>Signals per index</h2>
+    <div id="ixDv" class="cks"></div>
     <p class="note" id="ixDvNote"></p>
   </section>
 </main>
@@ -1612,10 +1616,14 @@ function scanSide(cs,R,nC,sd){
     return 'armed'};
   /* S.last = the newest divergence in the leg still running (RSI not back through 50): set, or triggered and not failed */
   for(let i=15;i<nC;i++){S.T=null;const ev=step(S,i,true);if(ev==='trig')trig.push(S.T);
+    /* S.X = the last divergence that broke: price made a new low before it triggered, or closed below its low after. S.D = newest div candle */
+    const was=S.last;
+    if(ev==='div'){S.X=null;S.D=i}
     if(ev==='div')S.last={k:'set',ia:S.B.ai,pa:S.B.ap,ra:S.B.ar,ib:S.B.i,pb:S.B.p,rb:S.B.r,bt:S.B.bt};
     else if(ev==='trig')S.last=Object.assign({k:'trig'},S.T);
     else if(ev==='broken'||ev==='stale'||ev==='reset'||!S.A)S.last=null;
-    else if(S.last&&S.last.k==='trig'&&C(i)<S.last.pb)S.last=null}
+    else if(S.last&&S.last.k==='trig'&&C(i)<S.last.pb){S.X=Object.assign({},was,{x:i});S.last=null}
+    if(ev==='broken'&&was)S.X=Object.assign({},was,{x:i})}
   const cl=o=>o&&Object.assign({},o),closed={A:cl(S.A),B:cl(S.B)};let live=null;
   if(nC<cs.length){const L={A:cl(S.A),B:cl(S.B)};live=step(L,nC,false);if(live==='div')closed.liveB=L.B;if(live==='trig')closed.liveT=L.T}
   const un=v=>sd>0?v:-v;
@@ -1623,7 +1631,7 @@ function scanSide(cs,R,nC,sd){
   const B=closed.B&&{side:sd>0?'bull':'bear',ia:closed.B.ai,pa:un(closed.B.ap),ra:sd>0?closed.B.ar:100-closed.B.ar,ib:closed.B.i,pb:un(closed.B.p),rb:sd>0?closed.B.r:100-closed.B.r,bt:un(closed.B.bt)};
   const LB=closed.liveB&&{side:sd>0?'bull':'bear',ia:closed.liveB.ai,pa:un(closed.liveB.ap),ra:sd>0?closed.liveB.ar:100-closed.liveB.ar,ib:closed.liveB.i,pb:un(closed.liveB.p),rb:sd>0?closed.liveB.r:100-closed.liveB.r,bt:un(closed.liveB.bt)};
   const LG=S.last&&Object.assign(fix(S.last),{k:S.last.k});
-  return {armed:!!closed.A,B,live,LB,LT:fix(closed.liveT),trig:trig.map(fix),leg:LG};
+  return {armed:!!closed.A,B,live,LB,LT:fix(closed.liveT),trig:trig.map(fix),leg:LG,D:S.D,X:S.X&&Object.assign(fix(S.X),{k:S.X.k,x:S.X.x})};
 }
 /* scan one coin + timeframe. Returns the current setup (forming / set / about to trigger / triggered recently) for each side */
 function divScan(cs,tf,now){
@@ -1635,10 +1643,13 @@ function divScan(cs,tf,now){
     if(s.live==='trig'&&s.LT)st=Object.assign({state:'trig_live'},s.LT);
     else if(s.live==='div'&&s.LB)st=Object.assign({state:'forming'},s.LB);
     else if(s.B)st=Object.assign({state:'set'},s.B);
-    else if(lastT&&nC-1-lastT.it<3)st=Object.assign({state:'trig'},lastT);
+    else if(lastT&&nC-1-lastT.it<3&&!(s.X&&s.X.ib===lastT.ib))st=Object.assign({state:'trig'},lastT);
     if(st){st.tf=tf;st.tb=cs[st.ib].t;st.ta=cs[st.ia]?cs[st.ia].t:st.tb;st.ext=st.state==='forming'?st.pb:st.pb;st.closeAt=tfEnd(cs[cs.length-1].t,tf)}
     let leg=null;if(s.leg){leg=Object.assign({state:s.leg.k,tf,tb:cs[s.leg.ib].t},s.leg);if(s.leg.k==='trig'){leg.tt=tfEnd(cs[s.leg.it].t,tf);leg.entry=cs[s.leg.it].c}}
-    out.sides[side]={armed:s.armed,setup:st,leg}}
+    out.sides[side]={armed:s.armed,setup:st,leg,D:s.D,X:s.X}}
+  /* a broken div stays listed for 20 candles, or until a newer div on either side of this chart */
+  for(const side of ['bull','bear']){const o=out.sides[side],q=out.sides[side==='bull'?'bear':'bull'],X=o.X,newer=z=>z.D>X.x||(z.setup&&z.setup.ib>=X.x&&z.setup.state==='forming');
+    if(X&&nC-1-X.x<20&&!newer(o)&&!newer(q))o.broke={tf,side,k:X.k,pb:X.pb,tb:cs[X.ib].t,at:tfEnd(cs[X.x].t,tf),left:20-(nC-1-X.x)};delete o.X;delete o.D}
   return out}
 /* trade result after a trigger: win at the target, fail on a close beyond the div low, expired after 60 candles */
 function outcome(cs,t,target){
@@ -1751,12 +1762,22 @@ const rewardRisk=(entry,pb,tg)=>tg==null||entry==null||!(Math.abs(entry-pb)>0)?n
 const NOWK=new Set([...STK,'SP500','XYZ100','CL','GOLD','SILVER']);
 const wkOk=(wk,now)=>!!wk&&wk.n>=3&&(now||Date.now())-wk.w<8*DAY;
 const wkFit=(wk,c,side,now)=>!wkOk(wk,now)||!wk.st||NOWK.has(c)?null:(wk.st>0)===(side==='bull')?'with':'against';
+/* one coin's signals stacked, divergences and patterns alike. sig = {d: 1 bullish / -1 bearish, f: with / against / mixed / unknown (null = not
+   read yet), at: div at a level, pat: pattern}. sigFlow: a followed pattern's flow colour now, else the reading behind the signal */
+const sigFlow=(verdict,colour)=>colour?({g:'with',b:'with',o:'against',r:'against'}[colour]||'mixed'):verdict?({backs:'with',against:'against',mixed:'mixed'}[verdict]||'unknown'):null;
+/* w / a / m / u = signals flow is with, against, mixed on, unknown for. lean = which way flow points across them. clash = flow backs strong signals both ways */
+function stackOf(S){const n=f=>S.filter(x=>x.f===f).length,strong=d=>S.some(x=>x.d===d&&x.f==='with'&&(x.at||x.pat));
+  return {n:S.length,w:n('with'),a:n('against'),m:n('mixed'),u:n('unknown'),up:S.filter(x=>x.d>0).length,dn:S.filter(x=>x.d<0).length,
+    lean:Math.sign(S.reduce((q,x)=>q+(x.f==='with'?x.d:x.f==='against'?-x.d:0),0)),clash:strong(1)&&strong(-1)}}
+/* the coin's other signals at a trigger, for the log: n same way, w of them with flow behind them, o the other way, ow of them with flow */
+function agree(S,d){const c=(e,f)=>S.filter(x=>x.d===e&&(!f||x.f==='with')).length;return {n:c(d),w:c(d,1),o:c(-d),ow:c(-d,1)}}
 const WKN={'1':'Risk-on','0':'Neutral','-1':'Risk-off'};
 const VERDICT={backs:'Flow backs it',mixed:'Flow mixed',against:'Flow against it',unknown:'Flow unknown'};
 /* hit rates from the trigger log, grouped the ways that help answer "is it the flow?" */
 function hitRates(log){const g={},add=(k,e)=>{const r=g[k]||(g[k]={n:0,w:0,f:0,x:0,o:0});r.n++;if(e.res==='win')r.w++;else if(e.res==='fail')r.f++;else if(e.res==='expired')r.x++;else r.o++};
   for(const e of log){add('All',e);if(isA(e.lvl,e.fv)){add('A setups',e);add(FAST.has(e.tf)?'A setups, 5m and 15m':'A setups, 30m and up',e);if(e.wk)add('A setups '+e.wk+' the weekly tier',e)}
-    add(e.lvl?'At a level':'No level',e);if(!e.lvl)continue;add(VERDICT[e.fv||'unknown'],e);add((TF[e.tf]||{}).g==='scalp'?'Scalp (5m to 30m)':'Swing (4h and up)',e);add('TF '+e.tf,e);add(e.cvd?'With CVD div':'No CVD div',e);
+    add(e.lvl?'At a level':'No level',e);if(!e.lvl)continue;if(e.sk&&e.fv!=='unknown'){add('Stack: '+(e.sk.w>=2?'2 or more others agree':e.sk.w?'1 other agrees':'no others agree'),e);if(e.sk.ow)add('Stack: flow backs something the other way',e)}
+    add(VERDICT[e.fv||'unknown'],e);add((TF[e.tf]||{}).g==='scalp'?'Scalp (5m to 30m)':'Swing (4h and up)',e);add('TF '+e.tf,e);add(e.cvd?'With CVD div':'No CVD div',e);
     (e.fc||[]).forEach(([k,v])=>add(({spot:'Spot',perp:'Perps',oi:'OI',fund:'Funding',abs:'Absorption',turn:'Turn'}[k]||k)+(v>0?' for':v<0?' against':' neutral'),e))}
   return g}
 /* ---- indexes (TOTAL, TOTAL2, TOTAL3, OTHERS, USDT.D, USDC.D) built from the top coins' candles. cg = CoinGecko rows in market cap
@@ -1781,7 +1802,7 @@ function idxBuild(cg,g,get){
     O.OTHERS.push(mk(ot.o,ot.h,ot.l,ot.c));
     for(const [k,m] of [['USDT.D',g.usdt],['USDC.D',g.usdc]])if(m>0)O[k].push(mk(m/tot.o*100,m/tot.l*100,m/tot.h*100,m/tot.c*100))}
   return O}
-return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,VERDICT,hitRates,IDX,idxBuild,STK};
+return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,idxBuild,STK};
 })()/*DVCORE:END*/;
 
 /* ---------- Scanner tab: RSI divergences into POCs and key levels ----------
@@ -1791,7 +1812,7 @@ return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadU
    70), cached in this browser and merged with what the GitHub scanner saved. Coins with a divergence near a level go to the
    top; alerts fire only then. */
 const DV={o:Object.assign({uni:'watch',k:1,alert:false,idx:true,tf:{},ven:{},new:{},naked:{},tapped:{},mon:true,wo:true,mo:true,yo:true},LS.get('dv.o',{})),
-  cs:new Map(),uni:{},uniT:0,lv:{},lvT:{},fl:new Map(),log:LS.get('dv.log',[]),sent:LS.get('dv.sent',{}),rec:null,g:null,gT:0,busy:false,start:now(),rlast:0,idx:{},q:0};
+  cs:new Map(),uni:{},uniT:0,lv:{},lvT:{},fl:new Map(),log:LS.get('dv.log',[]),sent:LS.get('dv.sent',{}),rec:null,g:null,gT:0,busy:false,start:now(),rlast:0,idx:{},q:0,op:new Set()};
 DV.o.idx=true;if(DV.o.uni!=='top'&&DV.o.uni!=='stocks')DV.o.uni='watch';DVC.TFS.forEach(t=>{if(DV.o.tf[t]==null)DV.o.tf[t]=true});DVC.VENS.forEach(v=>{if(DV.o.ven[v]==null)DV.o.ven[v]=true});
 DVC.PER.forEach(p=>{if(DV.o.new[p]==null)DV.o.new[p]=true;if(DV.o.naked[p]==null)DV.o.naked[p]=true;if(DVC.TAPPER.includes(p)&&DV.o.tapped[p]==null)DV.o.tapped[p]=true});
 const dvSave=()=>LS.set('dv.o',DV.o);
@@ -1826,7 +1847,9 @@ async function dvLevels(c){if(isIdx(c)||now()-(DV.lvT[c]||0)<18e5)return;DV.lvT[
   csPut('dvlv:'+c,{t:now(),lv:L}).catch(()=>{});dvRender(true)}
 /* index candles, rebuilt from the top coins whenever their candles change */
 function dvIdx(tf){if(!DV.o.idx||!SC.cg||!DV.g)return;const O=DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null});if(!O)return;
-  for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<30)continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf)})}}
+  for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<30)continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf)});
+    /* chart patterns on the index candles, once per closed candle */
+    if(PTC.TF[tf]){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
 async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;
   try{await dvUni();const ix=st.view==='idx';if(DV.o.uni==='top'||ix)await scCG();if(ix)await dvGlobal();
     const {all}=dvCoins(),big=all.length>120,jobs=[];
@@ -1845,13 +1868,13 @@ function dvLv(c){const d=DV.cs.get(c+'|1d'),w=DV.cs.get(c+'|1w'),m=DV.cs.get(c+'
 function dvAllPoc(c){const d=DV.cs.get(c+'|1d');return DVC.levels(DV.lv[c],d&&d.cs[d.cs.length-1],dvPx(c),null,null)}
 function dvPx(c){for(const tf of ['5m','15m','30m','4h','1d']){const e=DV.cs.get(c+'|'+tf);if(e&&e.cs.length)return e.cs[e.cs.length-1].c}return null}
 const ST_RANK={trig_live:4,trig:4,forming:3,set:2};
-function dvRow(c){const L=dvLv(c),px=dvPx(c),S=[],armed=[];
+function dvRow(c){const L=dvLv(c),px=dvPx(c),S=[],armed=[],br=[];
   for(const tf of DVC.TFS){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
-    for(const side of ['bull','bear']){const s=e.sc.sides[side];if(s.armed&&!s.setup)armed.push({tf,side});const st=s.setup;if(!st)continue;
-      const nr=px!=null&&Math.abs(px-st.pb)<=3*DV.o.k*e.sc.atr?DVC.near(L,st.pb,e.sc.atr,DV.o.k):[];const x=Object.assign({},st,{c,atr:e.sc.atr,lv:nr,at:nr.length>0,key:c+'|'+tf+'|'+side+'|'+st.tb});if(x.at&&!IDXS.includes(c)){x.f=dvFlow(x);x.A=DVC.isA(true,x.f&&x.f.verdict)}S.push(x)}}
+    for(const side of ['bull','bear']){const s=e.sc.sides[side];if(s.broke)br.push(s.broke);if(s.armed&&!s.setup)armed.push({tf,side});const st=s.setup;if(!st)continue;
+      const nr=px!=null&&Math.abs(px-st.pb)<=3*DV.o.k*e.sc.atr?DVC.near(L,st.pb,e.sc.atr,DV.o.k):[];const x=Object.assign({},st,{c,atr:e.sc.atr,lv:nr,at:nr.length>0,key:c+'|'+tf+'|'+side+'|'+st.tb});if((x.at||WSET.has(c)||DV.op.has(c))&&!IDXS.includes(c)){x.f=dvFlow(x);x.A=DVC.isA(x.at,x.f&&x.f.verdict)}S.push(x)}}
   S.sort((a,b)=>(!!b.A-!!a.A)||(b.at-a.at)||(DVC.FAST.has(a.tf)-DVC.FAST.has(b.tf))||(ST_RANK[b.state]-ST_RANK[a.state])||(DVC.TF[b.tf].ms-DVC.TF[a.tf].ms));
   let nl=null;for(const x of L)if(px&&(!nl||Math.abs(x.p-px)<Math.abs(nl.p-px)))nl=x;
-  return {c,px,S,armed,nl,nlp:nl&&px?(nl.p/px-1)*100:null,top:S[0]||null}}
+  return {c,px,S,armed,br:br.sort((a,b)=>b.at-a.at),nl,nlp:nl&&px?(nl.p/px-1)*100:null,top:S[0]||null}}
 /* entry (the trigger level until it has triggered), target and reward for risk of a setup, on the same POCs the log uses */
 function dvRR(s){if(isIdx(s.c))return null;const e=s.entry!=null?s.entry:s.bt,tg=DVC.target(dvAllPoc(s.c),{side:s.side,entry:e,atr:s.atr});return tg?{tg,x:DVC.rewardRisk(e,s.pb,tg.p)}:null}
 const dvRRTxt=s=>{const q=dvRR(s);if(!q||q.x==null)return `<span class="mute small">${DV.lv[s.c]?'no target':'loading…'}</span>`;const x=q.x;return `<b class="${x<1?'warn':''}" title="${esc(`Reward for each 1 risked, from ${s.entry!=null?'the trigger close':'the trigger level'} to ${q.tg.name} ${dvP(q.tg.p)}, stop at ${dvP(s.pb)}`)}">${x>=10?x.toFixed(0):x.toFixed(1)}</b> <span class="mute small">to ${dvP(q.tg.p)}</span>`};
@@ -1863,9 +1886,11 @@ function dvWkRender(){const w=DV.rec&&DV.rec.wk,el=$('#dvWk');if(!el)return;if(!
   el.title=w.r.map(x=>(x[1]>0?'+ ':x[1]<0?'- ':'0 ')+x[0]+': '+x[2]).join('\n')}
 /* flow reading for setups at a level, cached per setup for a minute (5 minutes on 4h and up) */
 function dvFlow(s){if(isIdx(s.c))return null;const k=s.key+'|'+s.state,f=DV.fl.get(k);
-  if(f&&(f.o||f.p)&&now()-f.t<(DVC.TF[s.tf].g==='scalp'?6e4:3e5))return f.o;
+  if(f&&(f.o||f.p)&&now()-f.t<(DVC.TF[s.tf].g==='scalp'&&s.at!==false?6e4:3e5))return f.o;
+  /* a few at a time, setups at a level first */
+  if((!f||!f.p)&&DV.q>=(s.at===false?3:8))return f&&f.o;
   if(!f||!f.p){const e=DV.cs.get(s.c+'|'+s.tf);if(!e)return f&&f.o;const t=Object.assign({},s,{tt:s.state==='trig'?s.tt:now()});
-    const x={t:now(),o:f&&f.o,p:DVC.flow(dvJ,DVHO,s.c,t,e.cs,dvSyms(s.c)).then(o=>{x.o=o;x.p=null;x.t=now();dvRender(true)},()=>{x.p=null})};DV.fl.set(k,x)}
+    DV.q++;const x={t:now(),o:f&&f.o,p:DVC.flow(dvJ,DVHO,s.c,t,e.cs,dvSyms(s.c)).then(o=>{x.o=o},()=>{}).finally(()=>{DV.q--;x.p=null;x.t=now();dvRender(true)})};DV.fl.set(k,x)}
   return f&&f.o}
 /* trigger log: every trigger seen while the page is open (at a level or not, so they can be compared), its flow and result */
 async function dvTrades(){const L=DV.log,T=now();let ch=false;
@@ -1873,7 +1898,7 @@ async function dvTrades(){const L=DV.log,T=now();let ch=false;
     for(const t of e.sc.trig){if(t.tt<DV.start-DVC.TF[tf].ms*2||t.tt>T)continue;const id=c+'|'+tf+'|'+t.side+'|'+t.tb;if(L.some(x=>x.id===id)||(DV.rec&&(DV.rec.log||[]).some(x=>x.id===id)))continue;
       if(!isIdx(c))await dvLevels(c);const lv=DVC.near(dvLv(c),t.pb,t.atr,DV.o.k),tg=DVC.target(isIdx(c)?dvLv(c):dvAllPoc(c),t);
       let fo=null;if(!isIdx(c))try{fo=await DVC.flow(dvJ,DVHO,c,t,e.cs,dvSyms(c))}catch(er){}
-      L.push({id,c,tf,side:t.side,tb:t.tb,tt:t.tt,pb:t.pb,entry:t.entry,atr:t.atr,lvl:lv[0]?lv[0].name:null,lp:lv[0]?lv[0].p:null,tg:tg?tg.p:null,tgn:tg?tg.name:null,fv:fo?fo.verdict:'unknown',fc:fo?fo.c.map(x=>[x.k,x.v]):[],cvd:fo?!!fo.cvd:false,wk:DVC.wkFit(DV.rec&&DV.rec.wk,c,t.side),res:'open',src:'page'});ch=true;
+      L.push({id,c,tf,side:t.side,tb:t.tb,tt:t.tt,pb:t.pb,entry:t.entry,atr:t.atr,lvl:lv[0]?lv[0].name:null,lp:lv[0]?lv[0].p:null,tg:tg?tg.p:null,tgn:tg?tg.name:null,fv:fo?fo.verdict:'unknown',fc:fo?fo.c.map(x=>[x.k,x.v]):[],cvd:fo?!!fo.cvd:false,wk:DVC.wkFit(DV.rec&&DV.rec.wk,c,t.side),sk:dvStackLog(c,t),res:'open',src:'page'});ch=true;
       if(DVC.isA(lv[0],fo&&fo.verdict)){DV.cur=c;dvAlert(id+'|T',`A setup: ${c} ${tf} ${t.side==='bull'?'bullish':'bearish'} divergence TRIGGERED`,`Closed ${t.side==='bull'?'above':'below'} ${dvP(t.bt)} at ${dvP(t.entry)}. Level: ${lv[0].name} ${dvP(lv[0].p)}.${tg?' Target '+dvP(tg.p)+' ('+tg.name+').':''} Stop ${t.side==='bull'?'below':'above'} ${dvP(t.pb)}.${fo?' '+DVC.VERDICT[fo.verdict]+'.':''}`)}}}
   for(const x of L){if(x.res!=='open')continue;const e=DV.cs.get(x.c+'|'+x.tf);if(!e)continue;const o=DVC.outcome(e.cs,x,x.tg);if(o.res!==x.res){Object.assign(x,o);ch=true}else if(o.mfe!=null)x.mfe=o.mfe}
   if(ch){DV.log=L.filter(x=>x.tt>T-90*864e5).slice(-1500);LS.set('dv.log',DV.log)}}
@@ -1904,27 +1929,64 @@ function dvRenderActive(list){const A=dvActive(list);
 function dvRender(force){
   const IXV=st.view==='idx';if((st.view!=='div'&&!IXV)||(!force&&now()-DV.rlast<1500))return;DV.rlast=now();
   if(!IXV)dvWkRender();
-  if(!IXV&&DV.o.mode==='active'){const {shown}=dvCoins();dvRenderActive(shown);dvLogRender();return}
+  const act=!IXV&&DV.o.mode==='active';if(!IXV){$('#dvAct').hidden=!act;$('#dvCards').hidden=$('#dvQuiet').hidden=act}
+  if(act){const {shown}=dvCoins();dvRenderActive(shown);dvLogRender();return}
   const {shown}=dvCoins(),list=IXV?DVC.IDX.concat(IDXS):shown,rows=list.map(dvRow).filter(r=>r.px!=null||(!isIdx(r.c)&&(!DV.uni.bn||dvPrim(r.c))));
-  const score=r=>r.top?(r.top.A?400:0)+(r.top.at?200:0)+(DVC.FAST.has(r.top.tf)?0:100)+ST_RANK[r.top.state]*10:r.armed.length?10:0;
-  rows.sort((a,b)=>score(b)-score(a)||(a.nlp==null)-(b.nlp==null)||Math.abs(a.nlp||0)-Math.abs(b.nlp||0));
-  const lvTxt=x=>`${esc(x.name)} <b>${dvP(x.p)}</b>`;
-  const body=rows.map(r=>{DV.cur=r.c;const s=r.top,idx=isIdx(r.c);let set='',lev='',fl='';
-    if(s){const ex=r.S.slice(1,3).map(x=>`<div class="small mute">${x.tf} ${SIDE(x.side).toLowerCase()} ${x.at?'at a level':'(no level)'}, ${dvState(x)}</div>`).join('');
-      set=`${s.A&&!IXV?A_PILL:''}<span class="pill ${s.side==='bull'?'up':'dn'}">${s.tf} ${SIDE(s.side)}</span> <span class="small">${dvState(s)}</span>${IXV?'':dvWkTag(s)}${s.at?'':' <span class="small mute">no level near</span>'}${ex}`;
-      if(s.at){const x=s.lv[0];lev=`${lvTxt(x)} <span class="mute small">${x.d.toFixed(1)} ATR from the ${s.side==='bull'?'low':'high'} ${dvP(s.pb)}</span>${s.lv.length>1?` <span class="mute small" title="${esc(s.lv.slice(1,8).map(y=>y.name+' '+dvP(y.p)).join('\n'))}">+${s.lv.length-1} more</span>`:''}`;
-        if(!idx){const f=s.f||dvFlow(s);fl=f?`<span class="pill ${f.verdict==='backs'?'up':f.verdict==='against'?'dn':''}" title="${esc(f.c.map(x=>(x.v>0?'+ ':x.v<0?'- ':'0 ')+x.t).join('\n')+'\nFrom: '+f.src.join(', '))}">${DVC.VERDICT[f.verdict]}</span>${f.cvd?' <span class="up small" title="Spot CVD diverged too">CVD ✓</span>':''}`:'<span class="mute small">reading…</span>'}
-        else fl='<span class="mute small">no flow for indexes</span>';
-        if(!IXV)for(const s of r.S){if(!s.A||s.state==='set')continue;const x=s.lv[0];dvAlert(s.state==='trig'||s.state==='trig_live'?s.key+'|T':r.c+'|'+s.tf+'|'+s.side+'|'+s.ta+'|F',`A setup: ${r.c} ${s.tf} ${SIDE(s.side).toLowerCase()} divergence at ${x.name}`,`Level ${dvP(x.p)}. Price ${dvP(r.px)}. ${dvState(s)}.`)}}}
-    else if(r.armed.length)set=`<span class="small mute">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`;
-    if(!lev&&r.nl)lev=`<span class="mute small">nearest</span> ${lvTxt(r.nl)} <span class="mute small">${pct(r.nlp,1)}</span>`;
-    else if(!lev)lev=`<span class="mute small">${idx?'':DV.lv[r.c]?'no level in range':r.S.length||r.armed.length?'levels loading…':'levels load once RSI hits 30 or 70'}</span>`;
-    return `<tr${idx?'':` data-c="${r.c}"`}${s&&s.at?' style="background:#16201b"':''}><td><b>${r.c}</b>${idx?' <span class="mute small">index</span>':''}</td><td class="n">${r.px==null?'…':dvP(r.px)}</td><td style="white-space:normal;min-width:240px">${set||'<span class="mute small">–</span>'}</td><td style="white-space:normal;min-width:220px">${lev}</td>${IXV?'':`<td class="n">${s?dvRRTxt(s):''}</td>`}<td>${fl}</td></tr>`}).join('');
-  $(IXV?'#ixDv':'#dvT').innerHTML=`<thead><tr><th>${IXV?'Index':'Coin'}</th><th class="n">Price</th><th>Divergence</th><th>Level</th>${IXV?'':'<th class="n">Reward / risk</th>'}<th>Flow</th></tr></thead><tbody>`+(body||'<tr><td colspan="6" class="mute">Loading candles…</td></tr>')+'</tbody>';
-  if(IXV){$('#ixDvNote').textContent=`Same scanner reading as the Scanner tab: RSI divergences into POCs, Monday high/low and the opens. Reference only: no alerts, no Discord pings, nothing logged. S&P 500 and XYZ100 are Hyperliquid's index perps; the crypto indexes are rebuilt from the top 30 coins, so they have no volume, POCs or flow.`;renderIdx();return}
-  const nAt=rows.filter(r=>r.top&&r.top.at).length,nA=rows.filter(r=>r.top&&r.top.A).length,rec=DV.rec&&DV.rec.t;
-  $('#dvNote').textContent=`${nA} A setup${nA===1?'':'s'}, ${nAt} at a level right now. ${rows.length} on the list. Candles refresh at every close and about every minute while a divergence is in play. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago.':'GitHub scanner has not saved anything yet.'}`;
+  if(!IXV)for(const r of rows)for(const s of r.S){if(!s.A||s.state==='set')continue;const x=s.lv[0];DV.cur=r.c;dvAlert(s.state==='trig'||s.state==='trig_live'?s.key+'|T':r.c+'|'+s.tf+'|'+s.side+'|'+s.ta+'|F',`A setup: ${r.c} ${s.tf} ${SIDE(s.side).toLowerCase()} divergence at ${x.name}`,`Level ${dvP(x.p)}. Price ${dvP(r.px)}. ${dvState(s)}.`)}
+  const PR=new Map();ptRows(list,true).forEach(p=>(PR.get(p.c)||PR.set(p.c,[]).get(p.c)).push(p));
+  for(const r of rows){r.sig=dvSigs(r,PR.get(r.c)||[]);r.form=(PR.get(r.c)||[]).filter(p=>p.k==='form').sort((a,b)=>a.s.gap-b.s.gap);r.old=(PR.get(r.c)||[]).filter(p=>p.k!=='form'&&!PTC.fresh(p.p,p.tf)).sort((a,b)=>b.p.bt-a.p.bt);r.k=DVC.stackOf(r.sig);r.A=r.sig.some(x=>x.A);r.As=r.sig.some(x=>x.A&&!x.fast)}
+  const busy=rows.filter(r=>r.sig.length||r.br.length),quiet=rows.filter(r=>!r.sig.length&&!r.br.length);
+  /* A setups first (30m and up before 5m and 15m), then most signals with flow, then fewest against. Indexes keep their usual order */
+  if(!IXV)busy.sort((a,b)=>(b.A-a.A)||(b.As-a.As)||(!!b.sig.length-!!a.sig.length)||(b.k.w-a.k.w)||(a.k.a-b.k.a)||(b.sig.length?sigRank(b.sig[0]):-1)-(a.sig.length?sigRank(a.sig[0]):-1)||a.c.localeCompare(b.c));
+  dvStack($(IXV?'#ixDv':'#dvCards'),(IXV?rows:busy).map(r=>dvCard(r,IXV)));
+  const qt=r=>{DV.cur=r.c;return `<b>${r.c}</b> ${r.px==null?'…':dvP(r.px)}${r.armed.length?` <span class="warn">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`:r.nl?` nearest ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}`};
+  if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction only: no alerts, no Discord pings, nothing logged. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, so their wicks and patterns are approximate.';renderIdx();return}
+  $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} coin${quiet.length===1?'':'s'} with no signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
+  const nS=busy.filter(r=>r.sig.length).length,nA=rows.filter(r=>r.A).length,nM=busy.filter(r=>r.k.clash).length,rec=DV.rec&&DV.rec.t,pr=PAT.rec&&PAT.rec.t;
+  $('#dvNote').textContent=`${nS} coins with signals: ${nA} with an A setup, ${nM} mixed. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Forming or older patterns and broken divs are listed but not counted. A broken div drops off when a new div forms on that timeframe, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
   dvLogRender()}
+/* ---- one card per coin ---- */
+/* a coin's signals, best first: live divergences and patterns past their level. r = dvRow, P = its ptRows */
+const sigRank=x=>(x.A?1000:0)+({with:300,mixed:100,against:0}[x.f]??50)+(x.at||x.pat?200:0)+(x.fast?0:50)+x.rk;
+function dvSigs(r,P){const idx=isIdx(r.c)||IDXS.includes(r.c),out=r.S.map(s=>({d:s.side==='bull'?1:-1,side:s.side,tf:s.tf,f:idx?null:DVC.sigFlow(s.f&&s.f.verdict),at:s.at,A:!!s.A&&!idx,fast:DVC.FAST.has(s.tf),rk:ST_RANK[s.state]*5,s}));
+  for(const p of P){if(p.k==='form'||!PTC.fresh(p.p,p.tf))continue;const w=p.p.st&&PAT.rec&&PAT.rec.fw&&PAT.rec.fw[[p.c,p.tf,p.p.n,p.p.kt].join('|')],f=idx?null:ptFlow(p,DV.op.has(p.c)||p.k==='brk'||(WSET.has(p.c)&&!PAT.fq&&!ptFlow(p,false)));
+    out.push({d:p.d,side:p.d>0?'bull':'bear',tf:p.tf,f:idx?null:DVC.sigFlow(f&&f.verdict,w&&!w.e&&w.s),pat:true,fast:false,rk:p.k==='brk'?20:10,p,fo:f,col:w&&!w.e&&w.s})}
+  return out.sort((a,b)=>sigRank(b)-sigRank(a))}
+/* what the log keeps about a coin's other signals when one triggers; nothing if some flow is still unread */
+function dvStackLog(c,t){const S=dvSigs(dvRow(c),ptRows([c],true)).filter(x=>!(x.s&&x.tf===t.tf&&x.side===t.side));return S.some(x=>x.f==null)?null:DVC.agree(S,t.side==='bull'?1:-1)}
+const sigPill=x=>`<span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${SIDE(x.side)}</span>`;
+/* a div's status in words */
+function sigState(s){const w=s.side==='bull'?'above':'below',cl=mins(s.closeAt-now()),b=t=>`<b class="sts">${t}</b>`;
+  return s.state==='forming'?`${b('Forming')}, candle closes in ${cl}`:s.state==='set'?`${b('Formed')}, triggers on a close ${w} ${dvP(s.bt)}`:s.state==='trig_live'?`${b('About to trigger')}, candle closes in ${cl}`:`${b('Triggered')} ${mins(now()-s.tt)} ago`}
+const brkTxt=q=>`div <b class="dn">broke</b> <span class="mute">${mins(now()-q.at)} ago, ${q.k==='trig'?`closed ${q.side==='bull'?'below':'above'} its ${q.side==='bull'?'low':'high'} after triggering`:`new ${q.side==='bull'?'low':'high'} before it triggered`} (${dvP(q.pb)})</span>`;
+function sigTxt(x){
+  if(x.s){const s=x.s,l=s.at&&s.lv[0];return `div ${l?`at ${esc(l.name)} <b>${dvP(l.p)}</b>`:'<span class="mute">with no level near</span>'}, <span class="mute">${sigState(s)}</span>`}
+  const r=x.p,p=r.p;return `${esc(p.n)}, <span class="mute">${p.st?`confirmed ${mins(now()-p.bt)} ago at ${dvP(p.brk)}`:`<span class="warn">broke</span> ${dvP(r.v.lv)} on the ${ptTf(PTC.TF[r.tf].lo)}, ${ptTf(r.tf)} closes in ${mins(r.e.ce+PTC.TF[r.tf].ms-now())}`}</span>`}
+function sigRR(x){if(x.s)return dvRRTxt(x.s);
+  const r=x.p,risk=r.d*(r.px-r.v.stop),q=risk>0?r.d*(r.v.tgt-r.px)/risk:null;return q==null||!(q>=0)?'':`<b class="${q<1?'warn':''}" title="${esc(`Reward for each 1 risked from the price now, to the target at ${dvP(r.v.tgt)}, stop at ${dvP(r.v.stop)}`)}">${q>=10?q.toFixed(0):q.toFixed(1)}</b> <span class="mute small">to ${dvP(r.v.tgt)}</span>`}
+const SIGF={with:['up','✓','With flow'],against:['dn','✕','Against flow'],mixed:['mute','–','Flow mixed'],unknown:['mute','·','No flow data']};
+function sigFl(x){const q=SIGF[x.f],f=x.s?x.s.f:x.fo,why=(f?f.c.map(y=>(y.v>0?'+ ':y.v<0?'- ':'0 ')+y.t).join('\n'):'')+(x.col?`\nSince it confirmed: ${PTCOL[x.col].toLowerCase()}`:'');return q?`<span class="${q[0]}" style="font-size:13px" title="${esc(why.trim())}">${q[2]}</span>`:'<span class="mute small">reading flow…</span>'}
+function dvCard(r,ixv){DV.cur=r.c;const c=r.c,S=r.sig,k=r.k,b=S[0],idx=isIdx(c)||IDXS.includes(c),pl=(n,w)=>`${n} ${w}`,rr=x=>{const t=sigRR(x);return /<b/.test(t)?'<span class="mute small">R:R</span> '+t:t};
+  const noFlow=!idx&&S.length&&k.u===S.length;let tag='',cnt='';
+  if(idx||noFlow){cnt=[k.up&&`<span class="up">${pl(k.up,'bullish')}</span>`,k.dn&&`<span class="dn">${pl(k.dn,'bearish')}</span>`].filter(Boolean).join(', ');if(noFlow)cnt+='<div class="mute small">no flow data</div>';else if(k.n>1)cnt+=`<div class="small ${k.up&&k.dn?'warn':''}">${k.up&&k.dn?'signals split':'signals agree'}</div>`}
+  else if(S.length){const rd=S.filter(x=>x.f==null).length;cnt=[k.w&&`<span class="up">${pl(k.w,'with')}</span>`,k.a&&`<span class="dn">${pl(k.a,'against')}</span>`,k.m&&`<span class="mute">${pl(k.m,'unclear')}</span>`,rd&&`<span class="mute">${pl(rd,'reading')}</span>`].filter(Boolean).join(', ');
+    if(k.clash)tag='<span class="pill" style="background:#3a3216;color:var(--warn)" title="Flow backs strong signals both ways, so leave it alone">Mixed</span> ';
+    cnt+=`<div class="small">${k.lean?`flow leans ${k.lean>0?'buying':'selling'}`:'no clear flow'}</div>`}
+  if(b&&r.br.length)cnt+=`<div class="mute small">${r.br.length} div${r.br.length>1?'s':''} broke</div>`;
+  const inv=c==='USDT.D'||c==='USDC.D'?'<div class="mute small">rising is risk off</div>':'';
+  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${r.px==null?'…':dvP(r.px)}</span>${inv}</span><span class="ckb">${b?`${b.A?A_PILL:''}${tag}${sigPill(b)} ${sigTxt(b)}${idx?'':dvWkTag({c,side:b.side})}`:r.br.length?`<span class="mute">No live signals.</span> <span class="pill">${r.br[0].tf} ${SIDE(r.br[0].side)}</span> ${brkTxt(r.br[0])}`:`<span class="mute">No signals.${r.nl?` Nearest level ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}</span>`}</span><span class="ckr">${b&&!isIdx(c)?rr(b):''}</span><span class="ckn">${cnt}</span>`;
+  let body='';if(DV.op.has(c)){
+    body=S.map(x=>`<li><span class="cki ${(SIGF[x.f]||['mute'])[0]}" aria-hidden="true">${idx?(x.d>0?'▲':'▼'):(SIGF[x.f]||['','…'])[1]}</span><span class="ckb">${x.A?A_PILL:''}${sigPill(x)} ${sigTxt(x)}</span><span class="ckr">${isIdx(c)?'':rr(x)}</span><span class="ckn">${idx?'':sigFl(x)}</span></li>`).join('');
+    body+=r.br.map(q=>`<li class="brk"><span class="cki dn" aria-hidden="true">✕</span><span class="ckb"><span class="pill">${q.tf} ${SIDE(q.side)}</span> ${brkTxt(q)}</span><span class="ckr"></span><span class="ckn mute small">not counted, clears in ${q.left} candle${q.left===1?'':'s'}</span></li>`).join('');
+    body=`<ul>${body}</ul>`+(r.form.length?`<p class="small">Forming, not counted: ${r.form.slice(0,3).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} (${p.d>0?'above':'below'} ${dvP(p.v.lv)}${p.s.gap>0?`, ${(p.s.gap*100).toFixed(1)}% away`:''})`).join('; ')}${r.form.length>3?` and ${r.form.length-3} more`:''}</p>`:'')+(r.old.length?`<p class="small">Older, still in play, not counted: ${r.old.slice(0,4).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} ${p.d>0?'up':'down'}, ${mins(now()-p.p.bt).replace(/ .*/,'')}`).join('; ')}${r.old.length>4?` and ${r.old.length-4} more`:''}</p>`:'')+(isIdx(c)?'':`<button class="more" data-go="${c}">Open ${c}'s live flow</button>`)}
+  return {k:c,cls:r.A?'ck a':'ck',head,body}}
+/* update cards in place, so open ones stay open and a refresh never swallows a click */
+function dvStack(box,L){const E=box._m||(box._m=new Map()),keep=new Set(L.map(x=>x.k));
+  if(!L.length){E.clear();box.innerHTML='<p class="mute">Loading candles and patterns…</p>';return}
+  if(!E.size)box.innerHTML='';for(const [k,e] of E)if(!keep.has(k)){e.remove();E.delete(k)}
+  let at=box.firstChild;for(const x of L){let e=E.get(x.k);if(!e){e=document.createElement('details');e.dataset.k=x.k;e.innerHTML='<summary></summary><div class="ckd"></div>';e.open=DV.op.has(x.k);E.set(x.k,e)}
+    if(e.className!==x.cls)e.className=x.cls;if(e._h!==x.head)e.firstChild.innerHTML=e._h=x.head;if(e._b!==x.body)e.lastChild.innerHTML=e._b=x.body;
+    if(e===at)at=at.nextSibling;else box.insertBefore(e,at)}}
 function dvLogRender(){const box=$('#dvLog');if(!box||!$('#dvLogD').open)return;
   const M=new Map();((DV.rec&&DV.rec.log)||[]).forEach(x=>M.set(x.id,x));DV.log.forEach(x=>{const o=M.get(x.id);if(!o||(o.res==='open'&&x.res!=='open'))M.set(x.id,x)});
   const all=[...M.values()].sort((a,b)=>b.tt-a.tt),H=DVC.hitRates(all);
@@ -2896,6 +2958,8 @@ function stand(p,px){if(p.st||px==null)return null;if((p.hi!=null&&px>p.hi)||(p.
  let b=null;for(const s of p.s){const gap=s.d*(s.lv-px)/px;if(!b||gap<b.gap)b={s,gap}}return b}
 /* is a confirmed pattern still in play at this price? */
 const alive=(p,px)=>px==null||(p.d*(px-p.stop)>0&&p.d*(p.tgt-px)>0);
+/* does a pattern still count as a signal on a coin's card? For 20 of its own candles after it confirmed; after that it is only listed as older */
+const fresh=(p,tf,now)=>!p.st||(now||Date.now())-p.bt<=20*TF[tf].ms;
 /* Target idea, across one coin's charts (L = [{tf,p}]): a lower-timeframe target that lands in the entry zone of an opposite
    higher-timeframe pattern, one that would confirm a higher-timeframe pattern still forming, and higher timeframes pointing the same way */
 function links(x,L){const N=[],rank=t=>TFS.indexOf(t),p=x.p,s=p.st?p.d:null;
@@ -3005,7 +3069,7 @@ function flowCall(k,r){if(!r||r.n<100||r.w<4||r.ar==null)return {k:'early',t:'To
  if(r.e==null)return ok(r.a,r.ar)?{k:'good',t:'Works so far'}:no(r.a,r.ar)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Not proven'};
  return ok(r.a,r.ar)&&ok(r.e,r.er)?{k:'good',t:'Works'}:ok(r.e,r.er)?{k:'mid',t:'Useful, not enough alone'}:no(r.e,r.er)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Adds nothing yet'}}
 
-return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
+return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
 })()/*PTCORE:END*/;
 
 /* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
@@ -3016,36 +3080,39 @@ PTC.TFS.forEach(t=>{if(PAT.o.tf[t]==null)PAT.o.tf[t]=true});PTC.TYPES.forEach(t=
 const ptSave=()=>LS.set('pt.o',PAT.o),ptTf=t=>t==='1d'?'1D':t==='1w'?'1W':t;
 async function ptRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/patterns/patterns.json?t='+Math.floor(now()/60000));if(!j||!j.t)return;PAT.rec=j;SRC['Pattern scanner']='ran '+durS(now()-j.t)+' ago';
   for(const c in j.c)for(const tf in j.c[c].tf){const e=j.c[c].tf[tf],h=PAT.c[c]&&PAT.c[c][tf];if(!h||e.ce>=h.ce)(PAT.c[c]||(PAT.c[c]={}))[tf]=Object.assign({},e,{rt:j.t})}
-  ptRender(true)}catch(e){SRC['Pattern scanner']='not saved yet'}}
+  ptRender(true);if(st.view!=='pat')dvRender(true)}catch(e){SRC['Pattern scanner']='not saved yet'}}
 function ptCoins(){const u=PAT.o.uni,cw=WATCH.filter(c=>!isStk(c));if(u==='stocks')return STOCKS.slice();if(u!=='top')return cw;const s=new Set((SC.cg?SC.cg.filter(x=>x.v>=5e6).map(x=>x.s):Object.keys((PAT.rec&&PAT.rec.c)||{})).filter(c=>!isStk(c)));cw.forEach(c=>s.add(c));return [...s]}
 async function ptPrices(){if(now()-PAT.pxT<15000)return;PAT.pxT=now();try{const m={};(await getJ(DVHO.bn+'/api/v3/ticker/price')).forEach(x=>{m[x.symbol]=+x.price});PAT.px=m}catch(e){}}
 function ptPx(c){const p=dvPrim(c);if(p){if(p.v==='bn'&&PAT.px[p.s])return PAT.px[p.s];if(p.v==='bnp'){const x=REF.bnP.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}if(p.v==='hl'){const x=REF.hl.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}}
   if(PAT.px[c+'USDT'])return PAT.px[c+'USDT'];let b=null;for(const tf in PAT.c[c]||{}){const e=PAT.c[c][tf];if(e.px&&(!b||e.ce>b.ce))b=e}return b&&b.px}
-async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;
+/* the Scanner's cards and the Indexes tab use patterns too, so they keep their coins' charts fresh */
+const ptOn=()=>st.view==='pat'||st.view==='div'||st.view==='idx',ptScope=()=>st.view==='div'?dvCoins().shown:st.view==='idx'?IDXS:ptCoins();
+async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=st.view;
   try{await dvUni();if(PAT.o.uni==='top')await scCG();await ptPrices();ptRender(true);
-    const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptCoins()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
+    const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
     let i=0,n=0;const t0=now();
-    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view==='pat'){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
+    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view===view){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
       try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
       if(++n%20===0)ptRender(true);await sleep(60)}}));
     await ptLows();
-  }finally{PAT.busy=false;ptRender(true);renderSrc()}}
+  }finally{PAT.busy=false;ptRender(true);if(view!=='pat')dvRender(true);renderSrc()}}
 /* price is through a level before the pattern's own candle has closed: has the lower timeframe closed past it yet? */
-async function ptLows(){const L=ptRows().filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
+async function ptLows(){const L=ptRows(ptScope(),st.view!=='pat').filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
   for(const r of L){const p=dvPrim(r.c);if(!p)continue;PAT.lo.set(r.c+'|'+r.tf,now());try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,PTC.TF[r.tf].lo,null,40,p.m),R=PTC.lowState(r.p,r.tf,r.e.ce,cs,now());if(R.brk)r.p.br=R.brk;if(R.fake)r.p.fk=R.fake}catch(e){}await sleep(60)}}
 /* every live pattern as a row. stage: conf (own candle closed past it), brk (lower timeframe closed past it, own candle still open), form */
-function ptRows(){const out=[],gr={A:3,B:2,C:1};
-  for(const c of ptCoins()){const C=PAT.c[c];if(!C)continue;const px=ptPx(c),L=[];
+/* list = other coins than the tab's (the Scanner's cards), lite = both directions and no target notes */
+function ptRows(list,lite){const out=[],gr={A:3,B:2,C:1};
+  for(const c of list||ptCoins()){const C=PAT.c[c];if(!C)continue;const px=isIdx(c)?dvPx(c):ptPx(c),L=[];
     for(const tf of PTC.TFS){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(p.st?!PTC.alive(p,px):false)continue;L.push({c,tf,e,p,px})}}
     for(const r of L){const p=r.p;if(!PAT.o.tf[r.tf]||!PAT.o.ty[p.n]||gr[p.g]<gr[PAT.o.g])continue;
       if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
-      if(PAT.o.side!=='all'&&r.d!==(PAT.o.side==='long'?1:-1))continue;
-      r.N=PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
+      if(!lite&&PAT.o.side!=='all'&&r.d!==(PAT.o.side==='long'?1:-1))continue;
+      r.N=lite?[]:PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
   return out}
 /* flow behind a break: the scanner's reading, or read here for rows on screen (3 at a time, kept 5 minutes) */
 function ptFlow(r,live){const R=PAT.rec&&PAT.rec.fl&&PAT.rec.fl[r.key],f=PAT.fl.get(r.key),best=f&&f.o?f.o:R;if((best&&now()-best.t<3e5)||!live||(f&&f.p)||PAT.fq>=3||!REF.ready)return best;
   if(f&&now()-f.t<6e4)return best;PAT.fq++;const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(r.c);return x&&x.s},x={t:now(),o:f&&f.o,p:1};PAT.fl.set(r.key,x);
-  PTC.flow(dvJ,DVHO,{bn:g('bn'),bnp:g('bnp'),okx:g('okx'),hl:g('hl')},r.tf,r.d,r.p.st?r.p.bt-PTC.TF[r.tf].ms:r.e.ce).then(o=>{x.o=o},()=>{}).finally(()=>{x.p=null;x.t=now();PAT.fq--;ptRender()});return best}
+  PTC.flow(dvJ,DVHO,{bn:g('bn'),bnp:g('bnp'),okx:g('okx'),hl:g('hl')},r.tf,r.d,r.p.st?r.p.bt-PTC.TF[r.tf].ms:r.e.ce).then(o=>{x.o=o},()=>{}).finally(()=>{x.p=null;x.t=now();PAT.fq--;ptRender();if(st.view==='div')dvRender()});return best}
 /* flow colour of a confirmed pattern since it confirmed (GitHub scanner, on each lower-timeframe close) */
 const PTCOL={g:'With it',y:'Fading',o:'Turning',r:'Against',b:'Back with it',n:'Flat'};
 function ptColour(r){if(!r.p.st||!PAT.rec||!PAT.rec.fw)return '';const w=PAT.rec.fw[[r.c,r.tf,r.p.n,r.p.kt].join('|')];if(!w||!w.s)return '';const ev=Object.keys(w.f||{}).sort((a,b)=>w.f[a].t-w.f[b].t).map(k=>PTCOL[k]+' '+durS(now()-w.f[k].t)+' ago at '+(w.f[k].r>0?'+':'')+w.f[k].r.toFixed(1)+'R');
@@ -3284,7 +3351,7 @@ $('#shBody').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-w
 const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes'};
 function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
-  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready)dvRun()}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready)dvRun()}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else{renderScan(true);if(REF.ready)scRun()}}
+  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else{renderScan(true);if(REF.ready)scRun()}}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
 function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coin').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coin').value=st.coin}
 fillCoins();
@@ -3318,7 +3385,8 @@ $('#dvUni').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u)return
 $('#dvAl').addEventListener('change',async e=>{DV.o.alert=e.target.checked;dvSave();if(DV.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
 $('#dvSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='dvK'){DV.o.k=+t.value;dvSave();dvRender(true);return}const g=t.dataset.g,k=t.dataset.k;if(!g)return;if(g==='x')DV.o[k]=t.checked;else DV.o[g][k]=t.checked;dvSave();dvRender(true);if(k==='idx')dvRun()});
 $('#dvLogD').addEventListener('toggle',()=>dvLogRender());
-$('#ixDv').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+for(const id of ['#dvCards','#ixDv']){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const c=b.dataset.go;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+  $(id).addEventListener('toggle',e=>{const k=e.target.dataset.k;if(!k||e.target.open===DV.op.has(k))return;if(e.target.open)DV.op.add(k);else DV.op.delete(k);dvRender(true)},true)}
 $('#vDiv').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 ptSettings();segPt();$('#ptAl').checked=!!PAT.o.alert;
 [['ptUni','u','uni'],['ptShow','m','show'],['ptSide','m','side']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.o[k]=v;PAT.o.n={};ptSave();segPt();ptRender(true);if(k==='uni')ptRun()}));
@@ -3340,7 +3408,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
   await loadRefs();renderSrc();
   startCoin(st.coin);
   liqAll();sweep();scHL();if(st.view==='scan')scRun(true);setInterval(()=>{if(st.view==='scan')scRun()},5000);
-  dvRecLoad();setInterval(dvRecLoad,120000);ptRecLoad().then(()=>{if(st.view==='pat')ptRun()});setInterval(ptRecLoad,180000);setInterval(()=>{if(st.view==='pat')ptRun()},15000);if(st.view==='div'||st.view==='idx'||DV.o.alert)dvRun();setInterval(()=>{if(st.view==='div'||st.view==='idx'||DV.o.alert)dvRun();dvRender()},15000);
+  dvRecLoad();setInterval(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn())ptRun()});setInterval(ptRecLoad,180000);setInterval(()=>{if(ptOn())ptRun()},15000);if(st.view==='div'||st.view==='idx'||DV.o.alert)dvRun();setInterval(()=>{if(st.view==='div'||st.view==='idx'||DV.o.alert)dvRun();dvRender()},15000);
   setInterval(()=>{const a=now()-IX.last;if(a>(st.view==='idx'?60000:300000))ixRun();else if(st.view==='idx')renderIdx()},5000);
   setInterval(()=>{if(!D)return;const px=refPx(),b=bar(now());if(px!=null)b.px=px;
     {const t=now(),live=VEN.some(v=>D.V[v.id].status==='live');if(live){D.span=spanTouch(D.spans,t,D.span[1]>=t-3*60000?D.span:null);OPEN.cur=spanTouch(OPEN.s,t,OPEN.cur&&OPEN.cur[1]>=t-3*60000?OPEN.cur:null)}}
