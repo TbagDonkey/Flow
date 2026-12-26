@@ -1619,6 +1619,8 @@ function scanSide(cs,R,nC,sd){
     /* S.X = the last divergence that broke: price made a new low before it triggered, or closed below its low after. S.D = newest div candle */
     const was=S.last;
     if(ev==='div'){S.X=null;S.D=i}
+    /* RSI closed back through 50: every div of that leg is finished, triggered or broken (the log still follows its trade) */
+    if(ev==='reset'){S.X=null;trig.forEach(t=>{t.rs=true})}
     if(ev==='div')S.last={k:'set',ia:S.B.ai,pa:S.B.ap,ra:S.B.ar,ib:S.B.i,pb:S.B.p,rb:S.B.r,bt:S.B.bt};
     else if(ev==='trig')S.last=Object.assign({k:'trig'},S.T);
     else if(ev==='broken'||ev==='stale'||ev==='reset'||!S.A)S.last=null;
@@ -1627,7 +1629,7 @@ function scanSide(cs,R,nC,sd){
   const cl=o=>o&&Object.assign({},o),closed={A:cl(S.A),B:cl(S.B)};let live=null;
   if(nC<cs.length){const L={A:cl(S.A),B:cl(S.B)};live=step(L,nC,false);if(live==='div')closed.liveB=L.B;if(live==='trig')closed.liveT=L.T}
   const un=v=>sd>0?v:-v;
-  const fix=t=>t&&{side:sd>0?'bull':'bear',ia:t.ia,pa:un(t.pa),ra:sd>0?t.ra:100-t.ra,ib:t.ib,pb:un(t.pb),rb:sd>0?t.rb:100-t.rb,bt:un(t.bt),it:t.it};
+  const fix=t=>t&&{side:sd>0?'bull':'bear',ia:t.ia,pa:un(t.pa),ra:sd>0?t.ra:100-t.ra,ib:t.ib,pb:un(t.pb),rb:sd>0?t.rb:100-t.rb,bt:un(t.bt),it:t.it,rs:!!t.rs};
   const B=closed.B&&{side:sd>0?'bull':'bear',ia:closed.B.ai,pa:un(closed.B.ap),ra:sd>0?closed.B.ar:100-closed.B.ar,ib:closed.B.i,pb:un(closed.B.p),rb:sd>0?closed.B.r:100-closed.B.r,bt:un(closed.B.bt)};
   const LB=closed.liveB&&{side:sd>0?'bull':'bear',ia:closed.liveB.ai,pa:un(closed.liveB.ap),ra:sd>0?closed.liveB.ar:100-closed.liveB.ar,ib:closed.liveB.i,pb:un(closed.liveB.p),rb:sd>0?closed.liveB.r:100-closed.liveB.r,bt:un(closed.liveB.bt)};
   const LG=S.last&&Object.assign(fix(S.last),{k:S.last.k});
@@ -1643,7 +1645,7 @@ function divScan(cs,tf,now){
     if(s.live==='trig'&&s.LT)st=Object.assign({state:'trig_live'},s.LT);
     else if(s.live==='div'&&s.LB)st=Object.assign({state:'forming'},s.LB);
     else if(s.B)st=Object.assign({state:'set'},s.B);
-    else if(lastT&&nC-1-lastT.it<3&&!(s.X&&s.X.ib===lastT.ib))st=Object.assign({state:'trig'},lastT);
+    else if(lastT&&!lastT.rs&&nC-1-lastT.it<3&&!(s.X&&s.X.ib===lastT.ib))st=Object.assign({state:'trig'},lastT);
     if(st){st.tf=tf;st.tb=cs[st.ib].t;st.ta=cs[st.ia]?cs[st.ia].t:st.tb;st.ext=st.state==='forming'?st.pb:st.pb;st.closeAt=tfEnd(cs[cs.length-1].t,tf)}
     let leg=null;if(s.leg){leg=Object.assign({state:s.leg.k,tf,tb:cs[s.leg.ib].t},s.leg);if(s.leg.k==='trig'){leg.tt=tfEnd(cs[s.leg.it].t,tf);leg.entry=cs[s.leg.it].c}}
     out.sides[side]={armed:s.armed,setup:st,leg,D:s.D,X:s.X}}
@@ -1899,7 +1901,7 @@ async function dvTrades(){const L=DV.log,T=now();let ch=false;
       if(!isIdx(c))await dvLevels(c);const lv=DVC.near(dvLv(c),t.pb,t.atr,DV.o.k),tg=DVC.target(isIdx(c)?dvLv(c):dvAllPoc(c),t);
       let fo=null;if(!isIdx(c))try{fo=await DVC.flow(dvJ,DVHO,c,t,e.cs,dvSyms(c))}catch(er){}
       L.push({id,c,tf,side:t.side,tb:t.tb,tt:t.tt,pb:t.pb,entry:t.entry,atr:t.atr,lvl:lv[0]?lv[0].name:null,lp:lv[0]?lv[0].p:null,tg:tg?tg.p:null,tgn:tg?tg.name:null,fv:fo?fo.verdict:'unknown',fc:fo?fo.c.map(x=>[x.k,x.v]):[],cvd:fo?!!fo.cvd:false,wk:DVC.wkFit(DV.rec&&DV.rec.wk,c,t.side),sk:dvStackLog(c,t),res:'open',src:'page'});ch=true;
-      if(DVC.isA(lv[0],fo&&fo.verdict)){DV.cur=c;dvAlert(id+'|T',`A setup: ${c} ${tf} ${t.side==='bull'?'bullish':'bearish'} divergence TRIGGERED`,`Closed ${t.side==='bull'?'above':'below'} ${dvP(t.bt)} at ${dvP(t.entry)}. Level: ${lv[0].name} ${dvP(lv[0].p)}.${tg?' Target '+dvP(tg.p)+' ('+tg.name+').':''} Stop ${t.side==='bull'?'below':'above'} ${dvP(t.pb)}.${fo?' '+DVC.VERDICT[fo.verdict]+'.':''}`)}}}
+      if(!t.rs&&DVC.isA(lv[0],fo&&fo.verdict)){DV.cur=c;dvAlert(id+'|T',`A setup: ${c} ${tf} ${t.side==='bull'?'bullish':'bearish'} divergence TRIGGERED`,`Closed ${t.side==='bull'?'above':'below'} ${dvP(t.bt)} at ${dvP(t.entry)}. Level: ${lv[0].name} ${dvP(lv[0].p)}.${tg?' Target '+dvP(tg.p)+' ('+tg.name+').':''} Stop ${t.side==='bull'?'below':'above'} ${dvP(t.pb)}.${fo?' '+DVC.VERDICT[fo.verdict]+'.':''}`)}}}
   for(const x of L){if(x.res!=='open')continue;const e=DV.cs.get(x.c+'|'+x.tf);if(!e)continue;const o=DVC.outcome(e.cs,x,x.tg);if(o.res!==x.res){Object.assign(x,o);ch=true}else if(o.mfe!=null)x.mfe=o.mfe}
   if(ch){DV.log=L.filter(x=>x.tt>T-90*864e5).slice(-1500);LS.set('dv.log',DV.log)}}
 /* browser alerts: only for A setups, once per setup and state */
@@ -1943,7 +1945,7 @@ function dvRender(force){
   if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction only: no alerts, no Discord pings, nothing logged. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, so their wicks and patterns are approximate.';renderIdx();return}
   $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} coin${quiet.length===1?'':'s'} with no signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
   const nS=busy.filter(r=>r.sig.length).length,nA=rows.filter(r=>r.A).length,nM=busy.filter(r=>r.k.clash).length,rec=DV.rec&&DV.rec.t,pr=PAT.rec&&PAT.rec.t;
-  $('#dvNote').textContent=`${nS} coins with signals: ${nA} with an A setup, ${nM} mixed. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Forming or older patterns and broken divs are listed but not counted. A broken div drops off when a new div forms on that timeframe, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
+  $('#dvNote').textContent=`${nS} coins with signals: ${nA} with an A setup, ${nM} mixed. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Forming or older patterns and broken divs are listed but not counted. Any div drops off once RSI closes back through 50 on its timeframe. A broken one also goes when a new div forms there, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
   dvLogRender()}
 /* ---- one card per coin ---- */
 /* a coin's signals, best first: live divergences and patterns past their level. r = dvRow, P = its ptRows */
