@@ -47,23 +47,45 @@ await Promise.all(['bn', 'bnp', 'hl', 'okx', 'by', 'cb'].map(v => DVC.loadUni(J,
 const prim = c => { if (c.startsWith('FX:')) { const x = UNI.hl && UNI.hl.get(c.slice(3)); return x ? { v: 'hl', s: x.s, m: x.m } : null } for (const v of ['bn', 'bnp', 'hl', 'okx', 'by']) { const x = UNI[v] && UNI[v].get(c); if (x) return { v, s: x.s, m: x.m } } return null };
 const syms = c => { const g = v => { const x = UNI[v] && UNI[v].get(c); return x && x.s }; return { bnp: g('bnp'), okx: g('okx'), hl: g('hl') } };
 
-/* CoinGecko: top coins (refreshed every 30 minutes) and global market caps, for the indexes */
+/* CoinGecko: top coins and global market caps, for the indexes, refreshed every run. The total is the top 125 coins without wrapped, staked or
+   tokenised-asset entries, close to TradingView's TOTAL. CoinGecko's own total counts more, and moves when it lists or drops a big one */
 const CGH = process.env.CG_KEY ? { headers: { 'x-cg-demo-api-key': process.env.CG_KEY, 'User-Agent': 'flow-scanner' } } : undefined;
 const SKIP = new Set('USDT USDC DAI FDUSD TUSD USDE USDS PYUSD USD1 USDD FRAX USDP BUSD RLUSD WBTC WETH STETH WSTETH WEETH CBBTC WBETH BSC-USD'.split(' '));
-let cg = old.cg && T0 - old.cg.t < 30 * MIN ? old.cg : null, g = old.g || null;
-if (!cg) try {
-  const a = await J('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=60&page=1', CGH);
-  cg = { t: T0, a: a.map(x => ({ s: String(x.symbol).toUpperCase(), px: x.current_price, mc: x.market_cap, r: x.market_cap_rank, n: x.name })).filter(x => !SKIP.has(x.s) && !/wrapped|staked|bridged/i.test(x.n) && !(/USD/.test(x.s) && x.px > .95 && x.px < 1.05)).slice(0, 40) };
-} catch (e) { cg = old.cg || null }
-try { const d = (await J('https://api.coingecko.com/api/v3/global', CGH)).data, t = d.total_market_cap.usd, p = d.market_cap_percentage || {}; g = { total: t, usdt: t * (p.usdt || 0) / 100, usdc: t * (p.usdc || 0) / 100, t: T0 } } catch (e) { }
+let cg = old.cg && T0 - old.cg.t < 4 * MIN ? old.cg : null, g = old.g || null;
+const DERIV = x => /wrapped|staked|bridged|heloc|institutional digital liquidity/i.test(x.name) || /^(steth|wsteth|weeth|wbeth|cbbtc|wbtc|weth|reth|susde|susds|figr_heloc|buidl)$/i.test(x.symbol);
+let nowSup = null, top = null; if (!cg) try {
+  const a = await J('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1', CGH);
+  const sp = id => { const x = a.find(y => y.id === id); return x && x.circulating_supply > 0 ? x.circulating_supply : null };
+  nowSup = [sp('tether'), sp('usd-coin')];
+  const tc = a.filter(x => x.market_cap > 0 && !DERIV(x)).slice(0, 125); if (tc.length === 125) top = tc.reduce((s, x) => s + x.market_cap, 0);
+  cg = { t: T0, a: a.filter(x => !DERIV(x)).map(x => ({ s: String(x.symbol).toUpperCase(), px: x.current_price, mc: x.market_cap, r: x.market_cap_rank, n: x.name })).filter(x => !SKIP.has(x.s) && !/wrapped|staked|bridged/i.test(x.n) && !(/USD/.test(x.s) && x.px > .95 && x.px < 1.05)).slice(0, 40) };
+} catch (e) { console.log('coin list', e.message); cg = old.cg || null }
+try { const d = (await J('https://api.coingecko.com/api/v3/global', CGH)).data, t = d.total_market_cap.usd, p = d.market_cap_percentage || {}; const k = top ? top / t : old.g && old.g.k || 1; g = { total: t * k, usdt: t * (p.usdt || 0) / 100, usdc: t * (p.usdc || 0) / 100, k, t: T0 } } catch (e) { }
 
 /* candles: every watchlist coin and the index components, all timeframes, from each coin's main venue */
-const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s)); coins.add('PAXG');
+const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s)); coins.add('PAXG'); coins.add('USDC');
 /* Hyperliquid limits requests per minute and the end of the queue loses out, so DXY's three pairs go first, on the timeframes that can ping */
 const jobs = []; for (const c of DVC.FX) { const p = prim(c); if (p) for (const tf of ['30m', '4h', '12h', '1d']) jobs.push([c, tf, p]) }
 let lost = 0; for (const c of coins) { const p = prim(c); if (!p) continue; for (const tf of DVC.TFS) jobs.push([c, tf, p]) }
 await pool(jobs, 6, async ([c, tf, p]) => { let cs; try { cs = await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m) } catch (e) { lost++; throw e } if (cs.length > 20) CS.set(c + '|' + tf, { cs, v: p.v, sc: DVC.divScan(cs, tf) }) });
-if (cg && g) for (const tf of DVC.TFS) { const O = DVC.idxBuild(cg.a, g, s => { const e = CS.get(s + '|' + tf); return e && e.v === 'bn' ? e.cs : null }); if (O) for (const k of DVC.IDX) if (O[k] && O[k].length >= 30) CS.set(k + '|' + tf, { cs: O[k], v: 'idx', sc: DVC.divScan(O[k], tf) }) }
+/* USDT and USDC supply over time, for their dominance candles: hourly for 90 days and daily for a year from CoinGecko (once a day), the newest
+   from each market cap refresh, and weekly before that from Coin Metrics' public archive (once). p = [time, USDT, USDC], changes only */
+let stab = old.stab || null;
+if (!stab || T0 - stab.t > DAY) try {
+  const pull = async days => { const r = []; for (const id of ['tether', 'usd-coin']) { const j = await J(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${days}`, CGH); r.push(j.market_caps.map((x, i) => [x[0], x[1] / (j.prices[i] ? j.prices[i][1] : 1)]).filter(x => x[1] > 0)); await sleep(1500) } return r };
+  const pair = ([u, c]) => { const o = []; let i = 0; for (const [t, v] of u) { while (i < c.length - 1 && c[i + 1][0] <= t) i++; o.push([t, v, c[i][1]]) } return o };
+  const h = pair(await pull(90)), d = pair(await pull(365)).filter(x => x[0] < h[0][0]); let w = stab && stab.w;
+  if (!w) try {
+    const csv = async a => { const r = await fetch(`https://raw.githubusercontent.com/coinmetrics/data/master/csv/${a}.csv`, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('HTTP ' + r.status); const L = (await r.text()).trim().split('\n').map(l => l.split(',')), k = L[0].indexOf('SplyCur'); return new Map(L.slice(1).map(l => [Date.parse(l[0]), +l[k]]).filter(x => x[1] > 0)) };
+    const [u, c] = await Promise.all([csv('usdt'), csv('usdc')]); w = [...u.keys()].filter(t => t >= Date.UTC(2020, 0, 6) && (t - Date.UTC(2020, 0, 6)) % (7 * DAY) === 0 && c.has(t)).map(t => [t, u.get(t), c.get(t)]);
+  } catch (e) { console.log('old supply', e.message) }
+  /* the archive counts supply a little differently, so it is scaled to meet CoinGecko where they join */
+  const j0 = (d[0] || h[0]), W = (w || []).filter(x => x[0] < j0[0]), wl = W[W.length - 1], all = W.map(x => [x[0], x[1] * j0[1] / wl[1], x[2] * j0[2] / wl[2]]).concat(d, h);
+  const p = []; for (const x of all) { const l = p[p.length - 1]; if (!l || Math.abs(x[1] / l[1] - 1) > 2e-4 || Math.abs(x[2] / l[2] - 1) > 2e-4) p.push([x[0], Math.round(x[1]), Math.round(x[2])]) }
+  if (p.length > 1) stab = { t: T0, p, w };
+} catch (e) { console.log('stablecoin supply', e.message) }
+if (stab && nowSup && nowSup[0] && nowSup[1]) { const l = stab.p[stab.p.length - 1]; if (Math.abs(nowSup[0] / l[1] - 1) > 2e-4 || Math.abs(nowSup[1] / l[2] - 1) > 2e-4) stab.p.push([T0, Math.round(nowSup[0]), Math.round(nowSup[1])]) }
+if (cg && g) for (const tf of DVC.TFS) { const O = DVC.idxBuild(cg.a, g, s => { const e = CS.get(s + '|' + tf); return e && e.v === 'bn' ? e.cs : null }, stab && stab.p); if (O) for (const k of DVC.IDX) if (O[k] && O[k].length >= 30) CS.set(k + '|' + tf, { cs: O[k], v: 'idx', sc: DVC.divScan(O[k], tf) }) }
 /* DXY: the krona, franc and Canadian dollar part comes from daily rates (Federal Reserve, via the datasets repo), read once a day */
 let fx = old.fx || null;
 if (!fx || T0 - fx.t > DAY) try {
@@ -216,6 +238,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);

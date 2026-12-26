@@ -1157,7 +1157,7 @@ const SC={cg:null,cgT:0,cgErr:null,b24:[],b24T:0,b1h:new Map(),b1hT:0,byL:[],byT
 const SCW={'1m':{h:1/60,kl:'1m',n:1},'5m':{h:1/12,kl:'1m',n:5},'15m':{h:.25,kl:'1m',n:15},'30m':{h:.5,kl:'5m',n:6},'1h':{h:1,kl:'5m',n:12},'2h':{h:2,kl:'15m',n:8},'4h':{h:4,kl:'15m',n:16},'12h':{h:12,kl:'1h',n:12},'1d':{h:24,kl:'1h',n:24}};
 /* follows the timeframe picker at the top; 1w reads as 1d, as Binance's rolling window stops at 7d and a normal week needs more */
 const scWinSync=()=>{SC.win=st.win>=1440?'1d':WTF[st.win]||'1h';if(!SCW[SC.win])SC.win='1h';return SC.win};
-const SC_SKIP=new Set('USDT USDC DAI FDUSD TUSD USDE USDS PYUSD USD1 USDD FRAX USDP GUSD BUSD RLUSD USDX USDG USD0 SUSDE SUSDS EURC EURS USDB USDF USDAI BFUSD USYC USTB BUIDL OUSG USDTB USDO USR DEUSD CRVUSD GHO LUSD SUSD AUSD USDY USDL USDM XSGD EURT WBTC WETH STETH WSTETH WEETH EETH CBBTC RETH METH CMETH WBETH LBTC SOLVBTC CLBTC BTCB WBNB JITOSOL MSOL BNSOL JUPSOL BBSOL SSOL EZETH RSETH PUFETH OSETH SWETH ETHX SAVAX TBTC KBTC FBTC UNIBTC PUMPBTC ENZOBTC SOLVBTCBBN LSETH OETH SFRXETH FRXETH STKAAVE'.split(' '));
+const SC_SKIP=new Set('FIGR_HELOC USDT USDC DAI FDUSD TUSD USDE USDS PYUSD USD1 USDD FRAX USDP GUSD BUSD RLUSD USDX USDG USD0 SUSDE SUSDS EURC EURS USDB USDF USDAI BFUSD USYC USTB BUIDL OUSG USDTB USDO USR DEUSD CRVUSD GHO LUSD SUSD AUSD USDY USDL USDM XSGD EURT WBTC WETH STETH WSTETH WEETH EETH CBBTC RETH METH CMETH WBETH LBTC SOLVBTC CLBTC BTCB WBNB JITOSOL MSOL BNSOL JUPSOL BBSOL SSOL EZETH RSETH PUFETH OSETH SWETH ETHX SAVAX TBTC KBTC FBTC UNIBTC PUMPBTC ENZOBTC SOLVBTCBBN LSETH OETH SFRXETH FRXETH STKAAVE'.split(' '));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SCPRE=/^(1000000|100000|10000|1000|1M)(?=[A-Z])/;
 function scBase(b,U){if(!U.size)return b.replace(SCPRE,'');if(U.has(b))return b;const s=b.replace(SCPRE,'');return U.has(s)?s:null}
@@ -1804,7 +1804,11 @@ function dxyBuild(get,tf,r){const big=tf==='1w'||tf==='1M',src=big?'1d':tf,[E,J,
   let out=[];for(let i=0;i<ts.length;i++){const e=e_[i],j=j_[i],g=g_[i];if(!e||!j||!g)continue;const o=q(e.o,j.o,g.o),c=q(e.c,j.c,g.c);out.push({t:e.t,o,h:Math.max(o,c,q(e.l,j.c,g.c)),l:Math.min(o,c,q(e.h,j.c,g.c)),c,v:0})}
   if(big){const m=new Map();for(const k of out){const s=pStart(k.t,tf==='1w'?'1W':'1M'),b=m.get(s);if(!b)m.set(s,Object.assign({},k,{t:s}));else{b.h=Math.max(b.h,k.h);b.l=Math.min(b.l,k.l);b.c=k.c}}out=[...m.values()]}
   return out.length?out:null}
-function idxBuild(cg,g,get){
+/* stablecoin supply at a time, from [time, USDT, USDC] points (oldest first): the last point at or before it */
+const supAt=(P,t)=>{let a=0,b=P.length;while(a<b){const m=(a+b)>>1;if(P[m][0]<=t)a=m+1;else b=m}return P[Math.max(0,a-1)]};
+/* sup: supply points (scan.json's stab.p). With them USDT and USDC each move by their own supply and by the USDC/USDT price;
+   without them both are held at today's market cap */
+function idxBuild(cg,g,get,sup){
   if(!cg||!g||!(g.total>0))return null;const top=[];cg.slice(0,30).forEach((x,i)=>{const cs=get(x.s);if(x.mc>0&&x.px>0&&cs&&cs.length)top.push({s:x.s,i,sup:x.mc/x.px,m:new Map(cs.map(k=>[k.t,k])),n:cs.length})});
   const btc=top.find(x=>x.s==='BTC'),eth=top.find(x=>x.s==='ETH');if(!btc||!eth)return null;
   const S=top.filter(x=>x.n>=btc.n*.95),T=[...btc.m.keys()].sort((a,b)=>a-b).filter(t=>S.every(x=>x.m.has(t)));if(T.length<30)return null;
@@ -1813,14 +1817,16 @@ function idxBuild(cg,g,get){
   const sum=(set,t,f)=>set.reduce((s,x)=>s+x.sup*x.m.get(t)[f],0),sc=nonSt/sum(S,last,'c'),scO=Math.max(0,nonSt-top8)/sum(oth,last,'c');
   const sol=top.find(x=>x.s==='SOL'),gold=new Map((get('PAXG')||[]).map(k=>[k.t,k]));
   const O={};IDX.forEach(k=>O[k]=[]);const F=['o','h','l','c'];
-  for(const t of T){const tot={},b={},e={},ot={};F.forEach(f=>{tot[f]=sum(S,t,f)*sc+st;b[f]=btc.sup*btc.m.get(t)[f];e[f]=eth.sup*eth.m.get(t)[f];ot[f]=sum(oth,t,f)*scO});
+  const SP=sup&&sup.length>1&&g.usdt>0&&g.usdc>0?sup:null,sL=SP&&SP[SP.length-1],pc=new Map((SP&&get('USDC')||[]).map(k=>[k.t,k])),pL=pc.get(last),peg=(t,f)=>{const k=pc.get(t),r=k&&pL?k[f]/pL.c:1;return Math.abs(r-1)<.02?r:1};
+  const stAt=(t,x,f)=>{if(!SP)return [g.usdt||0,g.usdc||0];const p=supAt(SP,x);return [g.usdt*p[1]/sL[1],g.usdc*p[2]/sL[2]*peg(t,f)]};
+  for(let i=0;i<T.length;i++){const t=T[i],s0=stAt(t,t,'o'),s1=stAt(t,i<T.length-1?T[i+1]-1:Infinity,'c'),Q={o:s0,h:s1,l:s1,c:s1};
+    const tot={},b={},e={},ot={};F.forEach(f=>{tot[f]=sum(S,t,f)*sc+Q[f][0]+Q[f][1];b[f]=btc.sup*btc.m.get(t)[f];e[f]=eth.sup*eth.m.get(t)[f];ot[f]=sum(oth,t,f)*scO});
     const mk=(o,h,l,c)=>({t,o,h:Math.max(o,h,l,c),l:Math.min(o,h,l,c),c,v:0});
     O.TOTAL.push(mk(tot.o,tot.h,tot.l,tot.c));
     O.TOTAL2.push(mk(tot.o-b.o,tot.h-b.h,tot.l-b.l,tot.c-b.c));
     O.TOTAL3.push(mk(tot.o-b.o-e.o,tot.h-b.h-e.h,tot.l-b.l-e.l,tot.c-b.c-e.c));
     O.OTHERS.push(mk(ot.o,ot.h,ot.l,ot.c));
-    for(const [k,m] of [['USDT.D',g.usdt],['USDC.D',g.usdc]])if(m>0)O[k].push(mk(m/tot.o*100,m/tot.l*100,m/tot.h*100,m/tot.c*100));
-    if(st>0)O['USDT.D+USDC.D'].push(mk(st/tot.o*100,st/tot.l*100,st/tot.h*100,st/tot.c*100));
+    for(const [k,m] of [['USDT.D',q=>q[0]],['USDC.D',q=>q[1]],['USDT.D+USDC.D',q=>q[0]+q[1]]])if(m(s1)>0)O[k].push(mk(m(s0)/tot.o*100,m(s1)/tot.l*100,m(s1)/tot.h*100,m(s1)/tot.c*100));
     O['BTC.D'].push(ratio(t,b,tot,100));O['ETH.D'].push(ratio(t,e,tot,100));O['OTHERS.D'].push(ratio(t,ot,tot,100));if(sol&&sol.m.has(t)){const q={};F.forEach(f=>q[f]=sol.sup*sol.m.get(t)[f]);O['SOL.D'].push(ratio(t,q,tot,100))}
     O['OTHERS/BTC'].push(ratio(t,ot,btc.m.get(t)));const au=gold.get(t);if(au)O['BTC/GOLD'].push(ratio(t,b,au))}
   return O}
@@ -1850,9 +1856,9 @@ function dvSyms(c){const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(c);return x&&x.s
 function dvCoins(){const u=DV.o.uni,set=new Set(u==='stocks'?STOCKS:u==='top'&&SC.cg?SC.cg.filter(x=>x.v>=5e6&&!isStk(x.s)).map(x=>x.s):[]);
   if(u!=='stocks')WATCH.forEach(c=>{if(!isStk(c)&&!IDXS.includes(c))set.add(c)});
   /* indexes live on the Indexes tab: scanned only while it is open */
-  const shown=[...set];if(st.view==='idx'){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
+  const shown=[...set];if(st.view==='idx'){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');set.add('USDC');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
 /* CoinGecko global market caps for the indexes */
-async function dvGlobal(){if(DV.g&&now()-DV.gT<3e5)return;try{const j=await getJ('https://api.coingecko.com/api/v3/global',null,'CoinGecko global'),d=j.data,t=d.total_market_cap.usd,p=d.market_cap_percentage||{};DV.g={total:t,usdt:t*(p.usdt||0)/100,usdc:t*(p.usdc||0)/100};DV.gT=now()}catch(e){if(DV.rec&&DV.rec.g&&!DV.g)DV.g=DV.rec.g}}
+async function dvGlobal(){if(DV.g&&now()-DV.gT<3e5)return;try{const j=await getJ('https://api.coingecko.com/api/v3/global',null,'CoinGecko global'),d=j.data,t=d.total_market_cap.usd,p=d.market_cap_percentage||{};DV.g={total:t*(DV.rec&&DV.rec.g&&DV.rec.g.k||1),usdt:t*(p.usdt||0)/100,usdc:t*(p.usdc||0)/100};DV.gT=now()}catch(e){if(DV.rec&&DV.rec.g&&!DV.g)DV.g=DV.rec.g}}
 /* when a coin + timeframe needs fresh candles: just after each close, and between closes while something is in play */
 function dvDue(c,tf,e,big){if(!e)return true;const last=e.cs[e.cs.length-1];if(!last)return now()-e.t>6e5;
   if(now()>=DVC.tfEnd(last.t,tf)+3000)return true;const sc=e.sc,play=sc&&(sc.sides.bull.armed||sc.sides.bear.armed||sc.sides.bull.setup||sc.sides.bear.setup);
@@ -1868,7 +1874,7 @@ async function dvLevels(c){if(isIdx(c)||now()-(DV.lvT[c]||0)<18e5)return;DV.lvT[
     try{const [d,h]=await Promise.all([DVC.candles(dvJ,DVHO,v,x.s,'1d',n.d,null,x.m),DVC.candles(dvJ,DVHO,v,x.s,'1h',n.h,null,x.m)]);if(d.length)L[v]=DVC.build(L[v],d,h)}catch(e){}}
   csPut('dvlv:'+c,{t:now(),lv:L}).catch(()=>{});dvRender(true)}
 /* index candles, rebuilt from the top coins whenever their candles change */
-function dvIdx(tf){if(!DV.o.idx||st.view!=='idx')return;const O=(SC.cg&&DV.g&&DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null}))||{};
+function dvIdx(tf){if(!DV.o.idx||st.view!=='idx')return;const O=(SC.cg&&DV.g&&DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null},DV.rec&&DV.rec.stab&&DV.rec.stab.p))||{};
   O.DXY=DVC.dxyBuild((t,c)=>{const e=DV.cs.get(c+'|'+t);return e&&e.cs},tf,DV.rec&&DV.rec.fx&&DV.rec.fx.r);
   for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf)});
     /* chart patterns on the index candles, once per closed candle */
@@ -1917,7 +1923,7 @@ function dvFlow(s){if(isIdx(s.c))return null;const k=s.key+'|'+s.state,f=DV.fl.g
   return f&&f.o}
 /* trigger log: every trigger seen while the page is open (at a level or not, so they can be compared), its flow and result */
 async function dvTrades(){const L=DV.log,T=now();let ch=false;
-  for(const [k,e] of DV.cs){if(!e.sc)continue;const [c,tf]=k.split('|');if(isIdx(c)||IDXS.includes(c)||c==='PAXG'||c.startsWith('FX:'))continue;
+  for(const [k,e] of DV.cs){if(!e.sc)continue;const [c,tf]=k.split('|');if(isIdx(c)||IDXS.includes(c)||c==='PAXG'||c==='USDC'||c.startsWith('FX:'))continue;
     for(const t of e.sc.trig){if(t.tt<DV.start-DVC.TF[tf].ms*2||t.tt>T)continue;const id=c+'|'+tf+'|'+t.side+'|'+t.tb;if(L.some(x=>x.id===id)||(DV.rec&&(DV.rec.log||[]).some(x=>x.id===id)))continue;
       if(!isIdx(c))await dvLevels(c);const lv=DVC.near(dvLv(c),t.pb,t.atr,DV.o.k),tg=DVC.target(isIdx(c)?dvLv(c):dvAllPoc(c),t);
       let fo=null;if(!isIdx(c))try{fo=await DVC.flow(dvJ,DVHO,c,t,e.cs,dvSyms(c))}catch(er){}
