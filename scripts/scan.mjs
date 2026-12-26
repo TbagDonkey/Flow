@@ -44,7 +44,7 @@ try { await J(HO.bn + '/api/v3/ping') } catch (e) { HO.bn = 'https://data-api.bi
 /* venue symbol maps */
 const UNI = {};
 await Promise.all(['bn', 'bnp', 'hl', 'okx', 'by', 'cb'].map(v => DVC.loadUni(J, HO, v).then(m => { if (m.size) UNI[v] = m }, () => { })));
-const prim = c => { for (const v of ['bn', 'bnp', 'hl', 'okx', 'by']) { const x = UNI[v] && UNI[v].get(c); if (x) return { v, s: x.s, m: x.m } } return null };
+const prim = c => { if (c.startsWith('FX:')) { const x = UNI.hl && UNI.hl.get(c.slice(3)); return x ? { v: 'hl', s: x.s, m: x.m } : null } for (const v of ['bn', 'bnp', 'hl', 'okx', 'by']) { const x = UNI[v] && UNI[v].get(c); if (x) return { v, s: x.s, m: x.m } } return null };
 const syms = c => { const g = v => { const x = UNI[v] && UNI[v].get(c); return x && x.s }; return { bnp: g('bnp'), okx: g('okx'), hl: g('hl') } };
 
 /* CoinGecko: top coins (refreshed every 30 minutes) and global market caps, for the indexes */
@@ -58,10 +58,18 @@ if (!cg) try {
 try { const d = (await J('https://api.coingecko.com/api/v3/global', CGH)).data, t = d.total_market_cap.usd, p = d.market_cap_percentage || {}; g = { total: t, usdt: t * (p.usdt || 0) / 100, usdc: t * (p.usdc || 0) / 100, t: T0 } } catch (e) { }
 
 /* candles: every watchlist coin and the index components, all timeframes, from each coin's main venue */
-const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s));
+const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s)); coins.add('PAXG'); DVC.FX.forEach(x => coins.add(x));
 const jobs = []; for (const c of coins) { const p = prim(c); if (!p) continue; for (const tf of DVC.TFS) jobs.push([c, tf, p]) }
 await pool(jobs, 6, async ([c, tf, p]) => { const cs = await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m); if (cs.length > 20) CS.set(c + '|' + tf, { cs, v: p.v, sc: DVC.divScan(cs, tf) }) });
 if (cg && g) for (const tf of DVC.TFS) { const O = DVC.idxBuild(cg.a, g, s => { const e = CS.get(s + '|' + tf); return e && e.v === 'bn' ? e.cs : null }); if (O) for (const k of DVC.IDX) if (O[k] && O[k].length >= 30) CS.set(k + '|' + tf, { cs: O[k], v: 'idx', sc: DVC.divScan(O[k], tf) }) }
+/* DXY: the krona, franc and Canadian dollar part comes from daily rates (Federal Reserve, via the datasets repo), read once a day */
+let fx = old.fx || null;
+if (!fx || T0 - fx.t > DAY) try {
+  const r = await fetch('https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv', { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const q = {}; for (const l of (await r.text()).split('\n')) { const [d, c, v] = l.trim().split(','); if (+v > 0 && ['Canada', 'Sweden', 'Switzerland'].includes(c) && (!q[c] || d >= q[c][0])) q[c] = [d, +v] }
+  const v = Math.pow(q.Canada[1], .091) * Math.pow(q.Sweden[1], .042) * Math.pow(q.Switzerland[1], .036); if (!(v > .9 && v < 1.5)) throw new Error('odd rate'); fx = { t: T0, r: +v.toFixed(5), d: q.Canada[0] };
+} catch (e) { console.log('fx rates', e.message) }
+for (const tf of DVC.TFS) { const cs = DVC.dxyBuild((t, c) => { const e = CS.get(c + '|' + t); return e && e.cs }, tf, fx && fx.r); if (cs && cs.length >= (tf === '1M' ? 1 : 30)) CS.set('DXY|' + tf, { cs, v: 'idx', sc: DVC.divScan(cs, tf) }) }
 const isIdx = c => DVC.IDX.includes(c);
 console.log(`candles: ${CS.size} coin-timeframes from ${jobs.length} jobs, Binance via ${HO.bn}`);
 
@@ -117,7 +125,7 @@ const rrTxt = (c, t, tg) => { const x = tg && DVC.rewardRisk(t.entry, t.pb, tg.p
 /* levels a coin shows, as the page does with everything switched on */
 const pxOf = c => { for (const tf of ['5m', '15m', '1d']) { const e = CS.get(c + '|' + tf); if (e) return e.cs[e.cs.length - 1].c } return null };
 const lvOf = (c, prims) => { const d = CS.get(c + '|1d'), w = CS.get(c + '|1w'), m = CS.get(c + '|1M'); return DVC.levels(LV[c], d && d.cs[d.cs.length - 1], pxOf(c), prims === false ? null : { d: d && d.cs, w: w && w.cs, m: m && m.cs }, null) };
-const fmt = (c, p) => { if (p == null || !isFinite(p)) return '–'; if (isIdx(c)) return c.endsWith('.D') ? p.toFixed(3) + '%' : p >= 1e12 ? '$' + (p / 1e12).toFixed(3) + 'T' : '$' + (p / 1e9).toFixed(1) + 'B'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
+const fmt = (c, p) => { if (p == null || !isFinite(p)) return '–'; if (isIdx(c)) return c.endsWith('.D') ? p.toFixed(3) + '%' : c === 'DXY' ? p.toFixed(3) : c.includes('/') ? (p / 1e6).toFixed(3) + 'M' : p >= 1e12 ? '$' + (p / 1e12).toFixed(3) + 'T' : '$' + (p / 1e9).toFixed(1) + 'B'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
 const mins = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm' };
 
 /* a coin's other signals when a divergence triggers: its other live divergences, plus patterns past their level from the pattern
@@ -140,8 +148,10 @@ async function stackAt(c, t) {
 const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
 for (const k in SENT) if (SENT[k] < T0 - 7 * DAY) delete SENT[k];
 const shown = [...new Set(WATCH.concat(DVC.IDX))];
-/* indexes (crypto and the S&P 500 / XYZ100 perps) are reference only: logged and shown, never pinged to Discord */
-const NOPING = new Set(DVC.IDX.concat(['SP500', 'XYZ100']));
+/* indexes (crypto and the S&P 500 / XYZ100 perps) have no flow, so they cannot be A setups. They ping by their own rule: a divergence
+   at a level on 30m and up, about to trigger or triggered in the last 6 hours, once per divergence */
+const INDEX = new Set(DVC.IDX.concat(['SP500', 'XYZ100']));
+const idxMsg = (c, tf, side, what, lv, line) => `📊 ${side === 'bull' ? '🟢' : '🔴'} **INDEX ${c} ${tf} ${side === 'bull' ? 'bullish' : 'bearish'} divergence ${what}** at ${lv.name} **${fmt(c, lv.p)}**\n${line}\nNo flow reading for indexes${DVC.IDXN[c] ? ` · ${c} ${side === 'bull' ? 'up' : 'down'} means ${DVC.IDXN[c][side === 'bull' ? 0 : 1]}` : ''}`;
 for (const c of shown) for (const tf of DVC.TFS) {
   const e = CS.get(c + '|' + tf); if (!e) continue; const k = c + '|' + tf, since = SEEN[k] || T0 - Math.max(2 * DVC.TF[tf].ms, 30 * MIN);
   for (const t of e.sc.trig) {
@@ -150,7 +160,12 @@ for (const c of shown) for (const tf of DVC.TFS) {
     let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
     let sk = null; if (!isIdx(c)) try { sk = await stackAt(c, t) } catch (er) { }
     LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), sk, res: 'open', src: 'gh' });
-    if (!t.rs && DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T'] && !NOPING.has(c)) {
+    if (INDEX.has(c)) {
+      if (!t.rs && T0 - t.tt < 6 * H && lv[0] && !DVC.FAST.has(tf) && !SENT[id + '|T']) {
+        SENT[id + '|T'] = T0; const bull = t.side === 'bull';
+        msgs.push(idxMsg(c, tf, t.side, 'TRIGGERED', lv[0], `At ${fmt(c, t.entry)}, closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)} ${mins(T0 - t.tt)} ago · Fails on a close ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}`));
+      }
+    } else if (!t.rs && DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T']) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
     }
@@ -159,7 +174,7 @@ for (const c of shown) for (const tf of DVC.TFS) {
 }
 for (const x of LOG) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
 
-/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen as an A setup */
+/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen as an A setup (indexes: about to trigger, see INDEX) */
 const live = [];
 for (const c of shown) {
   const L = lvOf(c), px = pxOf(c);
@@ -169,7 +184,11 @@ for (const c of shown) {
       const s = e.sc.sides[side].setup; if (!s) continue; if (px == null || Math.abs(px - s.pb) > 3 * e.sc.atr) continue; const nr = DVC.near(L, s.pb, e.sc.atr, 1); if (!nr.length) continue;
       live.push({ c, tf, side, state: s.state, pb: s.pb, bt: s.bt, lvl: nr[0].name, lp: nr[0].p, px });
       const key = s.state === 'trig' || s.state === 'trig_live' ? c + '|' + tf + '|' + side + '|' + s.tb + '|T' : c + '|' + tf + '|' + side + '|' + s.ta + '|F'; // one forming ping per leg
-      if (s.state === 'set' || s.state === 'trig' || SENT[key] || NOPING.has(c)) continue;
+      if (s.state === 'set' || s.state === 'trig' || SENT[key]) continue;
+      if (INDEX.has(c)) {
+        if (s.state !== 'trig_live' || DVC.FAST.has(tf)) continue; SENT[key] = T0; const bull = side === 'bull';
+        msgs.push(idxMsg(c, tf, side, 'about to trigger', nr[0], `Now ${fmt(c, px)} · Triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)}) · ${bull ? 'Low' : 'High'} ${fmt(c, s.pb)}`)); continue;
+      }
       let fo = null; try { fo = await DVC.flow(J, HO, c, Object.assign({}, s, { tt: T0 }), e.cs, syms(c)) } catch (er) { }
       if (!DVC.isA(true, fo && fo.verdict)) continue; SENT[key] = T0;
       const bull = side === 'bull', t = { side, entry: s.state === 'trig_live' ? px : s.bt, pb: s.pb, atr: e.sc.atr }, tg = DVC.target(lvOf(c, false), t);
@@ -192,6 +211,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
