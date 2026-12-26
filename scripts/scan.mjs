@@ -122,6 +122,8 @@ if (!wk || wk.w !== wkEnd || (wk.n < 6 && T0 - wk.t > H)) {
   console.log(`weekly tier: ${DVC.WKN[wk.st]} (${wk.s}), ${wk.n} of 6 inputs: ${wk.r.map(x => x.join(' ')).join(' | ')}`);
 }
 const against = (c, side) => DVC.wkFit(wk, c, side) === 'against' ? `\n⚠️ Against the weekly Risk Regime tier (${DVC.WKN[wk.st]})` : '';
+/* a coin pings only when its A setup is on 30m or up and the target is at least as far as the stop (no target: no ping) */
+const worth = (tf, t, tg) => !DVC.FAST.has(tf) && !!tg && DVC.rewardRisk(t.entry, t.pb, tg.p) >= 1;
 const rrTxt = (c, t, tg) => { const x = tg && DVC.rewardRisk(t.entry, t.pb, tg.p); return x == null ? '' : ` · Reward/risk ${x.toFixed(1)}` };
 
 /* levels a coin shows, as the page does with everything switched on */
@@ -167,7 +169,7 @@ for (const c of shown) for (const tf of DVC.TFS) {
         SENT[id + '|T'] = T0; const bull = t.side === 'bull';
         msgs.push(idxMsg(c, tf, t.side, 'TRIGGERED', lv[0], `At ${fmt(c, t.entry)}, closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)} ${mins(T0 - t.tt)} ago · Fails on a close ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}`));
       }
-    } else if (!t.rs && DVC.isA(lv[0], fo && fo.verdict) && !SENT[id + '|T']) {
+    } else if (!t.rs && DVC.isA(lv[0], fo && fo.verdict) && worth(tf, t, tg) && !SENT[id + '|T']) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
     }
@@ -176,7 +178,7 @@ for (const c of shown) for (const tf of DVC.TFS) {
 }
 for (const x of LOG) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
 
-/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen as an A setup (indexes: about to trigger, see INDEX) */
+/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen as an A setup worth a ping (indexes: about to trigger, see INDEX) */
 const live = [];
 for (const c of shown) {
   const L = lvOf(c), px = pxOf(c);
@@ -191,9 +193,10 @@ for (const c of shown) {
         if (s.state !== 'trig_live' || DVC.FAST.has(tf)) continue; SENT[key] = T0; const bull = side === 'bull';
         msgs.push(idxMsg(c, tf, side, 'about to trigger', nr[0], `Now ${fmt(c, px)} · Triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)}) · ${bull ? 'Low' : 'High'} ${fmt(c, s.pb)}`)); continue;
       }
+      const bull = side === 'bull', t = { side, entry: s.state === 'trig_live' ? px : s.bt, pb: s.pb, atr: e.sc.atr }, tg = DVC.target(lvOf(c, false), t);
+      if (!worth(tf, t, tg)) continue;
       let fo = null; try { fo = await DVC.flow(J, HO, c, Object.assign({}, s, { tt: T0 }), e.cs, syms(c)) } catch (er) { }
       if (!DVC.isA(true, fo && fo.verdict)) continue; SENT[key] = T0;
-      const bull = side === 'bull', t = { side, entry: s.state === 'trig_live' ? px : s.bt, pb: s.pb, atr: e.sc.atr }, tg = DVC.target(lvOf(c, false), t);
       msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence ${s.state === 'forming' ? 'forming' : 'about to trigger'}** (A setup) at ${nr[0].name} **${fmt(c, nr[0].p)}**\nPrice ${fmt(c, px)} · ${bull ? 'low' : 'high'} ${fmt(c, s.pb)} · ${s.state === 'forming' ? 'candle closes in ' + mins(s.closeAt - T0) : `triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)})`}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}\n${DVC.VERDICT.backs}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ')}${against(c, side)}`);
     }
   }

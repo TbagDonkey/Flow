@@ -26,11 +26,11 @@ One card per coin, with its divergences and chart patterns stacked. Each signal 
 
 RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watchlist (or the Top 500 with $5M+ volume) (indexes are on their own tab). POCs per exchange (Binance, Bybit, OKX, Coinbase, Hyperliquid) on the dashboard's settings: new and naked 1D to 1M, tapped 2D to 1M (nearest, gone after 2 taps), 24 rows from daily candles since 2023-09-01. Each setup at a level gets a flow reading, and every trigger is logged with its result.
 
-- **A setup**: at a level with flow backing it. Listed first, and the only kind that alerts (browser and Discord). Stocks have no spot flow to read, so they do not become A setups. 5m and 15m setups sit below 30m and up.
+- **A setup**: at a level with flow backing it. Listed first, and the only kind that alerts. Browser alerts cover every A setup; Discord only those on 30m and up with a target at least as far away as the stop. Stocks have no spot flow to read, so they do not become A setups. 5m and 15m setups sit below 30m and up.
 - **Reward / risk**: distance to the target (next POC the other way) over distance to the divergence's low or high, from the trigger close, or the trigger level before it triggers. Under 1 is amber.
 - **Weekly Risk Regime tier**: the Risk-Regime page's six weekly inputs, read by the GitHub scanner once at each weekly close (Monday 00:00 UTC), with Hyperliquid's XYZ100 perp standing in for QQQ. Crypto setups that go against it are marked. It is a warning, not a filter.
 
-`.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has an A setup. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
+`.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has an A setup on 30m or up with reward at least equal to risk. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
 
 ## Patterns tab
 
