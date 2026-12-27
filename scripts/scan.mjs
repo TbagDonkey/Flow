@@ -165,7 +165,7 @@ async function stackAt(c, t) {
     D.push({ tf, side, d: side === 'bull' ? 1 : -1, f: DVC.sigFlow(fo && fo.verdict), at: Math.abs(px - s.pb) <= 3 * e.sc.atr && DVC.near(L, s.pb, e.sc.atr, 1).length > 0 }) } } DS.set(c, D) }
   const S = DS.get(c).filter(x => !(x.tf === t.tf && x.side === t.side)), C = P.c[c];
   if (C) for (const tf of PTC.TFS) { const e = C.tf[tf]; if (!e || T0 > e.ce + 3 * PTC.TF[tf].ms) continue; for (const p of e.p) {
-    const d = p.st ? p.d : p.br && p.br.t > e.ce ? p.br.d : 0; if (!d || (p.st && (!PTC.alive(p, px) || !PTC.fresh(p, tf, T0)))) continue;
+    if (!PTC.isOn(p.n)) continue; const d = p.st ? p.d : p.br && p.br.t > e.ce ? p.br.d : 0; if (!d || (p.st && (!PTC.alive(p, px) || !PTC.fresh(p, tf, T0)))) continue;
     const w = P.fw && P.fw[[c, tf, p.n, p.kt].join('|')], f = P.fl && P.fl[c + '|' + p.id]; S.push({ d, pat: 1, f: DVC.sigFlow(f && f.verdict, p.st && w && !w.e && w.s) }) } }
   return DVC.agree(S, t.side === 'bull' ? 1 : -1);
 }

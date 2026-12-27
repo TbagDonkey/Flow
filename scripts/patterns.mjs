@@ -5,7 +5,7 @@
      flow/YYYY-MM.csv    one row per finished pattern whose flow was re-read after it confirmed: when each flow colour fired and what came next
      watch.json          the flow colours of open trades, with every reading so far
    It scans the watchlist and the Top 500 coins with $5M+ volume on 2h to 1w. The first time it sees a chart it replays the past 1000
-   candles through the same engine, so the log starts with history. Discord gets every watchlist pattern event (forming, break,
+   candles through the same engine, so the log starts with history. Discord gets every watchlist pattern event of the types in PTC.ON (forming, break,
    confirmed, fakeout, half target, target, stop): posted from here if the repo has a DISCORD_PATTERNS_WEBHOOK (or DISCORD_WEBHOOK) secret, otherwise left in `outbox` in
    patterns.json, which the pattern-scanner repo posts with the webhooks it already has (flow_relay.py there).
    The pattern code is read straight out of index.html (the PTCORE and DVCORE blocks), so page and scanner agree. */
@@ -111,9 +111,9 @@ await pool(near, 5, async ([c, tf, e, p]) => {
   p.br = R.brk; BR.push({ id: c + '|' + p.id, c, tf, n: p.n, d: R.brk.d, t: R.brk.t, px: R.brk.c, out: 'open' }); fresh.push({ c, tf, q: p, d: R.brk.d, from: e.ce }); say(c, tf, p, 'BREAK', R.brk.d);
 });
 
-/* patterns on a coin's other timeframes that matter to a new one, and the flow behind it (watchlist first, 60 a run) */
-for (const f of fresh) { const L = PTC.TFS.flatMap(tf => ((C[f.c].tf[tf] || {}).p || []).filter(p => !p.st || PTC.alive(p, PX.get(f.c))).map(p => ({ tf, p }))), me = L.find(x => x.p === f.q); if (me) { const n = PTC.links(me, L)[0]; if (n && f.x) f.x.lk = n.k } }
-fresh.sort((a, b) => WS.has(b.c) - WS.has(a.c));
+/* patterns on a coin's other timeframes that matter to a new one, and the flow behind it (shown types and the watchlist first, 60 a run) */
+for (const f of fresh) { const L = PTC.TFS.flatMap(tf => ((C[f.c].tf[tf] || {}).p || []).filter(p => p === f.q || (PTC.isOn(p.n) && (!p.st || PTC.alive(p, PX.get(f.c))))).map(p => ({ tf, p }))), me = L.find(x => x.p === f.q); if (me) { const n = PTC.links(me, L)[0]; if (n && f.x) f.x.lk = n.k } }
+fresh.sort((a, b) => PTC.isOn(b.q.n) - PTC.isOn(a.q.n) || WS.has(b.c) - WS.has(a.c));
 await pool(fresh.slice(0, 60), 3, async f => {
   const o = await PTC.flow(J, HO, { bn: sym('bn', f.c), bnp: sym('bnp', f.c), okx: sym('okx', f.c), hl: sym('hl', f.c) }, f.tf, f.d || f.q.d, f.from || f.q.bt - PTC.TF[f.tf].ms);
   f.flow = o; FL[f.c + '|' + f.q.id] = { verdict: o.verdict, c: o.c.map(x => ({ k: x.k, v: x.v, t: x.t })), src: o.src, t: o.t }; if (f.x) f.x.fv = o.verdict;
@@ -158,7 +158,7 @@ let RP = null; if (process.env.FLOW_ALERTS !== 'all') try { RP = await J(`https:
 const proven = z => process.env.FLOW_ALERTS === 'all' || !!RP && PTC.flowCall(z.k, RP.rates[`${z.k}|${z.x.d > 0 ? 'long' : 'short'}|all`]).k === 'good';
 /* one alert per trade and run, the newest colour, only while it is fresh. Opposite divergences come from the Scanner's last run */
 const FW = {}; for (const id in W) if (W[id].s) FW[id] = { s: W[id].s, T: W[id].T, f: W[id].f, e: W[id].end || undefined };
-const last = new Map(); for (const z of fired) if (proven(z) && WS.has(z.x.c) && z.x.res === 'open' && !z.w.end && Date.now() - z.b.e < 3 * 60 * MIN) last.set(z.id, z);
+const last = new Map(); for (const z of fired) if (proven(z) && WS.has(z.x.c) && PTC.isOn(z.x.n) && z.x.res === 'open' && !z.w.end && Date.now() - z.b.e < 3 * 60 * MIN) last.set(z.id, z);
 let divs = []; if (last.size) try { const j = await J(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'TbagDonkey/Flow'}/scan/scan.json?t=${T0}`); if (T0 - j.t < 2 * 60 * MIN) divs = (j.live || []).filter(z => /m$/.test(z.tf)) } catch (e) { }
 for (const z of last.values()) msgs.push({ c: z.x.c, tf: z.x.tf, k: z.id + '|FLOW|' + z.k, flow: z, div: divs.find(q => q.c === z.x.c && (q.side === 'bull') !== (z.x.d > 0)) });
 
@@ -168,15 +168,17 @@ for (const [m, L] of dirty) { const f = path.join(LOGD, m + '.csv'); L.sort((a, 
 
 /* statistics for the page: watchlist or everything, with history or live only */
 const ALL = DONE.concat(OPEN.filter(x => !x.ov)), w = ALL.filter(x => WS.has(x.c)), live = a => a.filter(x => x.src === 'l');
-const stats = { watch: { all: PTC.rates(w), live: PTC.rates(live(w)) }, top: { all: PTC.rates(ALL), live: PTC.rates(live(ALL)) } };
+/* every type keeps its own line; the totals and groups only count the types that are shown */
+const rates = a => { const r = PTC.rates(a.filter(x => PTC.isOn(x.n))), o = PTC.rates(a.filter(x => !PTC.isOn(x.n))); for (const k in o) if (/^[ST]\|/.test(k)) r[k] = o[k]; return r };
+const stats = { watch: { all: rates(w), live: rates(live(w)) }, top: { all: rates(ALL), live: rates(live(ALL)) } };
 const slim = x => ({ c: x.c, tf: x.tf, n: x.n, d: x.d, t: x.t, en: x.en, stop: x.stop, half: x.half, tgt: x.tgt, rr: x.rr, hf: x.hf ? 1 : 0, res: x.res, rv: x.rv || undefined, rch: x.rch ? +x.rch.toFixed(2) : undefined, sp: x.sp, fv: x.fv || undefined });
-const byT = ALL.slice().sort((a, b) => b.t - a.t), recent = [...new Set(byT.filter(x => WS.has(x.c)).slice(0, 250).concat(byT.slice(0, 250)))].sort((a, b) => b.t - a.t).map(slim);
+const byT = ALL.filter(x => PTC.isOn(x.n)).sort((a, b) => b.t - a.t), recent = [...new Set(byT.filter(x => WS.has(x.c)).slice(0, 250).concat(byT.slice(0, 250)))].sort((a, b) => b.t - a.t).map(slim);
 
 /* Discord: every watchlist event. Results only when they happened in the last day */
-function hit(x, what) { if (!WS.has(x.c) || x.quiet || (x.at && T0 - x.at > DAY)) return; msgs.push({ c: x.c, tf: x.tf, x, what, d: x.d, k: idOf(x) + '|' + what }) }
-function say(c, tf, p, what, d) { if (!WS.has(c)) return; msgs.push({ c, tf, p, what, d, k: c + '|' + p.id + '|' + what + '|' + d }) }
+function hit(x, what) { if (!WS.has(x.c) || !PTC.isOn(x.n) || x.quiet || (x.at && T0 - x.at > DAY)) return; msgs.push({ c: x.c, tf: x.tf, x, what, d: x.d, k: idOf(x) + '|' + what }) }
+function say(c, tf, p, what, d) { if (!WS.has(c) || !PTC.isOn(p.n)) return; msgs.push({ c, tf, p, what, d, k: c + '|' + p.id + '|' + what + '|' + d }) }
 const fmt = p => { if (p == null || !isFinite(p)) return '–'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
-const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [], OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - DAY && (process.env.FLOW_ALERTS === 'all' || !x.k.includes('|FLOW|')));
+const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [], OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - DAY && PTC.isOn(x.k.split('|')[2]) && (process.env.FLOW_ALERTS === 'all' || !x.k.includes('|FLOW|')));
 for (const k in SENT) if (SENT[k] < T0 - 60 * DAY) delete SENT[k];
 for (const m of msgs) {
   if (SENT[m.k]) continue; SENT[m.k] = T0;
@@ -201,7 +203,7 @@ if (HOOK && texts.length) {
   for (const content of ch.slice(0, 8)) { try { const r = await fetch(HOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }); SRC.Discord = r.ok ? 'ok' : 'HTTP ' + r.status; if (r.status === 429) await sleep(3000) } catch (e) { SRC.Discord = 'failed' } await sleep(800) }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-const bc = k => BR.filter(b => b.out === k).length;
+const bc = k => BR.filter(b => b.out === k && PTC.isOn(b.n)).length;
 fs.writeFileSync(path.join(OUT, 'patterns.json'), JSON.stringify({ v: 1, rv: PTC.RULES, t: T0, src: SRC, top, c: C, fl: FL, open: OPEN, hist, seen, forms: FS, breaks: BR.slice(-4000), brk: { conf: bc('conf'), fake: bc('fake'), gone: bc('gone') }, sent: SENT, outbox: OUTBOX, logN: ALL.length, stats, recent, fw: FW, flowLog: { n: flowN, rates: PTC.flowRates(flowRows) } }));
 fs.writeFileSync(WF, JSON.stringify(W));
 console.log('sources', JSON.stringify(SRC));
