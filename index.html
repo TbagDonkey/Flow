@@ -1704,9 +1704,9 @@ function driveSide(cs,R,nC,sd){
   /* price's high in the leg up to candle e, or null when it was not made around the RSI peak at ri */
   const top=(S,ri,e)=>{let p=-Infinity,pi=-1;for(let j=S.s0;j<=e;j++)if(P(j)>p){p=P(j);pi=j}return Math.abs(pi-ri)<=D3.win?{p,pi}:null};
   /* a finished push joins the drives when it made a new high for the leg. Drives whose RSI peak it did not stay under drop out, and one
-     too close to the last merges with it */
+     too close to the last takes its place, so price and RSI always come from the same peak */
   const add=(S,i)=>{const D=S.D,h=top(S,S.ri,i),x={i:S.ri,r:S.r};let l=D[D.length-1];
-    if(l&&x.i-l.i<D3.gap){if(h){l.p=h.p;l.pi=h.pi}if(x.r>l.r){l.r=x.r;l.i=x.i}while(D.length>1&&D[D.length-2].r<l.r+D3.step)D.splice(D.length-2,1);return false}
+    if(l&&x.i-l.i<D3.gap&&h&&h.pi>l.pi){Object.assign(l,x,h);while(D.length>1&&D[D.length-2].r<l.r+D3.step)D.splice(D.length-2,1);return D.length>2}
     while(D.length&&D[D.length-1].r<x.r+D3.step)D.pop();
     if(!h||(l&&h.pi<=l.pi)||(!D.length&&x.r<D3.ext))return false;D.push(Object.assign(x,h));return D.length>2};
   const fin=(S,i,k)=>{if(S.sig){S.end=Object.assign({},S.sig,{k,x:i});done.push(S.end);S.sig=null}};
