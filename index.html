@@ -1572,7 +1572,7 @@ function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(c
    new price low (wick) 5+ candles after the leg's previous low, with RSI more than 1 point above that same low's RSI and a bounce
    of 4+ points between them. Price and RSI are always compared at the same two lows.
    It triggers when a later candle closes above the div candle's body (below it for bearish). Fail: a close beyond the div
-   low. Win: price reaches the next POC on the other side. RSI closing through 50 resets the leg.
+   low. RSI closing through 50 resets the leg. Results: see score.
    POCs: dashboard settings. Profiles of 24 rows built from 1D candles (1D periods use 1h candles, as one daily candle has no
    shape), periods 1D 2D 3D 5D 1W 2W 1M from 2023-09-01 UTC, taps counted by whole daily candle, removed after 2 taps. */
 const DVC=/*DVCORE:BEGIN*/(()=>{
@@ -1713,14 +1713,20 @@ function divScan(cs,tf,now){
    and price not beyond its low (high) */
 const fired=s=>s.state==='trig'?'confirmed':'forming';
 const regFresh=(s,px,now)=>s.state!=='trig'&&(now||Date.now())-tfEnd(s.tb,s.tf)<3*tfMs(s.tf)&&(s.side==='bull'?px>=s.pb:px<=s.pb);
-/* trade result after a trigger: win at the target, fail on a close beyond the div low, expired after 60 candles */
-function outcome(cs,t,target){
-  const i0=cs.findIndex(k=>k.t>=t.tt);if(i0<0)return {res:'open'};const bull=t.side==='bull';let mfe=0;
-  for(let i=i0;i<cs.length;i++){const k=cs[i];mfe=Math.max(mfe,bull?k.h-t.entry:t.entry-k.l);
-    if(target!=null&&(bull?k.h>=target:k.l<=target))return {res:'win',at:k.t,mfe:t.atr?mfe/t.atr:null};
-    if(i<cs.length-1||tfEnd(k.t,t.tf)<=Date.now()){if(bull?k.c<t.pb:k.c>t.pb)return {res:'fail',at:k.t,mfe:t.atr?mfe/t.atr:null}}
-    if(i-i0>=60)return {res:'expired',at:k.t,mfe:t.atr?mfe/t.atr:null}}
-  return {res:'open',mfe:t.atr?mfe/t.atr:null}}
+/* how a logged divergence did, as % moves from its entry in its favour, before fees. m50 / at50 = the first candle close with RSI back at 50.
+   res: ext = RSI closed at the opposite extreme (70 for bullish, 30 for bearish), m the move at that close; stop = price went past the
+   divergence's low (high) first, a wick is enough, m the cost; run = neither yet, m the move now; lost = candles are missing in between.
+   x = the last reading, so a long one carries on from there: u = close time of the last candle counted */
+const SCORED=new Set(['run','ext','stop','lost']);
+function score(cs,t,x,now){
+  x=x||{};now=now||Date.now();const bull=t.side==='bull',o={res:'run',m50:x.m50??null,at50:x.at50??null,m:x.m??0,u:x.u||t.tt},mv=p=>+((bull?1:-1)*(p/t.entry-1)*100).toFixed(3);
+  if(!cs.length)return o;if(cs[0].t>o.u)return Object.assign(o,{res:'lost'});const R=rsi(cs.map(k=>k.c));
+  for(let i=cs.findIndex(k=>tfEnd(k.t,t.tf)>o.u);i>=0&&i<cs.length;i++){const k=cs[i],end=tfEnd(k.t,t.tf),v=R[i]==null?null:bull?R[i]:100-R[i];
+    if(bull?k.l<t.pb:k.h>t.pb)return Object.assign(o,{res:'stop',at:k.t,m:mv(bull?Math.min(k.o,t.pb):Math.max(k.o,t.pb))});
+    o.m=mv(k.c);if(end>now)break;o.u=end;if(v==null)continue;
+    if(o.m50==null&&v>=50){o.m50=o.m;o.at50=k.t}
+    if(v>=70)return Object.assign(o,{res:'ext',at:k.t})}
+  return o}
 
 /* ---- 3 drives: three pushes to a new price high with a lower RSI peak each time (lows and higher RSI for bullish), with no RSI close
    back through 50 from the first to the third. A peak counts once a candle closes with RSI D3.back points off it, if price made
@@ -1881,8 +1887,10 @@ function stackOf(S){const n=f=>S.filter(x=>x.f===f).length,strong=d=>S.some(x=>x
 function agree(S,d){const c=(e,f)=>S.filter(x=>x.d===e&&(!f||x.f==='with')).length;return {n:c(d),w:c(d,1),o:c(-d),ow:c(-d,1)}}
 const WKN={'1':'Risk-on','0':'Neutral','-1':'Risk-off'};
 const VERDICT={backs:'Flow backs it',mixed:'Flow mixed',against:'Flow against it',unknown:'Flow unknown'};
-/* hit rates from the trigger log, grouped the ways that help answer "is it the flow?" */
-function hitRates(log,reg){const g={},add=(k,e)=>{const r=g[k]||(g[k]={n:0,w:0,f:0,x:0,o:0});r.n++;if(e.res==='win')r.w++;else if(e.res==='fail')r.f++;else if(e.res==='expired')r.x++;else r.o++};
+/* results from the trigger log by group: n = divs, r still running, h50 / h50n reached RSI 50 of those decided, x / f reached the opposite extreme
+   of those finished, m = average move with running ones at their last price */
+function hitRates(log,reg){const g={},add=(k,e)=>{if(!SCORED.has(e.res)||e.res==='lost')return;const r=g[k]||(g[k]={n:0,r:0,h50:0,h50n:0,x:0,f:0,s:0,m:0});r.n++;r.s+=e.m;r.m=r.s/r.n;
+    if(e.m50!=null){r.h50++;r.h50n++}else if(e.res!=='run')r.h50n++;if(e.res==='run')r.r++;else{r.f++;if(e.res==='ext')r.x++}};
   for(const e of log){add('All',e);if(isA(e.lvl,e.fv)){add('A setups',e);add(FAST.has(e.tf)?'A setups, 5m and 15m':'A setups, 30m and up',e);if(e.wk)add('A setups '+e.wk+' the weekly tier',e)}
     add(e.lvl?'At a level':'No level',e);if(!e.lvl)continue;if(e.sk&&e.fv!=='unknown'){add('Stack: '+(e.sk.w>=2?'2 or more others agree':e.sk.w?'1 other agrees':'no others agree'),e);if(e.sk.ow)add('Stack: flow backs something the other way',e)}
     add(VERDICT[e.fv||'unknown'],e);add((TF[e.tf]||{}).g==='scalp'?'Scalp (5m to 30m)':'Swing (4h and up)',e);add('TF '+e.tf,e);add(e.cvd?'With CVD div':'No CVD div',e);
@@ -1938,7 +1946,7 @@ function idxBuild(cg,g,get,sup){
     O['BTC.D'].push(ratio(t,b,tot,100));O['ETH.D'].push(ratio(t,e,tot,100));O['OTHERS.D'].push(ratio(t,ot,tot,100));if(sol&&sol.m.has(t)){const q={};F.forEach(f=>q[f]=sol.sup*sol.m.get(t)[f]);O['SOL.D'].push(ratio(t,q,tot,100))}
     O['OTHERS/BTC'].push(ratio(t,ot,btc.m.get(t)));const au=gold.get(t);if(au)O['BTC/GOLD'].push(ratio(t,b,au))}
   return O}
-return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,fired,regFresh,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,IDXN,idxBuild,FX,FXR,dxyBuild,STK,D3,drives,driveSide,driveLine};
+return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,fired,regFresh,score,SCORED,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,IDXN,idxBuild,FX,FXR,dxyBuild,STK,D3,drives,driveSide,driveLine};
 })()/*DVCORE:END*/;
 
 /* ---------- Scanner tab: RSI divergences into POCs and key levels ----------
@@ -2065,10 +2073,10 @@ async function dvTrades(){const L=DV.log,T=now();let ch=false;
     for(const t of e.sc.trig){if(t.tt<DV.start-DVC.TF[tf].ms*2||t.tt>T)continue;const id=c+'|'+tf+'|'+t.side+'|'+t.tb;if(L.some(x=>x.id===id)||(DV.rec&&(DV.rec.log||[]).some(x=>x.id===id)))continue;
       if(!isIdx(c))await dvLevels(c);const lv=DVC.near(dvLv(c),t.pb,t.atr,DV.o.k),tg=DVC.target(isIdx(c)?dvLv(c):dvAllPoc(c),t);
       let fo=null;if(!isIdx(c))try{fo=await DVC.flow(dvJ,DVHO,c,t,e.cs,dvSyms(c))}catch(er){}
-      L.push({id,c,tf,side:t.side,tb:t.tb,tt:t.tt,pb:t.pb,entry:t.entry,atr:t.atr,lvl:lv[0]?lv[0].name:null,lp:lv[0]?lv[0].p:null,tg:tg?tg.p:null,tgn:tg?tg.name:null,fv:fo?fo.verdict:'unknown',fc:fo?fo.c.map(x=>[x.k,x.v]):[],cvd:fo?!!fo.cvd:false,wk:DVC.wkFit(DV.rec&&DV.rec.wk,c,t.side),sk:dvStackLog(c,t),res:'open',src:'page'});ch=true;
+      L.push({id,c,tf,side:t.side,tb:t.tb,tt:t.tt,pb:t.pb,entry:t.entry,atr:t.atr,lvl:lv[0]?lv[0].name:null,lp:lv[0]?lv[0].p:null,tg:tg?tg.p:null,tgn:tg?tg.name:null,fv:fo?fo.verdict:'unknown',fc:fo?fo.c.map(x=>[x.k,x.v]):[],cvd:fo?!!fo.cvd:false,wk:DVC.wkFit(DV.rec&&DV.rec.wk,c,t.side),sk:dvStackLog(c,t),res:'run',src:'page'});ch=true;
       if(!t.rs&&DVC.isA(lv[0],fo&&fo.verdict)){DV.cur=c;dvAlert(id+'|T',`A setup: ${c} ${tf} ${t.side==='bull'?'bullish':'bearish'} divergence, CONFIRMED`,`Closed ${t.side==='bull'?'above':'below'} ${dvP(t.bt)} at ${dvP(t.entry)}. Level: ${lv[0].name} ${dvP(lv[0].p)}.${tg?' Target '+dvP(tg.p)+' ('+tg.name+').':''} Stop ${t.side==='bull'?'below':'above'} ${dvP(t.pb)}.${fo?' '+DVC.VERDICT[fo.verdict]+'.':''}`)}}}
-  for(const x of L){if(x.res!=='open')continue;const e=DV.cs.get(x.c+'|'+x.tf);if(!e)continue;const o=DVC.outcome(e.cs,x,x.tg);if(o.res!==x.res){Object.assign(x,o);ch=true}else if(o.mfe!=null)x.mfe=o.mfe}
-  if(ch){DV.log=L.filter(x=>x.tt>T-90*864e5).slice(-1500);LS.set('dv.log',DV.log)}}
+  for(const x of L){if(x.res!=='run')continue;const e=DV.cs.get(x.c+'|'+x.tf);if(!e)continue;const o=DVC.score(e.cs,x,x);if(o.res!==x.res||o.m50!==x.m50)ch=true;Object.assign(x,o)}
+  if(ch){DV.log=L.filter(x=>DVC.SCORED.has(x.res)&&x.tt>T-90*864e5).slice(-1500);LS.set('dv.log',DV.log)}}
 /* browser alerts: only for A setups, once per setup and state */
 function dvAlert(key,title,body){if(DV.sent[key])return;DV.sent[key]=now();const cut=now()-7*864e5;for(const k in DV.sent)if(DV.sent[k]<cut)delete DV.sent[k];LS.set('dv.sent',DV.sent);
   if(!DV.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;try{new Notification(title,{body,tag:key})}catch(e){}}
@@ -2162,13 +2170,20 @@ function dvStack(box,L,op=DV.op,none){const E=box._m||(box._m=new Map()),keep=ne
   let at=box.firstChild;for(const x of L){let e=E.get(x.k);if(!e){e=document.createElement('details');e.dataset.k=x.k;e.innerHTML='<summary></summary><div class="ckd"></div>';e.open=op.has(x.k);E.set(x.k,e)}
     if(e.className!==x.cls)e.className=x.cls;if(e._h!==x.head)e.firstChild.innerHTML=e._h=x.head;if(e._b!==x.body)e.lastChild.innerHTML=e._b=x.body;
     if(e===at)at=at.nextSibling;else box.insertBefore(e,at)}}
+/* a scored div's two results: the move when RSI got back to 50, and how it ended or where it is now */
+const dvWhen=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const dvMv=v=>`<b class="${tn(v)}">${pct(v,Math.abs(v)<10?2:1)}</b>`;
+const dvAt50=x=>x.m50!=null?dvMv(x.m50):`<span class="mute">${x.res==='run'?'not yet':'–'}</span>`;
+const dvRes=x=>x.res==='lost'?'<span class="mute">not followed</span>':`${dvMv(x.m)}<div class="${x.res==='run'?'warn':'mute'} small">${x.res==='ext'?`at RSI ${x.side==='bull'?70:30}`:x.res==='stop'?'stopped':'running'}</div>`;
+const DV_KEY='The % is how far price moved the div\'s way from its entry, before fees. <b>At 50</b>: when RSI first closed back at 50. <b>Result</b>: when RSI closed at 70 (30 for bearish), or the cost if price wicked past the div\'s low (high) first. Running ones show the move now.';
+/* the confirmed log: the GitHub scanner's, plus any only this browser saw or finished first. Entries from before results were scored this way are left out */
+function dvLogAll(f){const M=new Map(),ok=x=>DVC.SCORED.has(x.res)&&(!f||f(x));((DV.rec&&DV.rec.log)||[]).filter(ok).forEach(x=>M.set(x.id,x));
+  DV.log.filter(ok).forEach(x=>{const o=M.get(x.id);if(!o||o.res==='lost'||(o.res==='run'&&x.res!=='run'&&x.res!=='lost'))M.set(x.id,x)});return [...M.values()].sort((a,b)=>b.tt-a.tt)}
 function dvLogRender(){const box=$('#dvLog');if(!box||!$('#dvLogD').open)return;
-  const M=new Map();((DV.rec&&DV.rec.log)||[]).forEach(x=>M.set(x.id,x));DV.log.forEach(x=>{const o=M.get(x.id);if(!o||(o.res==='open'&&x.res!=='open'))M.set(x.id,x)});
-  const one=tfOne('div'),on=x=>one==='all'||x.tf===one,ofT=one==='all'?'':' on '+ptTf(one),reg=((DV.rec&&DV.rec.rlog)||[]).filter(on),cls=[...M.values()].filter(on),H=DVC.hitRates(cls,reg),all=cls.concat(reg).sort((a,b)=>b.tt-a.tt);
-  const hr=Object.entries(H).map(([k,r])=>{const d=r.w+r.f;return `<tr><td>${esc(k)}</td><td class="n">${r.n}</td><td class="n up">${r.w}</td><td class="n dn">${r.f}</td><td class="n">${d?Math.round(r.w/d*100)+'%':'–'}</td><td class="n mute">${r.o+r.x}</td></tr>`}).join('');
-  const res=x=>x.res==='win'?'<span class="up">hit target</span>':x.res==='fail'?'<span class="dn">failed</span>':x.res==='expired'?'<span class="mute">expired</span>':'<span class="warn">open</span>';
-  box.innerHTML=`<h2 style="margin-top:8px">Hit rates${ofT}</h2><p class="small" style="margin:0 0 6px">Win = reached the next POC on the other side. Fail = closed beyond the divergence low (high). Win rate counts only finished trades. Groups starting with Forming count divs from the moment they formed, at a level only. All others count confirmed divs.</p><div class="scroll"><table><thead><tr><th>Group</th><th class="n">Trades</th><th class="n">Wins</th><th class="n">Fails</th><th class="n">Win rate</th><th class="n">Open / expired</th></tr></thead><tbody>${hr||'<tr><td colspan="6" class="mute">No triggers logged yet.</td></tr>'}</tbody></table></div>
-  <h2 style="margin-top:16px">Triggers${ofT}</h2><div class="scroll" style="max-height:50vh;overflow-y:auto"><table class="sc"><thead><tr><th>When</th><th>Coin</th><th>Setup</th><th>Fired</th><th>Level</th><th class="n">Entry</th><th class="n">Target</th><th>Flow</th><th>Result</th></tr></thead><tbody>${all.slice(0,200).map(x=>(DV.cur=x.c,`<tr${isIdx(x.c)?'':` data-c="${x.c}"`}><td class="small">${new Date(x.tt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><b>${x.c}</b></td><td><span class="pill ${x.side==='bull'?'up':'dn'}">${x.tf} ${SIDE(x.side)}</span></td><td class="small">${x.reg?'Forming':'Confirmed'}</td><td class="small">${x.lvl?esc(x.lvl)+' '+dvP(x.lp):'<span class="mute">no level</span>'}</td><td class="n">${dvP(x.entry)}</td><td class="n">${x.tg!=null?dvP(x.tg):'–'}</td><td class="small">${DVC.VERDICT[x.fv||'unknown']}${x.cvd?' · CVD ✓':''}</td><td class="small">${res(x)}${x.mfe!=null?` <span class="mute">best ${(+x.mfe).toFixed(1)} ATR</span>`:''}</td></tr>`)).join('')||'<tr><td colspan="9" class="mute">None yet.</td></tr>'}</tbody></table></div>`}
+  const one=tfOne('div'),on=x=>one==='all'||x.tf===one,ofT=one==='all'?'':' on '+ptTf(one),reg=((DV.rec&&DV.rec.rlog)||[]).filter(x=>DVC.SCORED.has(x.res)&&on(x)),cls=dvLogAll(on),H=DVC.hitRates(cls,reg),all=cls.concat(reg).sort((a,b)=>b.tt-a.tt);
+  const p=(a,b)=>b?Math.round(a/b*100)+'%':'–',hr=Object.entries(H).map(([k,r])=>`<tr><td style="white-space:normal">${esc(k)}${r.r?`<div class="mute small">${r.r} running</div>`:''}</td><td class="n">${r.n}</td><td class="n">${p(r.h50,r.h50n)}</td><td class="n">${p(r.x,r.f)}</td><td class="n">${dvMv(r.m)}</td></tr>`).join('');
+  box.innerHTML=`<h2 style="margin-top:8px">Results${ofT}</h2><p class="small" style="margin:0 0 6px">${DV_KEY}</p><p class="small" style="margin:0 0 6px"><b>Hit 50</b> and <b>Hit 70/30</b> are the share that got there before being stopped, leaving out those still undecided. <b>Avg</b> is the average move of all of them, running ones at their price now. Stops tend to come sooner than 70/30, so new groups look worse at first. Groups starting with Forming count divs from the moment they formed, at a level only. All others count confirmed divs.</p><div class="scroll"><table><thead><tr><th>Group</th><th class="n">Divs</th><th class="n">Hit 50</th><th class="n">Hit 70/30</th><th class="n">Avg</th></tr></thead><tbody>${hr||'<tr><td colspan="5" class="mute">No triggers logged yet.</td></tr>'}</tbody></table></div>
+  <h2 style="margin-top:16px">Triggers${ofT}</h2><div class="scroll" style="max-height:50vh;overflow-y:auto"><table class="sc"><thead><tr><th>Coin</th><th>Setup</th><th class="n">At 50</th><th>Result</th><th>Level</th><th class="n">Entry</th><th>Flow</th></tr></thead><tbody>${all.slice(0,200).map(x=>(DV.cur=x.c,`<tr${isIdx(x.c)?'':` data-c="${x.c}"`}><td><b>${x.c}</b><div class="mute small">${x.reg?'Forming':'Confirmed'}</div></td><td><span class="pill ${x.side==='bull'?'up':'dn'}">${x.tf} ${SIDE(x.side)}</span><div class="mute small">${dvWhen(x.tt)}</div></td><td class="n">${dvAt50(x)}</td><td>${dvRes(x)}</td><td class="small">${x.lvl?esc(x.lvl)+' '+dvP(x.lp):'<span class="mute">no level</span>'}</td><td class="n">${dvP(x.entry)}</td><td class="small">${DVC.VERDICT[x.fv||'unknown']}${x.cvd?' · CVD ✓':''}</td></tr>`)).join('')||'<tr><td colspan="7" class="mute">None yet.</td></tr>'}</tbody></table></div>`}
 /* settings panel */
 function dvSettings(){const o=DV.o,cb=(g,k,lab,on)=>`<label class="small" style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0"><input type="checkbox" data-g="${g}" data-k="${k}"${on?' checked':''} style="min-height:18px;width:18px">${lab}</label>`;
   const row=(t,h)=>`<div style="margin:8px 0"><div class="small" style="font-weight:600;margin-bottom:4px">${t}</div>${h}</div>`;
@@ -3492,13 +3507,13 @@ function shDivBody(c,tf,e,L,px){if(!e||e.err)return '';const sc=e.sc;if(!sc)retu
       <td class="n">${s?`${fmtPx(s.pa)} → ${fmtPx(s.pb)}`:'–'}</td><td class="n">${s?`${s.ra.toFixed(0)} → ${s.rb.toFixed(0)}`:'–'}</td>
       <td style="white-space:normal;min-width:180px">${s?(nr[0]?`${esc(nr[0].name)} <b>${fmtPx(nr[0].p)}</b> <span class="mute small">${nr[0].d.toFixed(1)} ATR</span>`:'<span class="mute small">no level near</span>'):''}</td>
       <td>${f?`<span class="pill ${f.verdict==='backs'?'up':f.verdict==='against'?'dn':''}">${DVC.VERDICT[f.verdict]}</span>${f.cvd?' <span class="up small">CVD ✓</span>':''}`:'<span class="mute small">–</span>'}</td></tr>`}).join('');
-  const tg=e.dc,T=sc.trig.slice().sort((a,b)=>b.tt-a.tt).slice(0,8).map(t=>{const g=DVC.target(dvAllPoc(c),t),o=DVC.outcome(tg,t,g?g.p:null);
-    return `<tr><td class="small">${new Date(t.tt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><span class="pill ${t.side==='bull'?'up':'dn'}">${SIDE(t.side)}</span></td><td class="n">${fmtPx(t.entry)}</td><td class="n">${g?fmtPx(g.p):'–'}</td><td>${o.res==='win'?'<span class="up">hit target</span>':o.res==='fail'?'<span class="dn">failed</span>':o.res==='expired'?'<span class="mute">expired</span>':'<span class="warn">open</span>'}</td></tr>`}).join('');
+  const T=sc.trig.slice().sort((a,b)=>b.tt-a.tt).slice(0,8).map(t=>{const o=Object.assign({side:t.side},DVC.score(e.dc,t));
+    return `<tr><td class="small">${dvWhen(t.tt)}<div class="mute">at ${fmtPx(t.entry)}</div></td><td><span class="pill ${t.side==='bull'?'up':'dn'}">${SIDE(t.side)}</span></td><td class="n">${dvAt50(o)}</td><td>${dvRes(o)}</td></tr>`}).join('');
   const O=DVC.TFS.map(t=>{const x=DV.cs.get(c+'|'+t),s=x&&x.sc;if(!s)return `<tr${W_OF[t]?` data-w="${W_OF[t]}"`:''}><td>${shTfL(t)}</td><td colspan="3" class="mute small">loading…</td></tr>`;
     const one=side=>{const d=shDivTxt(s.sides[side],t);if(!d)return '<span class="mute">–</span>';const nr=d.s?DVC.near(dvLv(c),d.s.pb,s.atr,DV.o.k):[];return `<span class="${side==='bull'?'up':'dn'}">${d.k==='armed'?'watching':esc(d.txt)}</span>${nr[0]?' <span class="small">at '+esc(nr[0].name)+'</span>':''}`};
     return `<tr${W_OF[t]?` data-w="${W_OF[t]}"`:''}${t===tf?' style="background:#16201b"':''}><td><b>${shTfL(t)}</b></td><td class="n">${s.rsi==null?'–':s.rsi.toFixed(0)}</td><td class="small" style="white-space:normal">${one('bull')}</td><td class="small" style="white-space:normal">${one('bear')}</td></tr>`}).join('');
   return `<div class="scroll"><table><thead><tr><th>${shTfL(tf)}</th><th>Now</th><th class="n">Price low → low</th><th class="n">RSI</th><th>Level</th><th>Flow</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="grid2" style="margin-top:16px"><div><h2>Recent ${shTfL(tf)} triggers</h2><div class="scroll"><table><thead><tr><th>Closed</th><th>Side</th><th class="n">Entry</th><th class="n">Target POC</th><th>Result</th></tr></thead><tbody>${T||'<tr><td colspan="5" class="mute">None in the last 300 candles.</td></tr>'}</tbody></table></div></div>
+  <div class="grid2" style="margin-top:16px"><div><h2>Recent ${shTfL(tf)} triggers</h2><div class="scroll"><table><thead><tr><th>Entry</th><th>Side</th><th class="n">At 50</th><th>Result</th></tr></thead><tbody>${T||'<tr><td colspan="4" class="mute">None in the last 300 candles.</td></tr>'}</tbody></table></div><p class="small" style="margin:6px 0 0">${DV_KEY}</p></div>
   <div><h2>All timeframes <span class="small" style="font-weight:400">tap one to switch</span></h2><div class="scroll"><table><thead><tr><th>TF</th><th class="n">RSI</th><th>Bullish</th><th>Bearish</th></tr></thead><tbody>${O}</tbody></table></div></div></div>`}
 function shPatBody(c,tf,e,px){let h='';
   if(PTC.TF[tf]&&e&&!e.err){const R=shPtRows(c,tf,e,px);h=`<div class="scroll"><table class="pt"><thead><tr><th>Coin</th><th>Pattern</th><th class="n">Level</th><th class="n">Stop</th><th class="n">Half target</th><th class="n">Full target</th><th class="n">R:R</th><th>Flow</th></tr></thead><tbody>${R.map(ptRowHtml).join('')||`<tr><td colspan="8" class="mute">No ${shTfL(tf)} pattern forming or in play.</td></tr>`}</tbody></table></div>`}
@@ -3515,15 +3530,14 @@ function shLvBody(c,tf,L,px,atr,ok){if(isIdx(c))return '';if(!L.length)return `<
   if(px&&!put)rows.push(`<tr style="background:#1a1e22"><td><b>Price now</b></td><td class="n"><b>${fmtPx(px)}</b></td><td></td><td></td></tr>`);
   return `<div class="scroll" style="max-height:520px;overflow-y:auto"><table><thead><tr><th>Level</th><th class="n">Price</th><th class="n">From price</th><th class="n">${shTfL(tf)} ATR away</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function shHistBody(c,tf){const dt=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  const M=new Map();((DV.rec&&DV.rec.log)||[]).forEach(x=>{if(x.c===c)M.set(x.id,x)});DV.log.forEach(x=>{if(x.c!==c)return;const o=M.get(x.id);if(!o||(o.res==='open'&&x.res!=='open'))M.set(x.id,x)});
-  const dv=[...M.values()].sort((a,b)=>b.tt-a.tt),dvT=dv.filter(x=>x.tf===tf),res=x=>x.res==='win'?'<span class="up">hit target</span>':x.res==='fail'?'<span class="dn">failed</span>':x.res==='expired'?'<span class="mute">expired</span>':'<span class="warn">open</span>';
-  const dvRows=(dvT.length?dvT:dv).slice(0,30).map(x=>`<tr><td class="small">${dt(x.tt)}</td><td><span class="pill ${x.side==='bull'?'up':'dn'}">${shTfL(x.tf)} ${SIDE(x.side)}</span></td><td class="small">${x.lvl?esc(x.lvl):'<span class="mute">no level</span>'}</td><td class="n">${fmtPx(x.entry)}</td><td class="n">${fmtPx(x.tg)}</td><td>${res(x)}</td></tr>`).join('');
+  const dv=dvLogAll(x=>x.c===c),dvT=dv.filter(x=>x.tf===tf);
+  const dvRows=(dvT.length?dvT:dv).slice(0,30).map(x=>`<tr><td class="small">${dt(x.tt)}<div class="mute">at ${fmtPx(x.entry)}</div></td><td><span class="pill ${x.side==='bull'?'up':'dn'}">${shTfL(x.tf)} ${SIDE(x.side)}</span></td><td class="n">${dvAt50(x)}</td><td>${dvRes(x)}</td><td class="small">${x.lvl?esc(x.lvl):'<span class="mute">no level</span>'}</td></tr>`).join('');
   const pr=((PAT.rec&&PAT.rec.recent)||[]).filter(x=>x.c===c),prT=pr.filter(x=>x.tf===tf);
   const ptR=(prT.length?prT:pr).slice(0,30).map(x=>`<tr><td class="small">${dt(x.t)}</td><td><span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${x.d>0?'Long':'Short'}</span> ${esc(x.n)}</td><td class="n">${fmtPx(x.en)}</td><td class="n">${fmtPx(x.stop)}</td><td class="n">${fmtPx(x.tgt)}</td><td>${x.res==='target'?'<span class="up">full target</span>':x.res==='stop'?'<span class="dn">stopped</span>'+(x.hf?' after half':''):x.res==='expired'?'<span class="mute">ran out of time</span>':'<span class="warn">open</span>'}</td></tr>`).join('');
   const t=now(),sg=[...((HIST.fl&&HIST.fl.sig)||[]),...SC.log].filter(e=>e.s===c&&e.l>t-48*36e5).sort((a,b)=>b.l-a.l).slice(0,20);
   const sgR=sg.map(e=>`<tr><td><span class="pill ${e.k==='ss'?'dn':'up'}">${e.k==='sp'?'Spot bidding':e.k==='ss'?'Spot selling':'Squeeze'}${e.k==='sq'?'':' '+(e.w||'1h')}</span></td><td class="small">${dt(e.f)}</td><td class="small">${dt(e.l)}</td><td class="n">${fmtPx(e.first&&e.first.px)}</td></tr>`).join('');
   const sub=(a,b,n)=>a.length?'':b.length?` <span class="small" style="font-weight:400">none on ${shTfL(tf)}, showing all timeframes</span>`:'';
-  return `<h2>Divergence triggers${sub(dvT,dv)}</h2><div class="scroll"><table><thead><tr><th>Closed</th><th>Setup</th><th>Level</th><th class="n">Entry</th><th class="n">Target</th><th>Result</th></tr></thead><tbody>${dvRows||'<tr><td colspan="6" class="mute">None logged for this coin yet.</td></tr>'}</tbody></table></div>
+  return `<h2>Divergence triggers${sub(dvT,dv)}</h2><div class="scroll"><table><thead><tr><th>Entry</th><th>Setup</th><th class="n">At 50</th><th>Result</th><th>Level</th></tr></thead><tbody>${dvRows||'<tr><td colspan="5" class="mute">None logged for this coin yet.</td></tr>'}</tbody></table></div><p class="small" style="margin:6px 0 0">${DV_KEY}</p>
   <h2 style="margin-top:16px">Pattern results${sub(prT,pr)}</h2><div class="scroll"><table><thead><tr><th>Confirmed</th><th>Setup</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Result</th></tr></thead><tbody>${ptR||'<tr><td colspan="6" class="mute">None in the recent log for this coin.</td></tr>'}</tbody></table></div>
   <h2 style="margin-top:16px">Top 500 flow signals, last 48h</h2><div class="scroll"><table><thead><tr><th>Signal</th><th>First seen</th><th>Last seen</th><th class="n">Price then</th></tr></thead><tbody>${sgR||'<tr><td colspan="4" class="mute">None for this coin.</td></tr>'}</tbody></table></div>`}
 /* the section's chart: candles, plus RSI and divergences, or patterns, or levels */
