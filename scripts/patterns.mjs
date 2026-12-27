@@ -95,7 +95,7 @@ await pool(jobs, 6, async ([c, tf]) => {
   /* results of open trades on this chart, then new entries: history the first time, after that only patterns that confirmed since the last look */
   for (const x of OPEN) if (x.c === c && x.tf === tf) { const n = now; if (x.res === 'open') { const hf = x.hf; Object.assign(x, PTC.outcome(cs, x, tf, n)); if (x.res === 'target') hit(x, 'TARGET HIT'); else if (x.res === 'stop') hit(x, x.hf ? 'STOPPED after half target' : 'STOPPED'); else if (x.res === 'open' && x.hf && !hf) hit(x, 'HALF TARGET') } if (x.res !== 'open' && x.b == null) x.b = PTC.chance(cs, x, tf, n); if (x.res === 'target' && !x.rv) x.rv = PTC.after(cs, x, tf, n) }
   if (first) { for (const x of PTC.history(cs, tf, now)) { x.c = c; x.src = 'h'; if (put(x)) nHist++ } hist[k] = 1 }
-  else for (const q of s.p) if (q.e && q.e.t > (seen[k] || 0)) { const x = Object.assign({}, q.e, { c, src: 'l', res: 'open' }); if (put(x)) { fresh.push({ c, tf, q, x }); say(c, tf, q, 'CONFIRMED', q.d) } }
+  else for (const q of s.p) if (q.e && q.e.t > (seen[k] || 0)) { const x = Object.assign({}, q.e, { c, src: 'l', res: 'open' }); if (now - q.bt > 1.5 * PTC.TF[tf].ms) x.quiet = 1; /* the shape was only complete after the break: on the page and in the log, but too late to alert */ if (put(x)) { fresh.push({ c, tf, q, x }); if (!x.quiet) say(c, tf, q, 'CONFIRMED', q.d) } }
   for (const q of s.p) delete q.e;
   seen[k] = s.ce; E.tf[tf] = s;
 });
@@ -169,7 +169,7 @@ const slim = x => ({ c: x.c, tf: x.tf, n: x.n, d: x.d, t: x.t, en: x.en, stop: x
 const byT = ALL.slice().sort((a, b) => b.t - a.t), recent = [...new Set(byT.filter(x => WS.has(x.c)).slice(0, 250).concat(byT.slice(0, 250)))].sort((a, b) => b.t - a.t).map(slim);
 
 /* Discord: every watchlist event. Results only when they happened in the last day */
-function hit(x, what) { if (!WS.has(x.c) || (x.at && T0 - x.at > DAY)) return; msgs.push({ c: x.c, tf: x.tf, x, what, d: x.d, k: idOf(x) + '|' + what }) }
+function hit(x, what) { if (!WS.has(x.c) || x.quiet || (x.at && T0 - x.at > DAY)) return; msgs.push({ c: x.c, tf: x.tf, x, what, d: x.d, k: idOf(x) + '|' + what }) }
 function say(c, tf, p, what, d) { if (!WS.has(c)) return; msgs.push({ c, tf, p, what, d, k: c + '|' + p.id + '|' + what + '|' + d }) }
 const fmt = p => { if (p == null || !isFinite(p)) return '–'; const d = p >= 1000 ? 1 : p >= 10 ? 2 : p >= 1 ? 3 : p >= .01 ? 5 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) };
 const HOOK = process.env.DISCORD_PATTERNS_WEBHOOK || process.env.DISCORD_WEBHOOK, texts = [], OUTBOX = HOOK ? [] : (old.outbox || []).filter(x => x.t > T0 - DAY && (process.env.FLOW_ALERTS === 'all' || !x.k.includes('|FLOW|')));
