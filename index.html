@@ -76,10 +76,11 @@ th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}t
 .pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;background:#22272d}
 .cks{display:grid;gap:6px}.ck{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}.ck.a{border-color:#6b5a26}
 .ck summary,.ck li{display:grid;grid-template-columns:150px minmax(0,1fr) 170px 215px;gap:4px 14px;align-items:center;padding:9px 0}.ck summary{cursor:pointer;list-style:none}.ck summary::-webkit-details-marker{display:none}
-.ck ul{list-style:none;margin:0;padding:0;font-size:14px}.ck li{border-top:1px solid #1e2226;padding:7px 0}.ck .ckr{text-align:right}.ck .sts{color:var(--ink);font-weight:600}.ck .cki{text-align:right;font-weight:700}.ck .ckd .more{margin:4px 0 12px}.ck .ckd p{margin:6px 0}
+.ck ul{list-style:none;margin:0;padding:0;font-size:14px}.ck li{border-top:1px solid #1e2226;padding:7px 0}.ck .ckr{text-align:right}.ck .sts{color:var(--ink);font-weight:600}.ck .cki{text-align:right;font-weight:700}.ck li.pti{grid-template-columns:minmax(0,1fr) 90px 190px;align-items:start}.ck .ckd .more{margin:4px 0 12px}.ck .ckd p{margin:6px 0}
 .trp{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}.trp summary{cursor:pointer}.trp p{margin:8px 0 0}.trr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 14px;padding:6px 0;border-top:1px solid #1e2226}.trp summary+.trr{margin-top:8px}.tri{display:inline-block;margin-right:16px}.trb{white-space:nowrap}
-@media(max-width:760px){.trr{grid-template-columns:1fr}.ck summary{grid-template-columns:minmax(0,1fr) auto}.ck summary .ckb,.ck summary .ckr{grid-column:1/-1}.ck summary .ckn{grid-column:2;grid-row:1;text-align:right}.ck .ckr{text-align:left}.ck .ckr:empty{display:none}.ck li{grid-template-columns:18px minmax(0,1fr) auto}.ck li .ckb{grid-column:2/-1}.ck li .ckr{grid-column:2}}
+@media(max-width:760px){.trr{grid-template-columns:1fr}.ck summary{grid-template-columns:minmax(0,1fr) auto}.ck summary .ckb,.ck summary .ckr{grid-column:1/-1}.ck summary .ckn{grid-column:2;grid-row:1;text-align:right}.ck .ckr{text-align:left}.ck .ckr:empty{display:none}.ck li{grid-template-columns:18px minmax(0,1fr) auto}.ck li .ckb{grid-column:2/-1}.ck li .ckr{grid-column:2}.ck li.pti{grid-template-columns:minmax(0,1fr) auto}.ck li.pti .ckb{grid-column:1/-1}.ck li.pti .ckr{grid-column:1}.ck li.pti .ckn{grid-column:2;text-align:right}}
 .drs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:10px}.drc{display:flex;flex-direction:column;justify-content:flex-start;width:100%;font:inherit;color:inherit;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}button.drc{cursor:pointer}button.drc:hover{background:#1a1e22}button.drc:focus-visible{outline:2px solid var(--spot);outline-offset:1px}.drc>span{display:block}.drc .drh{display:flex;justify-content:space-between;gap:8px;align-items:center}.drc svg{display:block;width:100%;height:auto;margin:8px 0 6px}
+.ptl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px;margin:6px 0 2px;max-width:560px}.ptl>div>span:first-child{display:block;font-size:12px;color:var(--mute)}
 .pill.up{background:#0f3a2b}.pill.dn{background:#43182a}
 details.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.help summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -96,7 +97,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
   <div class="brand">Flow</div>
   <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button><button id="tDr" aria-pressed="false" title="Three pushes in price with a weaker RSI peak each time">3 drives</button><button id="tPat" aria-pressed="false" title="Chart patterns forming and confirmed, with stops, targets and results">Patterns</button><button id="tIdx" aria-pressed="false" title="Crypto and stock market indexes, for direction only">Indexes</button></div>
   <label class="small">Coin <select id="coin" aria-label="Coin"></select></label><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
-  <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button></div>
+  <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="0" hidden>All</button><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button></div>
 </header>
 
 <main id="vCoin">
@@ -227,11 +228,13 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 </main>
 <main id="vPat" hidden>
   <section class="band">
-    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Chart patterns</h1><p class="small" style="margin:0;max-width:95ch">The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. Click a coin for its live flow.</p></div></div>
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Chart patterns</h1><p class="small" style="margin:0;max-width:95ch">The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. One card per coin: tap it for every pattern with its levels.</p></div></div>
     <div style="display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;margin-top:10px"><div class="seg" role="group" aria-label="Coins" id="ptUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button></div><div class="seg" role="group" aria-label="Stage" id="ptShow"><button data-m="all">All</button><button data-m="conf">Confirmed</button><button data-m="form">Forming</button></div><div class="seg" role="group" aria-label="Direction" id="ptSide"><button data-m="all">Both</button><button data-m="long">Longs</button><button data-m="short">Shorts</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ptAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div>
-    <div id="pt_brk" hidden><h2 style="margin-top:20px">Breaking now <span class="mute" id="ptN_brk"></span></h2><div class="scroll"><table id="ptT_brk" class="sc pt"></table></div><button class="more" id="ptM_brk" hidden></button></div>
-    <div id="pt_conf"><h2 style="margin-top:20px">Confirmed <span class="mute" id="ptN_conf"></span></h2><div class="scroll"><table id="ptT_conf" class="sc pt"></table></div><button class="more" id="ptM_conf" hidden></button></div>
-    <div id="pt_form"><h2 style="margin-top:24px">Forming, nearest to breaking first <span class="mute" id="ptN_form"></span></h2><div class="scroll"><table id="ptT_form" class="sc pt"></table></div><button class="more" id="ptM_form" hidden></button></div>
+    <p class="small" id="ptTfN" style="margin:10px 0 0"></p>
+    <div id="pt_new"><h2 style="margin-top:20px">Breaking or just confirmed <span class="mute" id="ptN_new"></span></h2><div class="cks" id="ptC_new"></div><button class="more" id="ptM_new" hidden></button></div>
+    <div id="pt_play"><h2 style="margin-top:24px">Still in play <span class="mute" id="ptN_play"></span></h2><div class="cks" id="ptC_play"></div><button class="more" id="ptM_play" hidden></button></div>
+    <div id="pt_form"><h2 style="margin-top:24px">Only forming, nearest to breaking first <span class="mute" id="ptN_form"></span></h2><div class="cks" id="ptC_form"></div><button class="more" id="ptM_form" hidden></button></div>
+    <p class="mute" id="ptNone" hidden></p>
     <p class="note" id="ptNote"></p>
     <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="ptSetB"></div></details>
     <details class="help" style="margin-top:8px" id="ptLogD"><summary>Results log: which setups pay and which keep failing</summary>
@@ -2120,10 +2123,10 @@ function dvCard(r,ixv){DV.cur=r.c;const c=r.c,S=r.sig,k=r.k,b=S[0],idx=isIdx(c)|
     body=`<ul>${body}</ul>`+(r.form.length?`<p class="small">Patterns forming, not counted: ${r.form.slice(0,3).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} (${p.d>0?'above':'below'} ${dvP(p.v.lv)}${p.s.gap>0?`, ${(p.s.gap*100).toFixed(1)}% away`:''})`).join('; ')}${r.form.length>3?` and ${r.form.length-3} more`:''}</p>`:'')+(r.old.length?`<p class="small">Older, still in play, not counted: ${r.old.slice(0,4).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} ${p.d>0?'up':'down'}, ${mins(now()-p.p.bt).replace(/ .*/,'')}`).join('; ')}${r.old.length>4?` and ${r.old.length-4} more`:''}</p>`:'')+(isIdx(c)?'':`<button class="more" data-go="${c}">Open ${c}'s live flow</button>`)}
   return {k:c,cls:r.A?'ck a':'ck',head,body}}
 /* update cards in place, so open ones stay open and a refresh never swallows a click */
-function dvStack(box,L){const E=box._m||(box._m=new Map()),keep=new Set(L.map(x=>x.k));
+function dvStack(box,L,op=DV.op){const E=box._m||(box._m=new Map()),keep=new Set(L.map(x=>x.k));
   if(!L.length){E.clear();box.innerHTML='<p class="mute">Loading candles and patterns…</p>';return}
   if(!E.size)box.innerHTML='';for(const [k,e] of E)if(!keep.has(k)){e.remove();E.delete(k)}
-  let at=box.firstChild;for(const x of L){let e=E.get(x.k);if(!e){e=document.createElement('details');e.dataset.k=x.k;e.innerHTML='<summary></summary><div class="ckd"></div>';e.open=DV.op.has(x.k);E.set(x.k,e)}
+  let at=box.firstChild;for(const x of L){let e=E.get(x.k);if(!e){e=document.createElement('details');e.dataset.k=x.k;e.innerHTML='<summary></summary><div class="ckd"></div>';e.open=op.has(x.k);E.set(x.k,e)}
     if(e.className!==x.cls)e.className=x.cls;if(e._h!==x.head)e.firstChild.innerHTML=e._h=x.head;if(e._b!==x.body)e.lastChild.innerHTML=e._b=x.body;
     if(e===at)at=at.nextSibling;else box.insertBefore(e,at)}}
 function dvLogRender(){const box=$('#dvLog');if(!box||!$('#dvLogD').open)return;
@@ -3249,7 +3252,7 @@ return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,fresh,links,flow,VERD
 /* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
    The GitHub scanner (scripts/patterns.mjs) saves every coin's live patterns, the flow behind each break and the results log; this
    page loads that, then refetches a chart itself once a new candle has closed. Prices come in bulk every 15 seconds. */
-const PAT={o:Object.assign({uni:'watch',show:'all',side:'all',alert:false,tf:{},ty:{},g:'C',n:{}},LS.get('pt.o',{})),c:{},rec:null,px:{},pxT:0,busy:false,rlast:0,lo:new Map(),fl:new Map(),fq:0,sent:LS.get('pt.sent',{}),st:{u:'watch',src:'all',tf:'all'},cur:[]};
+const PAT={o:Object.assign({uni:'watch',show:'all',side:'all',one:'all',alert:false,tf:{},ty:{},g:'C',n:{}},LS.get('pt.o',{})),c:{},rec:null,px:{},pxT:0,busy:false,rlast:0,lo:new Map(),fl:new Map(),fq:0,sent:LS.get('pt.sent',{}),op:new Set(),st:{u:'watch',src:'all',tf:'all'},cur:[]};
 PTC.TFS.forEach(t=>{if(PAT.o.tf[t]==null)PAT.o.tf[t]=true});PTC.TYPES.forEach(t=>{if(PAT.o.ty[t]==null)PAT.o.ty[t]=true});
 const ptSave=()=>LS.set('pt.o',PAT.o),ptTf=t=>t==='1d'?'1D':t==='1w'?'1W':t;
 async function ptRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/patterns/patterns.json?t='+Math.floor(now()/60000));if(!j||!j.t)return;PAT.rec=j;SRC['Pattern scanner']='ran '+durS(now()-j.t)+' ago';
@@ -3274,13 +3277,12 @@ async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=s
 async function ptLows(){const L=ptRows(ptScope(),st.view!=='pat').filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
   for(const r of L){const p=dvPrim(r.c);if(!p)continue;PAT.lo.set(r.c+'|'+r.tf,now());try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,PTC.TF[r.tf].lo,null,40,p.m),R=PTC.lowState(r.p,r.tf,r.e.ce,cs,now());if(R.brk)r.p.br=R.brk;if(R.fake)r.p.fk=R.fake}catch(e){}await sleep(60)}}
 /* every live pattern as a row. stage: conf (own candle closed past it), brk (lower timeframe closed past it, own candle still open), form */
-/* list = other coins than the tab's (the Scanner's cards), lite = both directions and no target notes */
+/* list = other coins than the tab's (the Scanner's cards), lite = no target notes */
 function ptRows(list,lite){const out=[],gr={A:3,B:2,C:1};
   for(const c of list||ptCoins()){const C=PAT.c[c];if(!C)continue;const px=isIdx(c)?dvPx(c):ptPx(c),L=[];
     for(const tf of PTC.TFS){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(p.st?!PTC.alive(p,px):false)continue;L.push({c,tf,e,p,px})}}
     for(const r of L){const p=r.p;if(!PAT.o.tf[r.tf]||!PAT.o.ty[p.n]||gr[p.g]<gr[PAT.o.g])continue;
       if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
-      if(!lite&&PAT.o.side!=='all'&&r.d!==(PAT.o.side==='long'?1:-1))continue;
       r.N=lite?[]:PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
   return out}
 /* flow behind a break: the scanner's reading, or read here for rows on screen (3 at a time, kept 5 minutes) */
@@ -3304,25 +3306,51 @@ function ptNotes(r){const o=r.N.slice(0,2).map(x=>{const w=`${ptTf(x.tf)} ${esc(
     return x.k==='entry'?`<div class="small warn">${w} target ${at} is inside the entry zone. Look for a ${r.d>0?'bullish':'bearish'} div there</div>`:x.k==='chain'?`<div class="small warn">${w} target ${at} would confirm this</div>`:x.k==='with'?`<div class="small mute">With the ${w}</div>`:`<div class="small dn">Against the ${w}, target ${at}</div>`});
   if(r.p.st){const a=Math.min(r.p.brk,r.p.stop),b=Math.max(r.p.brk,r.p.stop),dv=((DV.rec&&now()-DV.rec.t<72e5&&DV.rec.live)||[]).find(x=>x.c===r.c&&/m$/.test(x.tf)&&(x.side==='bull')===(r.d>0)&&x.pb>=a&&x.pb<=b);if(dv)o.unshift(`<div class="small up">${dv.tf} ${dv.side==='bull'?'bullish':'bearish'} div in the entry zone at ${fmtPx(dv.pb)}</div>`)}
   return o.join('')}
-function ptRowHtml(r){const p=r.p,v=r.v,ms=PTC.TF[r.tf].ms,cl=mins(r.e.ce+ms-now()),tf=ptTf(r.tf),lv=p.st?p.brk:v.lv,risk=r.d*(r.px-v.stop),rr=risk>0?r.d*(v.tgt-r.px)/risk:null,rr0=p.st?null:Math.abs(v.tgt-v.lv)/Math.abs(v.lv-v.stop),
+/* one pattern in pieces, for the cards here and the coin sheet's table */
+function ptBits(r){const p=r.p,v=r.v,ms=PTC.TF[r.tf].ms,cl=mins(r.e.ce+ms-now()),tf=ptTf(r.tf),lv=p.st?p.brk:v.lv,risk=r.d*(r.px-v.stop),rr=risk>0?r.d*(v.tgt-r.px)/risk:null,rr0=p.st?null:Math.abs(v.tgt-v.lv)/Math.abs(v.lv-v.stop),
     hf=p.st===2||(p.st&&r.px!=null&&r.d*(r.px-v.half)>=0),cal=ptCall(p.n,r.tf),word=r.d>0?'above':'below',pc=x=>r.px?`<div class="mute small">${Math.abs(x/r.px-1)<.0005?'0.0%':pct((x/r.px-1)*100,1)}</div>`:'';let s;
   if(r.k==='conf')s=`${hf?'<span class="up">half target reached</span>, ':''}confirmed on the ${tf} close ${mins(now()-p.bt)} ago`;
   else if(r.k==='brk')s=`<span class="warn">BREAK: ${ptTf(PTC.TF[r.tf].lo)} closed ${word}</span> at ${fmtPx(p.br.c)}, ${tf} closes in ${cl}`;
   else{const g=r.s.gap*100;s=g<=0?`<span class="warn">price is through it</span>, no ${ptTf(PTC.TF[r.tf].lo)} close yet`:`${g.toFixed(1)}% away`;if(p.fk&&p.fk.t>r.e.ce-3*ms)s+=` · <span class="warn">FAKEOUT ${p.fk.d>0?'above':'below'}</span>`}
   const both=!p.st&&p.s.length>1&&r.k==='form'?(o=>`<div class="mute small">or ${o.d>0?'above':'below'} ${fmtPx(o.lv)}: stop ${fmtPx(o.stop)}, half ${fmtPx(o.half)}, target ${fmtPx(o.tgt)}</div>`)(p.s.find(x=>x.d!==r.d)||p.s[0]):'';
+  return {s,both,hf,pc,lv,rr:p.st?rr:rr0,ll:p.st?'Confirmed at':r.k==='brk'?'Break level':'Confirms '+word,call:cal&&cal.k!=='early'&&cal.k!=='mid'?` <span class="small ${cal.k==='good'?'up':'dn'}" title="Average ${cal.r.a}R over ${cal.r.f} finished trades">${cal.t.toLowerCase()}</span>`:''}}
+const ptGrade=p=>`<span class="mute small" title="A = clean and tall, C = only just qualifies">grade ${p.g}</span>`;
+function ptRowHtml(r){const p=r.p,v=r.v,{s,both,hf,pc,lv,rr,ll,call}=ptBits(r);
   return `<tr data-c="${r.c}"${r.k==='brk'?' style="background:#211d12"':''}><td class="pc"><b>${r.c}</b><div class="mute small">${r.px==null?'…':fmtPx(r.px)}</div></td>
-   <td class="pp">${ptTag(r)} <b>${esc(p.n)}</b> <span class="mute small" title="A = clean and tall, C = only just qualifies">grade ${p.g}</span>${cal&&cal.k!=='early'&&cal.k!=='mid'?` <span class="small ${cal.k==='good'?'up':'dn'}" title="Average ${cal.r.a}R over ${cal.r.f} finished trades">${cal.t.toLowerCase()}</span>`:''}<div class="small">${s}</div>${both}${ptNotes(r)}</td>
-   <td class="n" data-l="${p.st?'Confirmed at':r.k==='brk'?'Break level':'Confirms '+word}">${fmtPx(lv)}${pc(lv)}</td><td class="n" data-l="Stop"><span class="dn">${fmtPx(v.stop)}</span>${pc(v.stop)}</td><td class="n" data-l="Half target">${fmtPx(v.half)}${hf?'<div class="up small">✓ reached</div>':pc(v.half)}</td><td class="n" data-l="Full target"><span class="up">${fmtPx(v.tgt)}</span>${pc(v.tgt)}</td>
-   <td class="n" data-l="${p.st?'R:R from here':'R:R'}">${(p.st?rr:rr0)==null?'–':(p.st?rr:rr0).toFixed(1)}</td><td data-l="Flow" class="pf">${r.k==='form'?'<span class="mute small">read at the break</span>':ptFlTxt(ptFlow(r,r.fl))+ptColour(r)}</td></tr>`}
+   <td class="pp">${ptTag(r)} <b>${esc(p.n)}</b> ${ptGrade(p)}${call}<div class="small">${s}</div>${both}${ptNotes(r)}</td>
+   <td class="n" data-l="${ll}">${fmtPx(lv)}${pc(lv)}</td><td class="n" data-l="Stop"><span class="dn">${fmtPx(v.stop)}</span>${pc(v.stop)}</td><td class="n" data-l="Half target">${fmtPx(v.half)}${hf?'<div class="up small">✓ reached</div>':pc(v.half)}</td><td class="n" data-l="Full target"><span class="up">${fmtPx(v.tgt)}</span>${pc(v.tgt)}</td>
+   <td class="n" data-l="${p.st?'R:R from here':'R:R'}">${rr==null?'–':rr.toFixed(1)}</td><td data-l="Flow" class="pf">${r.k==='form'?'<span class="mute small">read at the break</span>':ptFlTxt(ptFlow(r,r.fl))+ptColour(r)}</td></tr>`}
+/* ---- one card per coin ----
+   Coins: breaking or just confirmed first (highest timeframe, then most patterns agreeing, then newest), then the rest still in play
+   (most agreeing, then highest timeframe), then only forming, nearest first. Patterns inside a card follow the same steps. */
+const PT_NEW=2,ptMs=r=>PTC.TF[r.tf].ms,ptAt=r=>r.p.st?r.p.bt:r.k==='brk'?r.p.br.t:0;
+/* 3 breaking, or confirmed in its last few candles; 2 confirmed in its last 20; 1 older, still in play; 0 forming */
+const ptStep=r=>r.k==='brk'?3:r.k==='form'?0:now()-r.p.bt<=PT_NEW*ptMs(r)?3:PTC.fresh(r.p,r.tf)?2:1;
+const ptCmp=(a,b)=>b.q-a.q||(a.q?ptMs(b)-ptMs(a)||ptAt(b)-ptAt(a):a.s.gap-b.s.gap);
+const ptTfOne=()=>PTC.TFS.includes(PAT.o.one)&&PAT.o.tf[PAT.o.one]?PAT.o.one:'all';
+const ptShown=r=>{const o=PAT.o,one=ptTfOne();return (one==='all'||r.tf===one)&&(o.side==='all'||r.d===(o.side==='long'?1:-1))&&(o.show==='all'||(o.show==='form')===(r.k==='form'))};
+/* coins with something to show. up / dn = patterns past their level each way; other = recent ones the filters hide that point against the lead */
+function ptStacks(rows){const M=new Map();for(const r of rows){r.q=ptStep(r);(M.get(r.c)||M.set(r.c,[]).get(r.c)).push(r)}const out=[];
+  for(const [c,A] of M){const L=A.filter(ptShown).sort(ptCmp);if(!L.length)continue;const b=L[0],n=d=>L.filter(r=>r.q>1&&r.d===d).length,up=n(1),dn=n(-1);
+    out.push({c,L,b,up,dn,net:Math.abs(up-dn),old:L.filter(r=>r.q===1).length,form:L.filter(r=>!r.q).length,other:[...new Set(A.filter(r=>r.q>1&&r.d!==b.d&&!L.includes(r)).map(r=>r.tf))]})}
+  const g={new:out.filter(x=>x.b.q===3),play:out.filter(x=>x.b.q===1||x.b.q===2),form:out.filter(x=>!x.b.q)};
+  g.new.sort((a,b)=>ptMs(b.b)-ptMs(a.b)||b.net-a.net||ptCmp(a.b,b.b)||a.c.localeCompare(b.c));
+  g.play.sort((a,b)=>b.b.q-a.b.q||b.net-a.net||ptCmp(a.b,b.b)||a.c.localeCompare(b.c));
+  g.form.sort((a,b)=>ptCmp(a.b,b.b)||a.c.localeCompare(b.c));return g}
+function ptCard(x){const {c,L,b}=x,op=PAT.op.has(c),px=b.px,rr=t=>t.rr==null?'':`<span class="mute small">R:R</span> <b class="${t.rr<1?'warn':''}">${t.rr.toFixed(1)}</b>`,B=ptBits(b),split=x.up&&x.dn;
+  const cnt=[x.up&&`<span class="up">${x.up} long</span>`,x.dn&&`<span class="dn">${x.dn} short</span>`].filter(Boolean).join(', '),rest=[x.old&&x.old+' older',x.form&&x.form+' forming'].filter(Boolean).join(', ');
+  const warn=split?'<span class="warn">points both ways</span>':x.other.length?`<span class="warn">${x.other.map(ptTf).join(', ')} ${b.d>0?'short':'long'} too</span>`:x.up+x.dn>1?'all agree':'';
+  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${px==null?'…':fmtPx(px)}</span></span><span class="ckb">${ptTag(b)} <b>${esc(b.p.n)}</b> <span class="small">${B.s}</span></span><span class="ckr">${rr(B)}</span><span class="ckn">${cnt}${warn?`<div class="small">${warn}</div>`:''}${rest?`<div class="mute small">${rest}</div>`:''}</span>`;
+  const lv=(t,v,cls,d)=>`<div><span>${t}</span><span class="${cls}">${fmtPx(v)}</span>${d}</div>`;
+  const body=op?`<ul>${L.map(r=>{const t=ptBits(r),v=r.v;return `<li class="pti"><span class="ckb">${ptTag(r)} <b>${esc(r.p.n)}</b> ${ptGrade(r.p)}<div class="small">${t.s}</div><div class="ptl">${lv(t.ll,t.lv,'',t.pc(t.lv))}${lv('Stop',v.stop,'dn',t.pc(v.stop))}${lv('Half target',v.half,'',t.hf?'<div class="up small">✓ reached</div>':t.pc(v.half))}${lv('Full target',v.tgt,'up',t.pc(v.tgt))}</div>${t.both}${ptNotes(r)}</span><span class="ckr">${rr(t)}</span><span class="ckn">${r.k==='form'?'<span class="mute small">flow read at the break</span>':ptFlTxt(ptFlow(r,true))+ptColour(r)}</span></li>`}).join('')}</ul><button class="more" data-go="${c}">Open ${c}'s live flow</button>`:'';
+  return {k:c,cls:'ck',head,body}}
 function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))return;PAT.rlast=now();
-  const R=ptRows(),S={brk:[],conf:[],form:[]};R.forEach(r=>S[r.k].push(r));const tfR=r=>PTC.TF[r.tf].ms;
-  S.brk.sort((a,b)=>b.p.br.t-a.p.br.t);S.conf.sort((a,b)=>b.p.bt-a.p.bt||tfR(b)-tfR(a));S.form.sort((a,b)=>a.s.gap-b.s.gap);
-  const head=(a)=>`<thead><tr><th>Coin</th><th>Pattern</th><th class="n">${a}</th><th class="n">Stop</th><th class="n">Half target</th><th class="n">Full target</th><th class="n">R:R</th><th>Flow</th></tr></thead>`;
-  const put=(k,a,none)=>{const L=S[k],lim=PAT.o.n[k]||(k==='form'?40:60),hide=PAT.o.show!=='all'&&PAT.o.show!==(k==='brk'?'conf':k);$('#pt_'+k).hidden=hide||(k==='brk'&&!L.length);$('#ptN_'+k).textContent=L.length;L.slice(0,k==='brk'?25:20).forEach(r=>r.fl=1);
-    $('#ptT_'+k).innerHTML=head(a)+'<tbody>'+(L.slice(0,lim).map(ptRowHtml).join('')||`<tr><td colspan="8" class="mute pn" style="white-space:normal">${none}</td></tr>`)+'</tbody>';const m=$('#ptM_'+k);m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60};
-  const load=!Object.keys(PAT.c).length;put('brk','Break level','');put('conf','Confirmed at',load?'Loading patterns…':'Nothing confirmed and still in play with these settings.');put('form','Confirms past',load?'Loading patterns…':'Nothing forming with these settings.');
-  const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Patterns that hit their target or stop drop off the list. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
-  ptAlerts(S);ptLog()}
+  const R=ptRows(),G=ptStacks(R);let tot=0;
+  for(const k of ['new','play','form']){const L=G[k],lim=PAT.o.n[k]||40,m=$('#ptM_'+k);tot+=L.length;$('#pt_'+k).hidden=!L.length;$('#ptN_'+k).textContent=L.length;dvStack($('#ptC_'+k),L.slice(0,lim).map(ptCard),PAT.op);
+    m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60}
+  const load=!Object.keys(PAT.c).length,one=ptTfOne();$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?'Loading patterns…':`No ${one==='all'?'':ptTf(one)+' '}patterns with these settings.`;
+  const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Breaking or just confirmed means within the last ${PT_NEW} candles, highest timeframe first. The long and short counts are patterns that broke or confirmed within their last 20 candles; older and forming ones are listed but not counted. Patterns that hit their target or stop drop off. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
+  const al=R.filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
 function ptAlerts(S){if(!PAT.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;let ch=0;const W=r=>WSET.has(r.c);
   for(const r of S.brk.concat(S.conf.filter(x=>now()-x.p.bt<72e5)).filter(W)){const k=r.key+'|'+r.k;if(PAT.sent[k])continue;PAT.sent[k]=now();ch=1;try{new Notification(`${r.c} ${ptTf(r.tf)} ${r.p.n} ${r.k==='brk'?'BREAK':'CONFIRMED'}`,{body:`${r.d>0?'Long':'Short'} past ${fmtPx(r.p.st?r.p.brk:r.v.lv)}. Stop ${fmtPx(r.v.stop)}, half ${fmtPx(r.v.half)}, target ${fmtPx(r.v.tgt)}.`,tag:k})}catch(e){}}
   if(ch){const cut=now()-30*864e5;for(const k in PAT.sent)if(PAT.sent[k]<cut)delete PAT.sent[k];LS.set('pt.sent',PAT.sent)}}
@@ -3340,7 +3368,7 @@ function ptLog(force){const box=$('#ptLog');if(!box||!$('#ptLogD').open)return;c
   ${ptColLog(tf)}
   <h2 style="margin-top:18px">Latest entries</h2><div class="scroll" style="max-height:60vh;overflow-y:auto"><table class="sc"><thead><tr><th>Confirmed</th><th>Coin</th><th>Setup</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Half</th><th class="n">Target</th><th class="n">R:R</th><th>Flow</th><th>Result</th></tr></thead><tbody>${(J.recent||[]).filter(x=>(PAT.st.u==='top'||WSET.has(x.c))&&(tf==='all'||x.tf===tf)).slice(0,150).map(x=>`<tr data-c="${x.c}"><td class="small">${dt(x.t)}</td><td><b>${x.c}</b></td><td><span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${x.d>0?'Long':'Short'}</span> ${esc(x.n)}</td><td class="n">${fmtPx(x.en)}</td><td class="n">${fmtPx(x.stop)}</td><td class="n">${fmtPx(x.half)}${x.hf?' <span class="up">✓</span>':''}</td><td class="n">${fmtPx(x.tgt)}</td><td class="n">${x.rr.toFixed(1)}</td><td class="small">${x.fv?PTC.VERDICT[x.fv]:x.sp==null?'–':x.sp>.03?'Spot with it':x.sp<-.03?'Spot against':'Spot flat'}</td><td class="small">${res(x)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">${(J.logN||0).toLocaleString()} patterns logged and nothing is deleted. <a style="color:var(--spot)" href="https://github.com/TbagDonkey/Flow/tree/patterns/log">Full log as spreadsheets, one per month</a>. Entry is the close that confirmed the pattern. If one candle touches both stop and target it counts as a stop. Fees of 0.11% included. History covers coins listed today, which flatters it a little.</p>`;segPt()}
-function segPt(){const on=(id,k,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k]===v)));on('ptUni','u',PAT.o.uni);on('ptShow','m',PAT.o.show);on('ptSide','m',PAT.o.side);on('ptLu','u',PAT.st.u);on('ptLs','m',PAT.st.src)}
+function segPt(){const on=(id,k,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k]===v)));on('ptUni','u',PAT.o.uni);on('ptShow','m',PAT.o.show);on('ptSide','m',PAT.o.side);winSync();on('ptLu','u',PAT.st.u);on('ptLs','m',PAT.st.src)}
 function ptSettings(){const o=PAT.o,cb=(g,k,lab,on)=>`<label class="small" style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0"><input type="checkbox" data-g="${g}" data-k="${esc(k)}"${on?' checked':''} style="min-height:18px;width:18px">${esc(lab)}</label>`,row=(t,h)=>`<div style="margin:8px 0"><div class="small" style="font-weight:600;margin-bottom:4px">${t}</div>${h}</div>`;
   $('#ptSetB').innerHTML=row('Timeframes',PTC.TFS.map(t=>cb('tf',t,ptTf(t),o.tf[t])).join(''))+row('Patterns',PTC.TYPES.map(t=>cb('ty',t,t,o.ty[t])).join(''))+row('Lowest grade',`<select id="ptG" style="min-height:34px">${['A','B','C'].map(g=>`<option${o.g===g?' selected':''}>${g}</option>`).join('')}</select>`)}
 
@@ -3523,9 +3551,12 @@ $('#shBody').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-w
 
 /* ---------- UI wiring ---------- */
 const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes',dr:'#3drives'};
-function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vDr').hidden=v!=='dr';$('#tDr').setAttribute('aria-pressed',v==='dr');$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
+function setView(v){st.view=v;winSync();$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vDr').hidden=v!=='dr';$('#tDr').setAttribute('aria-pressed',v==='dr');$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
   if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else if(v==='dr'){drRender(true);if(REF.ready)dvRun()}else{renderScan(true);if(REF.ready)scRun()}}
+/* the timeframe picker: on Patterns it offers All and the timeframes patterns run on, and keeps that tab's own choice */
+function winSync(){const pat=st.view==='pat',one=ptTfOne();document.querySelectorAll('#win button').forEach(b=>{const w=+b.dataset.w,tf=w?WTF[w]:'all';b.hidden=pat?!!w&&!(PTC.TFS.includes(tf)&&PAT.o.tf[tf]):!w;b.setAttribute('aria-pressed',String(pat?tf===one:w===st.win))});
+  if(pat)$('#ptTfN').innerHTML=`Showing <b>${one==='all'?'all timeframes':ptTf(one)}</b>. Change it with the timeframe picker at the top. Patterns don't run below 2h.`}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
 function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coin').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coin').value=st.coin}
 fillCoins();
@@ -3539,6 +3570,7 @@ $('#scT').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if
 $('#scT').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('th[data-k]')){e.preventDefault();e.target.click()}});
 $('#vScan').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 $('#win').addEventListener('click',e=>{const w=+e.target.dataset.w;if(!w)return;st.win=w;LS.set('win',w);segSet('#win','w',w);renderCoin();loadHK(st.gen);draw();renderWatch(true);shRender();shRun()});
+$('#win').addEventListener('click',e=>{const w=e.target.dataset.w;if(w==null||st.view!=='pat')return;PAT.o.one=+w?WTF[w]:'all';PAT.o.n={};ptSave();winSync();ptRender(true)});
 $('#zk').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;st.zk=z;LS.set('zk',z);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===z)));drawZ()});
 $('#venT').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)return;st.on[id]=e.target.checked?1:0;LS.set('on',st.on);renderCoin();draw()});
 $('#big').value=st.big||'';$('#big').placeholder=String(bigDefault(st.coin));$('#whale').value=st.whale||'';$('#whale').placeholder=String(whaleDefault(st.coin));
@@ -3572,8 +3604,9 @@ ptSettings();segPt();$('#ptAl').checked=!!PAT.o.alert;
 [['ptLu','u','u'],['ptLs','m','src']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.st[k]=v;segPt();ptLog(true)}));
 $('#ptLt').addEventListener('change',e=>{PAT.st.tf=e.target.value;ptLog(true)});$('#ptLogD').addEventListener('toggle',()=>ptLog(true));
 $('#ptAl').addEventListener('change',async e=>{PAT.o.alert=e.target.checked;ptSave();if(PAT.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
-$('#ptSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='ptG')PAT.o.g=t.value;else PAT.o[t.dataset.g][t.dataset.k]=t.checked;ptSave();ptRender(true);if(t.dataset.g==='tf')ptRun()});
-$('#vPat').addEventListener('click',e=>{const m=e.target.closest('button.more');if(m){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+$('#ptSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='ptG')PAT.o.g=t.value;else PAT.o[t.dataset.g][t.dataset.k]=t.checked;ptSave();segPt();ptRender(true);if(t.dataset.g==='tf')ptRun()});
+$('#vPat').addEventListener('click',e=>{const m=e.target.closest('button.more');if(m&&m.id){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!m&&!tr)return;const c=m?m.dataset.go:tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+$('#vPat').addEventListener('toggle',e=>{const k=e.target.dataset.k;if(!k||e.target.open===PAT.op.has(k))return;if(e.target.open)PAT.op.add(k);else PAT.op.delete(k);ptRender(true)},true);
 addEventListener('hashchange',()=>setView(viewOf(location.hash)));
 const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx();shDraw()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#shfig'));
 segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===st.zk)));
