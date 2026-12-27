@@ -17,6 +17,7 @@ button,input,select{font:inherit;color:inherit}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;padding:0 12px;min-height:40px;cursor:pointer;color:var(--mute)}
 .seg button[aria-pressed=true]{background:#262b31;color:var(--ink)}
+@media(max-width:600px){.seg[aria-label=View]{flex-wrap:wrap}.seg[aria-label=View] button{flex:1 0 auto}}
 .seg button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
 input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;font-size:16px}
 #coin{width:9em;text-transform:uppercase}
@@ -78,6 +79,7 @@ th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}t
 .ck ul{list-style:none;margin:0;padding:0;font-size:14px}.ck li{border-top:1px solid #1e2226;padding:7px 0}.ck .ckr{text-align:right}.ck .sts{color:var(--ink);font-weight:600}.ck .cki{text-align:right;font-weight:700}.ck .ckd .more{margin:4px 0 12px}.ck .ckd p{margin:6px 0}
 .trp{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}.trp summary{cursor:pointer}.trp p{margin:8px 0 0}.trr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 14px;padding:6px 0;border-top:1px solid #1e2226}.trp summary+.trr{margin-top:8px}.tri{display:inline-block;margin-right:16px}.trb{white-space:nowrap}
 @media(max-width:760px){.trr{grid-template-columns:1fr}.ck summary{grid-template-columns:minmax(0,1fr) auto}.ck summary .ckb,.ck summary .ckr{grid-column:1/-1}.ck summary .ckn{grid-column:2;grid-row:1;text-align:right}.ck .ckr{text-align:left}.ck .ckr:empty{display:none}.ck li{grid-template-columns:18px minmax(0,1fr) auto}.ck li .ckb{grid-column:2/-1}.ck li .ckr{grid-column:2}}
+.drs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:10px}.drc{display:flex;flex-direction:column;justify-content:flex-start;width:100%;font:inherit;color:inherit;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}button.drc{cursor:pointer}button.drc:hover{background:#1a1e22}button.drc:focus-visible{outline:2px solid var(--spot);outline-offset:1px}.drc>span{display:block}.drc .drh{display:flex;justify-content:space-between;gap:8px;align-items:center}.drc svg{display:block;width:100%;height:auto;margin:8px 0 6px}
 .pill.up{background:#0f3a2b}.pill.dn{background:#43182a}
 details.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.help summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -92,7 +94,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 </style></head><body>
 <header class="top">
   <div class="brand">Flow</div>
-  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button><button id="tPat" aria-pressed="false" title="Chart patterns forming and confirmed, with stops, targets and results">Patterns</button><button id="tIdx" aria-pressed="false" title="Crypto and stock market indexes, for direction only">Indexes</button></div>
+  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button><button id="tDr" aria-pressed="false" title="Three pushes in price with a weaker RSI peak each time">3 drives</button><button id="tPat" aria-pressed="false" title="Chart patterns forming and confirmed, with stops, targets and results">Patterns</button><button id="tIdx" aria-pressed="false" title="Crypto and stock market indexes, for direction only">Indexes</button></div>
   <label class="small">Coin <select id="coin" aria-label="Coin"></select></label><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
   <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button></div>
 </header>
@@ -212,6 +214,17 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
     <details class="help" style="margin-top:8px" id="dvLogD"><summary>Trigger log and hit rates</summary><div id="dvLog"></div></details>
   </section>
 </main>
+<main id="vDr" hidden>
+  <section class="band">
+    <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">3 drive scanner</h1><p class="small" style="margin:0;max-width:95ch">Three price peaks, each higher, on three RSI peaks, each lower, with no RSI close through 50 in between. Bullish is the same on lows. Every timeframe from 5m to 1M. <b>Regular</b> fires as soon as the third peak shows. <b>Close</b> fires when a candle close confirms that peak.</p></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="drUni"><button data-u="top" title="Your watchlist, the Top 500 with $5M+ volume, stocks and indexes">All coins</button><button data-u="watch">Watchlist</button></div><div class="seg" role="group" aria-label="Direction" id="drSide"><button data-m="all">Both</button><button data-m="bull">Longs</button><button data-m="bear">Shorts</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="drAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div></div>
+    <h2 style="margin-top:20px">Close: third peak confirmed <span class="mute" id="drN_conf"></span></h2><div id="dr_conf" class="drs"></div>
+    <h2 style="margin-top:24px">Regular: third peak in, not closed yet <span class="mute" id="drN_third"></span></h2><div id="dr_third" class="drs"></div>
+    <details class="help" style="margin-top:20px" id="dr_twoD"><summary>Two drives in, waiting for a third <span class="mute" id="drN_two"></span></summary><div id="dr_two"></div></details>
+    <details class="help" style="margin-top:8px" id="dr_doneD"><summary>Recently finished <span class="mute" id="drN_done"></span></summary><div id="dr_done"></div></details>
+    <p class="note" id="drNote"></p>
+  </section>
+</main>
 <main id="vPat" hidden>
   <section class="band">
     <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Chart patterns</h1><p class="small" style="margin:0;max-width:95ch">The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. Click a coin for its live flow.</p></div></div>
@@ -263,7 +276,7 @@ const ZCOL=['#9ca3af','#60a5fa','#f472b6','#facc15'],ZNAME=['Retail','Mid-size',
 const $=s=>document.querySelector(s),now=()=>Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k,d){try{const v=localStorage.getItem('flow.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flow.'+k,JSON.stringify(v))}catch(e){}}};
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14);
-const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':h==='#scanner'?'div':h==='#patterns'?'pat':h==='#indexes'?'idx':'coin';
+const viewOf=h=>h==='#watchlist'?'watch':h==='#top500'?'scan':h==='#scanner'?'div':h==='#3drives'?'dr':h==='#patterns'?'pat':h==='#indexes'?'idx':'coin';
 const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',15),range:LS.get('range',240),view:viewOf(location.hash),gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,byS:1,okS:1,bgS:1,gtS:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:LS.get('wt','all')};
 
 /* ---------- formatting ---------- */
@@ -1665,6 +1678,52 @@ function outcome(cs,t,target){
     if(i-i0>=60)return {res:'expired',at:k.t,mfe:t.atr?mfe/t.atr:null}}
   return {res:'open',mfe:t.atr?mfe/t.atr:null}}
 
+/* ---- 3 drives: three pushes to a new price high with a lower RSI peak each time (lows and higher RSI for bullish), with no RSI close
+   back through 50 from the first to the third. A peak counts once a candle closes with RSI D3.back points off it, if price made
+   its high within D3.win candles of the RSI peak. D3.gap = fewest candles between peaks, D3.step = RSI points each is under the last, D3.ext = what the first one must reach, D3.keep = candles a finished one stays listed ---- */
+const D3={back:4,win:2,step:1,gap:5,ext:70,keep:20};
+function driveSide(cs,R,nC,sd){
+  /* mirrored so every drive is a high */
+  const P=i=>sd>0?cs[i].h:-cs[i].l,V=i=>sd>0?R[i]:100-R[i];
+  const S={leg:false,D:[],up:true,r:0,ri:0,lo:0,s0:0,sig:null,end:null},done=[];
+  /* price's high in the leg up to candle e, or null when it was not made around the RSI peak at ri */
+  const top=(S,ri,e)=>{let p=-Infinity,pi=-1;for(let j=S.s0;j<=e;j++)if(P(j)>p){p=P(j);pi=j}return Math.abs(pi-ri)<=D3.win?{p,pi}:null};
+  /* a finished push joins the drives when it made a new high for the leg. Drives whose RSI peak it did not stay under drop out, and one
+     too close to the last merges with it */
+  const add=(S,i)=>{const D=S.D,h=top(S,S.ri,i),x={i:S.ri,r:S.r};let l=D[D.length-1];
+    if(l&&x.i-l.i<D3.gap){if(h){l.p=h.p;l.pi=h.pi}if(x.r>l.r){l.r=x.r;l.i=x.i}while(D.length>1&&D[D.length-2].r<l.r+D3.step)D.splice(D.length-2,1);return false}
+    while(D.length&&D[D.length-1].r<x.r+D3.step)D.pop();
+    if(!h||(l&&h.pi<=l.pi)||(!D.length&&x.r<D3.ext))return false;D.push(Object.assign(x,h));return D.length>2};
+  const fin=(S,i,k)=>{if(S.sig){S.end=Object.assign({},S.sig,{k,x:i});done.push(S.end);S.sig=null}};
+  const step=(S,i)=>{const v=V(i);if(R[i]==null)return;
+    if(S.sig){if(P(i)>S.sig.d[2].p)fin(S,i,'stop');else if(v<=50)fin(S,i,'reset')}
+    if(!S.leg){if(v>50){S.leg=true;S.D=[];S.up=true;S.r=v;S.ri=i;S.s0=i}return}
+    if(S.up){if(v>S.r){S.r=v;S.ri=i}
+      else if(v<=S.r-D3.back||v<=50){if(add(S,i)){S.end=null;S.sig={d:S.D.slice(-3).map(d=>Object.assign({},d)),n:S.D.length,it:i,rs:v<=50}}S.up=false;S.lo=v}}
+    else{if(v<S.lo)S.lo=v;if(v>=S.lo+D3.back){S.up=true;S.r=v;S.ri=i}}
+    if(v<=50){S.leg=false;S.D=[]}};
+  for(let i=15;i<nC;i++)step(S,i);
+  return {S,done,P,V,top}}
+/* the 3 drive setups of one coin + timeframe, newest state first: k = conf (close: third peak confirmed), third (regular: third peak in, no close yet), two (two in), stop / reset
+   (finished). d = its drives {t, p, r}, stop = the third peak, n = drives in the run so far */
+function drives(cs,tf,now){
+  now=now||Date.now();const out=[];if(!cs||cs.length<40)return out;const nC=tfEnd(cs[cs.length-1].t,tf)>now?cs.length-1:cs.length,R=rsi(cs.map(k=>k.c)),L=cs.length-1;
+  for(const sd of [1,-1]){const {S,done,P,V,top}=driveSide(cs,R,nC,sd),un=v=>sd>0?v:-v,side=sd>0?'bear':'bull';
+    const pt=d=>({t:cs[d.i].t,pt:cs[d.pi].t,p:un(d.p),r:sd>0?d.r:100-d.r});
+    const mk=(k,d,o)=>{const D=d.map(pt);return Object.assign({k,tf,side,d:D,t0:D[0].t,id:[tf,side,D[0].t,D[D.length-1].t].join('|')},o)};
+    const sig=(k,s)=>mk(k,s.d,{n:s.n,stop:un(s.d[2].p),at:tfEnd(cs[s.it].t,tf),entry:cs[s.it].c,it:s.it});
+    /* the candle still open can take out the stop, but only a close confirms or resets */
+    const s=S.sig;if(s)out.push(L>=nC&&P(L)>s.d[2].p?Object.assign(sig('stop',s),{end:now}):sig('conf',s));
+    for(const e of done)if(nC-1-e.x<D3.keep)out.push(Object.assign(sig(e.k,e),{end:tfEnd(cs[e.x].t,tf)}));
+    /* the next push: a new price high whose RSI is still under the last drive's */
+    if(S.leg&&S.D.length>1&&V(L)>50){const D=S.D,l=D[D.length-1];let r=S.up?S.r:0,ri=S.up?S.ri:-1;if(L>=nC&&V(L)>r&&(S.up||V(L)>=S.lo+D3.back)){r=V(L);ri=L}
+      const h=ri>=0&&top(S,ri,L);
+      if(h&&h.p>l.p&&h.pi>l.pi&&r+D3.step<=l.r&&ri-l.i>=D3.gap)out.push(mk('third',D.slice(-2).concat([{i:ri,pi:h.pi,r,p:h.p}]),{n:D.length+1,stop:un(h.p),closeAt:tfEnd(cs[L].t,tf)}));
+      else if(!S.sig&&r<l.r){let m=l.p;for(let j=l.pi;j<=L;j++)m=Math.max(m,P(j));out.push(mk('two',D.slice(-2),{n:D.length,beat:un(m)}))}}}
+  return out}
+/* the stretch of candles a drives card draws: closes and RSI from a little before the first drive */
+function driveLine(cs,s){const R=rsi(cs.map(k=>k.c)),a=Math.max(14,cs.findIndex(k=>k.t>=s.t0)-8),n=x=>+x.toPrecision(6);return {t:cs.slice(a).map(k=>k.t),h:cs.slice(a).map(k=>n(k.h)),l:cs.slice(a).map(k=>n(k.l)),c:cs.slice(a).map(k=>n(k.c)),r:R.slice(a).map(v=>v==null?50:+v.toFixed(1))}}
+
 /* ---- POCs (dashboard settings) ---- */
 function prof(rows,n=24){let lo=Infinity,hi=-Infinity;rows.forEach(r=>{if(r.l<lo)lo=r.l;if(r.h>hi)hi=r.h});
   if(!(hi>lo))return isFinite(lo)?lo:null;const w=(hi-lo)/n,b=new Array(n).fill(0);
@@ -1833,7 +1892,7 @@ function idxBuild(cg,g,get,sup){
     O['BTC.D'].push(ratio(t,b,tot,100));O['ETH.D'].push(ratio(t,e,tot,100));O['OTHERS.D'].push(ratio(t,ot,tot,100));if(sol&&sol.m.has(t)){const q={};F.forEach(f=>q[f]=sol.sup*sol.m.get(t)[f]);O['SOL.D'].push(ratio(t,q,tot,100))}
     O['OTHERS/BTC'].push(ratio(t,ot,btc.m.get(t)));const au=gold.get(t);if(au)O['BTC/GOLD'].push(ratio(t,b,au))}
   return O}
-return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,IDXN,idxBuild,FX,FXR,dxyBuild,STK};
+return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadUni,rsi,atr,divScan,outcome,prof,need,build,levels,near,target,flow,isA,FAST,rewardRisk,wkOk,wkFit,WKN,sigFlow,stackOf,agree,VERDICT,hitRates,IDX,IDXN,idxBuild,FX,FXR,dxyBuild,STK,D3,drives,driveSide,driveLine};
 })()/*DVCORE:END*/;
 
 /* ---------- Scanner tab: RSI divergences into POCs and key levels ----------
@@ -1850,24 +1909,26 @@ const dvSave=()=>LS.set('dv.o',DV.o);
 const DVHO={bn:'https://api.binance.com'};
 const dvJ=(u,o)=>getJ(u,o);
 const isIdx=c=>DVC.IDX.includes(c);
+/* the scan runs for the Scanner, Indexes and 3 drives tabs, or in the background for alerts. 3 drives shows the indexes too */
+const dvOn=()=>st.view==='div'||st.view==='idx'||st.view==='dr'||DV.o.alert||DV.o.drAl,ixOn=()=>st.view==='idx'||st.view==='dr',drTop=()=>DV.o.drUni||'top';
 /* venue symbol maps, refreshed every 30 minutes */
 async function dvUni(){if(now()-DV.uniT<18e5&&DV.uni.bn)return;DV.uniT=now();
   await Promise.all(['bn','bnp','hl','okx','by','cb'].map(v=>DVC.loadUni(dvJ,DVHO,v).then(m=>{if(m.size)DV.uni[v]=m},()=>{})))}
 function dvPrim(c){if(c.startsWith('FX:')){const x=DV.uni.hl&&DV.uni.hl.get(c.slice(3));return x?{v:'hl',s:x.s,m:x.m}:null}for(const v of ['bn','bnp','hl','okx','by']){const u=DV.uni[v],x=u&&u.get(c);if(x)return {v,s:x.s,m:x.m}}return null}
 function dvSyms(c){const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(c);return x&&x.s};return {bnp:g('bnp'),okx:g('okx'),hl:g('hl')}}
 /* coins scanned: the watchlist or Top 500 ($5M+ 24h volume), plus the top 30 coins the indexes are built from (hidden unless listed) */
-function dvCoins(){const u=DV.o.uni,set=new Set(u==='stocks'?STOCKS:u==='top'&&SC.cg?SC.cg.filter(x=>x.v>=5e6&&!isStk(x.s)).map(x=>x.s):[]);
+function dvCoins(){const dr=st.view==='dr',u=dr?drTop():DV.o.uni,set=new Set(dr?WATCH.filter(c=>!isStk(c)&&!IDXS.includes(c)):[]);(u==='stocks'?STOCKS:u==='top'&&SC.cg?SC.cg.filter(x=>x.v>=5e6&&!isStk(x.s)).map(x=>x.s):[]).forEach(c=>set.add(c));
   if(u!=='stocks')WATCH.forEach(c=>{if(!isStk(c)&&!IDXS.includes(c))set.add(c)});
-  /* indexes live on the Indexes tab: scanned only while it is open */
-  const shown=[...set];if(st.view==='idx'){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');set.add('USDC');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
+  /* indexes are scanned only while a tab that shows them is open */
+  const shown=[...set];if(ixOn()){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');set.add('USDC');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
 /* CoinGecko global market caps for the indexes */
 async function dvGlobal(){if(DV.g&&now()-DV.gT<3e5)return;try{const j=await getJ('https://api.coingecko.com/api/v3/global',null,'CoinGecko global'),d=j.data,t=d.total_market_cap.usd,p=d.market_cap_percentage||{};DV.g={total:t*(DV.rec&&DV.rec.g&&DV.rec.g.k||1),usdt:t*(p.usdt||0)/100,usdc:t*(p.usdc||0)/100};DV.gT=now()}catch(e){if(DV.rec&&DV.rec.g&&!DV.g)DV.g=DV.rec.g}}
 /* when a coin + timeframe needs fresh candles: just after each close, and between closes while something is in play */
 function dvDue(c,tf,e,big){if(!e)return true;const last=e.cs[e.cs.length-1];if(!last)return now()-e.t>6e5;
-  if(now()>=DVC.tfEnd(last.t,tf)+3000)return true;const sc=e.sc,play=sc&&(sc.sides.bull.armed||sc.sides.bear.armed||sc.sides.bull.setup||sc.sides.bear.setup);
+  if(now()>=DVC.tfEnd(last.t,tf)+3000)return true;const sc=e.sc,play=sc&&(sc.sides.bull.armed||sc.sides.bear.armed||sc.sides.bull.setup||sc.sides.bear.setup||(e.dr||[]).some(x=>x.k==='conf'||x.k==='third'));
   const ltf=DVC.TF[tf].g==='scalp';return now()-e.t>(play?(ltf?(big?18e4:6e4):3e5):(ltf?9e5:18e5))}
 async function dvFetch(c,tf){const p=dvPrim(c);if(!p)return;const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,300,p.m);
-  const e={t:now(),cs,v:p.v,sc:cs.length>20?DVC.divScan(cs,tf):null};DV.cs.set(c+'|'+tf,e);return e}
+  const e={t:now(),cs,v:p.v,sc:cs.length>20?DVC.divScan(cs,tf):null,dr:DVC.drives(cs,tf)};DV.cs.set(c+'|'+tf,e);return e}
 /* POCs for one coin: recorder's copy when it is as new, else this browser's cache, else built here (one-off backfill from 2023-09-01) */
 async function dvLevels(c){if(isIdx(c)||now()-(DV.lvT[c]||0)<18e5)return;DV.lvT[c]=now();
   let L=DV.lv[c];if(!L){try{const r=await csGet('dvlv:'+c);if(r&&r.lv)L=r.lv}catch(e){}L=L||{}}
@@ -1877,21 +1938,21 @@ async function dvLevels(c){if(isIdx(c)||now()-(DV.lvT[c]||0)<18e5)return;DV.lvT[
     try{const [d,h]=await Promise.all([DVC.candles(dvJ,DVHO,v,x.s,'1d',n.d,null,x.m),DVC.candles(dvJ,DVHO,v,x.s,'1h',n.h,null,x.m)]);if(d.length)L[v]=DVC.build(L[v],d,h)}catch(e){}}
   csPut('dvlv:'+c,{t:now(),lv:L}).catch(()=>{});dvRender(true)}
 /* index candles, rebuilt from the top coins whenever their candles change */
-function dvIdx(tf){if(!DV.o.idx||st.view!=='idx')return;const O=(SC.cg&&DV.g&&DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null},DV.rec&&DV.rec.stab&&DV.rec.stab.p))||{};
+function dvIdx(tf){if(!DV.o.idx||!ixOn())return;const O=(SC.cg&&DV.g&&DVC.idxBuild(SC.cg,DV.g,s=>{const e=DV.cs.get(s+'|'+tf);return e&&e.v==='bn'?e.cs:null},DV.rec&&DV.rec.stab&&DV.rec.stab.p))||{};
   O.DXY=DVC.dxyBuild((t,c)=>{const e=DV.cs.get(c+'|'+t);return e&&e.cs},tf,DV.rec&&DV.rec.fx&&DV.rec.fx.r);
-  for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf)});
+  for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf),dr:DVC.drives(cs,tf)});
     /* chart patterns on the index candles, once per closed candle */
     if(PTC.TF[tf]){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
 async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;
-  try{await dvUni();const ix=st.view==='idx';if(DV.o.uni==='top'||ix)await scCG();if(ix)await dvGlobal();
+  try{await dvUni();const ix=ixOn();if((st.view==='dr'?drTop():DV.o.uni)==='top'||ix)await scCG();if(ix)await dvGlobal();
     const {all}=dvCoins(),big=all.length>120,jobs=[];
     for(const tf of DVC.TFS)for(const c of all){const k=c+'|'+tf;if(dvDue(c,tf,DV.cs.get(k),big))jobs.push([c,tf])}
     let i=0,n=0;const t0=now();
     await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4){const [c,tf]=jobs[i++];try{await dvFetch(c,tf)}catch(e){}if(++n%25===0)dvRender(true);await sleep(60)}}));
     for(const tf of DVC.TFS)dvIdx(tf);
     /* POCs for coins with a leg in play */
-    const want=all.filter(c=>!isIdx(c)&&DVC.TFS.some(tf=>{const e=DV.cs.get(c+'|'+tf);return e&&e.sc&&(e.sc.sides.bull.armed||e.sc.sides.bear.armed||e.sc.sides.bull.setup||e.sc.sides.bear.setup)}));
-    want.sort((a,b)=>dvRow(b).S.length-dvRow(a).S.length);for(const c of want.slice(0,20))await dvLevels(c);
+    drAlerts();if(st.view!=='dr'||DV.o.alert){const want=all.filter(c=>!isIdx(c)&&DVC.TFS.some(tf=>{const e=DV.cs.get(c+'|'+tf);return e&&e.sc&&(e.sc.sides.bull.armed||e.sc.sides.bear.armed||e.sc.sides.bull.setup||e.sc.sides.bear.setup)}));
+    want.sort((a,b)=>dvRow(b).S.length-dvRow(a).S.length);for(const c of want.slice(0,20))await dvLevels(c)}
     await dvTrades();
   }finally{DV.busy=false;dvRender(true);renderSrc()}}
 /* everything one coin shows: its levels, setups near them, the nearest level to price */
@@ -1985,6 +2046,7 @@ function dvRenderActive(list){const A=dvActive(list);
   $('#dvT').innerHTML='<thead><tr><th>Coin</th><th class="n">Price</th><th>Divergence</th><th>Level it came off</th><th class="n">Reward / risk</th><th class="n">RSI now</th><th>Flow</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="mute" style="white-space:normal">No coin is in a divergence off a level right now. POCs load for a coin once its RSI hits 30 or 70.</td></tr>')+'</tbody>';
   $('#dvNote').textContent=`${A.length} active: divergences that started within ${DV.o.k} ATR of a level (POCs, Monday high/low, opens), still set or triggered and not failed, with RSI not yet back through 50. A setups first, then 30m and up, then 5m and 15m.`}
 function dvRender(force){
+  if(st.view==='dr'){drRender(force);return}
   const IXV=st.view==='idx';if((st.view!=='div'&&!IXV)||(!force&&now()-DV.rlast<1500))return;DV.rlast=now();
   if(!IXV)dvWkRender();
   const act=!IXV&&DV.o.mode==='active';if(!IXV){$('#dvAct').hidden=!act;$('#dvCards').hidden=$('#dvQuiet').hidden=act}
@@ -2066,6 +2128,41 @@ function dvSettings(){const o=DV.o,cb=(g,k,lab,on)=>`<label class="small" style=
 function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)));document.querySelectorAll('#dvMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===(DV.o.mode||'list'))))}
 /* what the GitHub scanner saved: POCs per exchange, its trigger log, global market caps */
 async function dvRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/scan/scan.json?t='+Math.floor(now()/60000));if(j&&j.t){DV.rec=j;if(j.g&&!DV.g)DV.g=j.g;SRC['GitHub scanner']='ran '+durS(now()-j.t)+' ago';dvRender(true)}}catch(e){SRC['GitHub scanner']='not saved yet'}}
+
+/* ---------- 3 drives tab ----------
+   Coins and indexes are read live from the same candles as the Scanner. Stocks, and anything not loaded yet, come from the GitHub
+   scanner's last run while that is recent enough for the timeframe. */
+const DR={last:0,html:{}};
+function drRows(){const L=[...new Set(dvCoins().shown.concat(DVC.IDX,IDXS,STOCKS))],S=new Set(L),got=new Set(),out=[];
+  for(const c of L)for(const tf of DVC.TFS){const e=DV.cs.get(c+'|'+tf);if(!e||!e.dr)continue;got.add(c+'|'+tf);for(const s of e.dr)out.push(Object.assign({c,px:e.cs[e.cs.length-1].c,cs:e.cs},s))}
+  const R=DV.rec;if(R&&R.d3)for(const x of R.d3)if(S.has(x.c)&&!got.has(x.c+'|'+x.tf)&&now()-(x.rt||R.t)<Math.max(3*DVC.TF[x.tf].ms,12e5))out.push(x);
+  return DV.o.drSide&&DV.o.drSide!=='all'?out.filter(x=>x.side===DV.o.drSide):out}
+/* price on top with its three peaks joined, RSI below with its own three and the 50 line */
+function drSvg(x){const q=x.ln||DVC.driveLine(x.cs,x),n=q.t.length;if(n<2)return '';const W=300,H=150,X=i=>4+(W-8)*i/(n-1),bull=x.side==='bull',col=bull?'var(--up)':'var(--dn)';
+  const hi=Math.max(...q.h),lo=Math.min(...q.l),Y=p=>8+80*(hi>lo?(hi-p)/(hi-lo):.5),rh=Math.max(55,...q.r),rl=Math.min(45,...q.r),Z=v=>104+40*(rh-v)/(rh-rl),at=t=>Math.max(0,q.t.indexOf(t)),f=v=>v.toFixed(1);
+  const path=(a,F)=>a.map((v,i)=>(i?'L':'M')+f(X(i))+' '+f(F(v))).join(''),pp=x.d.map(d=>[X(at(d.pt)),Y(d.p)]),rp=x.d.map(d=>[X(at(d.t)),Z(d.r)]),pl=a=>`<polyline points="${a.map(z=>z.map(f).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3"/>`,dt=a=>a.map((z,i)=>`<circle cx="${f(z[0])}" cy="${f(z[1])}" r="3.5" fill="${i===2&&x.k==='third'?'var(--panel)':col}" stroke="${col}" stroke-width="1.5"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price and RSI with the three drives marked"><path d="${q.h.map((h,i)=>`M${f(X(i))} ${f(Y(h))}V${f(Y(q.l[i]))}`).join('')}" stroke="#4a525b" stroke-width="1"/><path d="${path(q.c,Y)}" fill="none" stroke="var(--ink)" stroke-width="1.3"/><line x1="0" x2="${W}" y1="${f(Z(50))}" y2="${f(Z(50))}" stroke="#4a525b" stroke-dasharray="2 3"/><path d="${path(q.r,Z)}" fill="none" stroke="var(--mute)" stroke-width="1.3"/>${pl(pp)}${pl(rp)}${dt(pp)}${dt(rp)}</svg>`}
+const drPill=x=>`<span class="pill ${x.side==='bull'?'up':'dn'}">${ptTf(x.tf)} ${SIDE(x.side)}</span>`,drAgo=t=>mins(now()-t).replace(/ 0m$/,'');
+function drCard(x){DV.cur=x.c;const bull=x.side==='bull',idx=isIdx(x.c),w=bull?'below':'above',far=x.px?Math.abs(x.stop/x.px-1)*100:null,tag=idx?'div':'button';
+  const stt=x.k==='conf'?`<b>Close</b> ${drAgo(x.at)} ago at ${dvP(x.entry)}`:`<b>Regular</b>, candle closes in ${mins(x.closeAt-now())}`;
+  return `<${tag} class="drc"${idx?'':` data-c="${x.c}"`}><span class="drh"><span><b>${x.c}</b> <span class="mute">${dvP(x.px)}</span></span>${drPill(x)}</span>${drSvg(x)}<span>${stt}${x.n>3?` <span class="warn small" title="Price has made more than three drives without RSI closing through 50">drive ${x.n}</span>`:''}</span><span class="small">${x.k==='conf'?'Stop '+w:bull?'Low so far':'Peak so far'} <b>${dvP(x.stop)}</b>${far==null?'':` <span class="mute">${far.toFixed(far<1?2:1)}% away</span>`} <span class="mute">RSI ${x.d.map(d=>Math.round(d.r)).join(', ')}</span></span></${tag}>`}
+function drRender(force){if(st.view!=='dr'||(!force&&now()-DR.last<1500))return;DR.last=now();
+  const A=drRows(),by=k=>A.filter(x=>k.includes(x.k)),age=x=>(now()-x.at)/DVC.TF[x.tf].ms;
+  /* newest first counted in each timeframe's own candles, so no timeframe is favoured */
+  const conf=by(['conf']).sort((a,b)=>age(a)-age(b)),third=by(['third']).sort((a,b)=>a.closeAt-b.closeAt),two=by(['two']).sort((a,b)=>DVC.TF[b.tf].ms-DVC.TF[a.tf].ms||a.c.localeCompare(b.c)),done=by(['stop','reset']).sort((a,b)=>b.end-a.end);
+  const row=(x,t)=>{DV.cur=x.c;return `<p class="small"><b>${x.c}</b> ${drPill(x)} ${t(x)}</p>`},loading=!DV.uni.bn||DV.busy;
+  const put=(k,h,n)=>{$('#drN_'+k).textContent=n||'';if(DR.html[k]!==h){DR.html[k]=h;$('#dr_'+k).innerHTML=h}},none=t=>`<p class="mute">${loading?'Reading charts…':t}</p>`;
+  put('conf',conf.map(drCard).join('')||none('None confirmed by a close right now.'),conf.length);
+  put('third',third.map(drCard).join('')||none('None right now.'),third.length);
+  put('two',two.map(x=>row(x,x=>`third drive starts ${x.side==='bull'?'below':'above'} <b>${dvP(x.beat)}</b>, price ${dvP(x.px)}`)).join('')||none('None right now.'),two.length);
+  put('done',done.map(x=>row(x,x=>`${x.k==='stop'?`<span class="dn">stopped</span>, price went ${x.side==='bull'?'below':'above'} ${dvP(x.stop)}`:'RSI closed back through 50'}, ${drAgo(x.end)} ago. Confirmed at ${dvP(x.entry)}, price now ${dvP(x.px)}`)).join('')||none('None right now.'),done.length);
+  const D=DVC.D3,rec=DV.rec&&DV.rec.t;
+  $('#drNote').textContent=`${loading?'Still reading charts. ':''}RSI 14. The first peak must reach ${D.ext} (${100-D.ext} for lows), peaks closer than ${D.gap} candles count as one, each at least ${D.step} RSI point weaker than the last, with price peaking within ${D.win} candles of RSI. Regular reads the candle still open, so it can change or vanish. Close needs a candle to close with RSI ${D.back} points off the peak. That one stays until price passes the third peak or RSI closes through 50, then sits under Recently finished for ${D.keep} candles. Past three drives the card shows the latest three. Stocks come from the GitHub scanner${rec?', last run '+durS(now()-rec)+' ago':''}.`}
+/* browser alerts for the watchlist and indexes: regular when the third peak shows, close when it is confirmed, once each */
+function drAlerts(){if(!DV.o.drAl||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  for(const [k,e] of DV.cs){const [c,tf]=k.split('|');if(!e.dr||!(WSET.has(c)||isIdx(c)))continue;for(const s of e.dr){const cl=s.k==='conf',key='3d|'+c+'|'+(cl?s.id:[s.tf,s.side,s.d[1].t,'R'].join('|'));if(!cl&&s.k!=='third'||cl&&now()-s.at>2*DVC.TF[tf].ms||DV.sent[key])continue;DV.sent[key]=now();LS.set('dv.sent',DV.sent);DV.cur=c;
+    try{new Notification(`${c} ${ptTf(tf)} ${s.side==='bull'?'bullish':'bearish'} 3 drive: ${cl?'CLOSE':'REGULAR'}`,{body:cl?`Third peak confirmed at ${dvP(s.entry)}. Stop ${s.side==='bull'?'below':'above'} ${dvP(s.stop)}.`:`Third peak in at ${dvP(s.stop)}, candle closes in ${mins(s.closeAt-now())}.`,tag:key})}catch(er){}}}}
+const drSet=()=>{for(const [id,a,v] of [['drUni','u',drTop()],['drSide','m',DV.o.drSide||'all']])document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[a]===v)))};
 
 /* ---------- chart pattern core ----------
    Shared by this page and scripts/patterns.mjs, which reads this block straight out of index.html, so keep it free of page
@@ -3408,16 +3505,16 @@ $('#shSec').addEventListener('click',ev=>{const s=ev.target.dataset.s;if(!s)retu
 $('#shBody').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-w]');if(tr){const b=$(`#win button[data-w="${tr.dataset.w}"]`);if(b)b.click();return}});
 
 /* ---------- UI wiring ---------- */
-const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes'};
-function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
+const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes',dr:'#3drives'};
+function setView(v){st.view=v;$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vDr').hidden=v!=='dr';$('#tDr').setAttribute('aria-pressed',v==='dr');$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
-  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else{renderScan(true);if(REF.ready)scRun()}}
+  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else if(v==='dr'){drRender(true);if(REF.ready)dvRun()}else{renderScan(true);if(REF.ready)scRun()}}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
 function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coin').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coin').value=st.coin}
 fillCoins();
 $('#coin').addEventListener('change',e=>{const c=clean(e.target.value);if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#coinX').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=clean(e.target.value);e.target.value='';if(c&&c!==st.coin){startCoin(c);setView('coin')}});
-$('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');$('#tDiv').onclick=()=>setView('div');$('#tPat').onclick=()=>setView('pat');$('#tIdx').onclick=()=>setView('idx');
+$('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');$('#tDiv').onclick=()=>setView('div');$('#tPat').onclick=()=>setView('pat');$('#tDr').onclick=()=>setView('dr');$('#tIdx').onclick=()=>setView('idx');
 $('#scMine').checked=!!SC.mine;$('#scMine').addEventListener('change',e=>{SC.mine=e.target.checked;LS.set('scm',SC.mine);renderScan(true)});
 $('#win').addEventListener('click',e=>{if(e.target.dataset.w)setTimeout(()=>{if(st.view!=='scan'||scWinSync()===SC.shown)return;renderScan(true);if(SC.busy)SC.last=0;else scRun(true)})});
 $('#scQ').addEventListener('input',e=>{SC.q=clean(e.target.value);renderScan(true)});
@@ -3440,6 +3537,11 @@ $('#wlT').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.ta
 $('#wlT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 
 dvSettings();dvUniSet();$('#dvAl').checked=!!DV.o.alert;
+drSet();$('#drAl').checked=!!DV.o.drAl;
+$('#drUni').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u)return;DV.o.drUni=u;dvSave();drSet();drRender(true);dvRun()});
+$('#drSide').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;DV.o.drSide=m;dvSave();drSet();drRender(true)});
+$('#drAl').addEventListener('change',async e=>{DV.o.drAl=e.target.checked;dvSave();if(DV.o.drAl&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}drAlerts()});
+$('#vDr').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const c=b.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 $('#dvMode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;DV.o.mode=m;dvSave();dvUniSet();dvRender(true)});
 $('#dvUni').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u)return;DV.o.uni=u;dvSave();dvUniSet();dvRender(true);dvRun()});
 $('#dvAl').addEventListener('change',async e=>{DV.o.alert=e.target.checked;dvSave();if(DV.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
@@ -3468,7 +3570,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
   await loadRefs();renderSrc();
   startCoin(st.coin);
   liqAll();sweep();scHL();if(st.view==='scan')scRun(true);setInterval(()=>{if(st.view==='scan')scRun()},5000);
-  dvRecLoad();setInterval(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn())ptRun()});setInterval(ptRecLoad,180000);setInterval(()=>{if(ptOn())ptRun()},15000);if(st.view==='div'||st.view==='idx'||DV.o.alert)dvRun();setInterval(()=>{if(st.view==='div'||st.view==='idx'||DV.o.alert)dvRun();dvRender()},15000);
+  dvRecLoad();setInterval(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn())ptRun()});setInterval(ptRecLoad,180000);setInterval(()=>{if(ptOn())ptRun()},15000);if(dvOn())dvRun();setInterval(()=>{if(dvOn())dvRun();dvRender()},15000);
   setInterval(()=>{const a=now()-IX.last;if(a>(st.view==='idx'?60000:300000))ixRun();else if(st.view==='idx')renderIdx()},5000);
   setInterval(()=>{if(!D)return;const px=refPx(),b=bar(now());if(px!=null)b.px=px;
     {const t=now(),live=VEN.some(v=>D.V[v.id].status==='live');if(live){D.span=spanTouch(D.spans,t,D.span[1]>=t-3*60000?D.span:null);OPEN.cur=spanTouch(OPEN.s,t,OPEN.cur&&OPEN.cur[1]>=t-3*60000?OPEN.cur:null)}}
