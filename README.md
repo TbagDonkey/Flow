@@ -46,7 +46,7 @@ Three pushes to a new price high on three lower RSI peaks (lows and rising RSI f
 
 ## Highlights tab
 
-A one-page brief that updates itself while open, with an Hour or Day switch: the market read from Indexes, most bought and most sold on spot, setups to watch, and daily trend flips. Share draws it as an image with the UTC time on it and opens the device's share menu; where pictures cannot be shared it offers save and copy. Sections still loading or out of date are left out of the image. The page and the image are both made from one object (`hiModel`). It reads only the candles it shows (`hiNeeds`), unless browser alerts are on.
+A one-page brief that updates itself while open, with an Hour or Day switch: the market read from Indexes, most bought and most sold on spot, setups to watch (confirmed divergences and 3 drives), and daily trend flips. Share draws it as an image with the UTC time on it and opens the device's share menu; where pictures cannot be shared it offers save and copy. Sections still loading or out of date are left out of the image. The page and the image are both made from one object (`hiModel`). It reads only the candles it shows (`hiNeeds`), unless browser alerts are on.
 
 ## Patterns tab
 

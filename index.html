@@ -283,7 +283,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
       <p class="small" id="hiN" role="status" style="margin:0 0 10px;min-height:20px"></p>
       <div id="hiCard"></div>
       <div id="hiOut" hidden><p class="small" id="hiMsg" role="status"></p><button class="more" id="hiCopy">Copy image</button><img id="hiPic" alt="The highlights image, ready to share"></div>
-      <div class="about"><h2>About this tab</h2><p>A one-page brief that updates itself while it is open. Share turns it into an image with the time on it. Anything still loading is left out of the image. Times are UTC.</p><p><b>Spot.</b> The coins from the Top 500 with the most net dollars bought or sold by takers on spot. Hour reads the last closed 1h candle, Day the 24 hours up to the last full hour. Coins that barely traded are left out.</p><p><b>Setups to watch.</b> Watchlist coins with a confirmed divergence, a confirmed 3 drives or a pattern break that is still in play. Hour looks at 30m to 4h over the last 4 hours, Day at 4h to 1W over the last 24. Coins with setups both ways, or with spot flow going the other way, are left out. Those spot flow agrees with come first.</p><p><b>Daily trend flips.</b> Watchlist coins whose daily trend turned green or red at one of the last 3 daily closes.</p></div>
+      <div class="about"><h2>About this tab</h2><p>A one-page brief that updates itself while it is open. Share turns it into an image with the time on it. Anything still loading is left out of the image. Times are UTC.</p><p><b>Spot.</b> The coins from the Top 500 with the most net dollars bought or sold by takers on spot. Hour reads the last closed 1h candle, Day the 24 hours up to the last full hour. Coins that barely traded are left out.</p><p><b>Setups to watch.</b> Watchlist coins with a confirmed divergence or a confirmed 3 drives that is still in play. Hour looks at 30m to 4h over the last 4 hours, Day at 4h to 1W over the last 24. Coins with setups both ways, or with spot flow going the other way, are left out. Those spot flow agrees with come first.</p><p><b>Daily trend flips.</b> Watchlist coins whose daily trend turned green or red at one of the last 3 daily closes.</p></div>
     </div>
   </section>
 </main>
@@ -3470,10 +3470,10 @@ async function ptPrices(){if(now()-PAT.pxT<15000)return;PAT.pxT=now();try{const 
 function ptPx(c){const p=dvPrim(c);if(p){if(p.v==='bn'&&PAT.px[p.s])return PAT.px[p.s];if(p.v==='bnp'){const x=REF.bnP.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}if(p.v==='hl'){const x=REF.hl.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}}
   if(PAT.px[c+'USDT'])return PAT.px[c+'USDT'];let b=null;for(const tf in PAT.c[c]||{}){const e=PAT.c[c][tf];if(e.px&&(!b||e.ce>b.ce))b=e}return b&&b.px}
 /* the Scanner's cards and the Indexes tab use patterns too, so they keep their coins' charts fresh */
-const ptOn=()=>st.view==='pat'||st.view==='div'||st.view==='idx'||st.view==='hi',ptScope=()=>st.view==='hi'?hiCoins():st.view==='div'?dvCoins().shown:st.view==='idx'?IDXS:ptCoins();
+const ptOn=()=>st.view==='pat'||st.view==='div'||st.view==='idx',ptScope=()=>st.view==='div'?dvCoins().shown:st.view==='idx'?IDXS:ptCoins();
 async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=st.view,wn=WK.n;
   try{await dvUni();if(PAT.o.uni==='top')await scCG();await ptPrices();ptRender(true);
-    const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf]&&(view!=='hi'||HIP[HI.per].tf.includes(tf)))for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
+    const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
     let i=0,n=0;const t0=now();
     await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view===view&&!WK.off){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
       try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
@@ -3761,7 +3761,7 @@ $('#shBody').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-w
    (hiDraw) are made from that, so they always say the same. A section that is still loading or has gone stale is left out of the image. */
 const HI={per:LS.get('hi.per','hour')==='day'?'day':'hour',since:now(),last:0,url:null,blob:null};
 /* spot window, the timeframes setups come from, how long ago they may have confirmed, and the market read's window in hours */
-const HIP={hour:{sp:'1h',tf:['30m','2h','4h'],back:4*36e5,w:1,t:'Last hour'},day:{sp:'24h',tf:['4h','12h','1d','1w'],back:24*36e5,w:24,t:'Last 24 hours'}};
+const HIP={hour:{sp:'1h',tf:['30m','4h'],back:4*36e5,w:1,t:'Last hour'},day:{sp:'24h',tf:['4h','12h','1d','1w'],back:24*36e5,w:24,t:'Last 24 hours'}};
 const hiOn=()=>st.view==='hi',hiCoins=()=>WATCH.filter(c=>!isStk(c)&&!COMMOD.includes(c));
 /* the candles this tab needs: its setup timeframes and the daily for watchlist coins, 5m for the coins the market read is built from */
 const hiNeeds=(c,tf)=>tf==='5m'?c==='PAXG'||c==='USDC'||(SC.cg||[]).slice(0,30).some(x=>x.s===c):!COMMOD.includes(c)&&WSET.has(c)&&(tf==='1d'||HIP[HI.per].tf.includes(tf));
@@ -3771,8 +3771,8 @@ const hiUsd=v=>{const a=Math.abs(v),s=v<0?'-$':'+$';return a>=1e9?s+(a/1e9).toFi
 const hiAgo=t=>{const m=Math.max(0,Math.round((now()-t)/6e4));return m<60?m+'m':Math.round(m/60)+'h'};
 /* share of coins whose candles on tf are there and up to date (within 5 minutes of a close) */
 const hiHave=tf=>{const L=hiCoins().filter(c=>dvPrim(c));if(!DV.uni.bn||!L.length)return 0;
-  const dv=c=>{const e=DV.cs.get(c+'|'+tf),l=e&&e.cs[e.cs.length-1];return l&&DVC.tfEnd(l.t,tf)>now()-3e5},pt=c=>{const e=PAT.c[c]&&PAT.c[c][tf];return e&&e.ce+PTC.TF[tf].ms>now()-3e5};
-  return L.filter(c=>(!DVC.TF[tf]||dv(c))&&(!PTC.TF[tf]||!PAT.o.tf[tf]||!HIP[HI.per].tf.includes(tf)||pt(c))).length/L.length};
+  const dv=c=>{const e=DV.cs.get(c+'|'+tf),l=e&&e.cs[e.cs.length-1];return l&&DVC.tfEnd(l.t,tf)>now()-3e5};
+  return L.filter(dv).length/L.length};
 function hiMarket(){const w=HIP[HI.per].w,o={bits:[]};
   const e=DV.cs.get('BTC|5m'),p=e&&e.cs.length&&csAgo(e,3e5,w*36e5);if(p>0&&now()-e.t<9e5){const c=e.cs[e.cs.length-1].c;o.bits.push(['Bitcoin','$'+Math.round(c).toLocaleString('en-US'),hiPct((c/p-1)*100),hiTn((c/p-1)*100)])}
   if(IX.c&&now()-IX.t<12e5){IX.w=w;ixShort();const r=ixRead(w);if(r.ok){o.head=r.short;o.cls=r.cls;const z=(k,n)=>{const c=ixCh(k,w);if(c)o.bits.push([n,'',hiPct(c.p),hiTn(c.p)])};z('TOTAL','Whole market');z('TOTAL3','Alts');
@@ -3788,8 +3788,7 @@ function hiSetups(sp){const P=HIP[HI.per],t0=now()-P.back,M=new Map(),put=(c,d,t
   for(const c of L)for(const tf of P.tf){const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc||now()-DVC.tfEnd(e.cs[e.cs.length-1].t,tf)>3e5)continue;
     for(const side of ['bull','bear']){const s=e.sc.sides[side].setup;if(s&&s.state==='trig')put(c,side==='bull'?1:-1,tf,'RSI divergence confirmed',s.tt,'div')}
     for(const s of e.dr||[])if(s.k==='conf')put(c,s.side==='bull'?1:-1,tf,'3 drives confirmed',s.at,'dr')}
-  for(const r of ptRows(L,true)){if(r.k==='form'||!P.tf.includes(r.tf)||r.px==null||r.d*(r.px-r.v.half)>=0)continue;const st=r.k==='conf';put(r.c,r.d,r.tf,r.p.n+(st?' confirmed':' broke'),st?r.p.bt:r.p.br.t,'pat')}
-  const ms=t=>(DVC.TF[t]||PTC.TF[t]).ms,out=[];
+  const ms=t=>DVC.TF[t].ms,out=[];
   for(const [c,A] of M){if(A.some(x=>x.d!==A[0].d))continue;const f=sp.by.get(c),fl=f?flowCls(f.buy):'',ag=fl?(fl==='up'?1:-1)===A[0].d:null;if(ag===false)continue;A.sort((a,b)=>ms(b.tf)-ms(a.tf)||b.at-a.at);out.push(Object.assign({},A[0],{f,ag,more:A.length-1,ms:ms(A[0].tf)}))}
   out.sort((a,b)=>(!!b.ag-!!a.ag)||b.more-a.more||b.ms-a.ms||b.at-a.at||a.c.localeCompare(b.c));
   const ready=sp.ready&&P.tf.every(tf=>hiHave(tf)>=.9);
