@@ -4,6 +4,10 @@ Live order flow dashboard (BTC by default, coin switcher). Shows spot vs perp CV
 
 Open `index.html` in a browser. No API keys needed.
 
+## Timeframes
+
+The timeframe picker at the top drives the whole Coin tab, the Watchlist and the Top 500 windows. On Scanner, 3 drives, Patterns and Indexes (the signals per index) it shows All or one timeframe, offers only the ones that tab reads, and each tab keeps its own choice. It filters what is shown; scans, logs and alerts always cover every timeframe. Columns that do not follow the picker show 30m, 4h, 12h, 24h and 7d.
+
 ## Coin sheet
 
 On the Coin tab, under the bias, a sheet for the picked coin with four sections to browse, each with its own chart: **Divergences** (candles with RSI 14, the divergence lines, trigger level and past triggers, plus every timeframe's state), **Patterns** (one pattern at a time on the chart with its entry, stop, half and full target), **Levels** (every POC per exchange, Monday high and low and the opens, nearest ones labelled) and **History** (this coin's divergence triggers, pattern results and Top 500 signals). It follows the coin and the timeframe picker, and uses the Scanner's and Patterns tab's code and settings. Patterns run on 2h and up only.
@@ -43,7 +47,7 @@ Three pushes to a new price high on three lower RSI peaks (lows and rising RSI f
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
 
-One card per coin; open it for every pattern with its levels. Coins breaking or confirmed within their last 2 candles come first (highest timeframe, then most patterns agreeing), then the rest still in play (most agreeing first), then coins with only forming patterns, nearest to breaking first. The card says when a coin's patterns point both ways, including on a timeframe or side the filters hide. The timeframe picker at the top shows one timeframe at a time or All; on this tab it only offers the timeframes patterns run on.
+One card per coin; open it for every pattern with its levels. Coins breaking or confirmed within their last 2 candles come first (highest timeframe, then most patterns agreeing), then the rest still in play (most agreeing first), then coins with only forming patterns, nearest to breaking first. The card says when a coin's patterns point both ways, including on a timeframe or side the filters hide. The timeframe picker works here (see Timeframes).
 
 - **Break**: a lower-timeframe candle closes past the level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W). **Confirmed**: the pattern's own candle closes past it. **Fakeout**: the lower timeframe closed past it but the pattern's own candle closed back inside.
 - Flow behind a break: Binance spot taker flow and volume, perp flow, open interest and funding. It is logged, not used as a filter, until the results show whether it helps.
