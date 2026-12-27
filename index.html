@@ -101,7 +101,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
 @media(max-width:760px){.pt thead{display:none}.pt,.pt tbody{display:block}.pt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.pt td{display:block;border:0;padding:0;text-align:left}.pt td.pc{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;font-size:17px}.pt td.pp{grid-column:1/-1;min-width:0}.pt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.pt td.pn{grid-column:1/-1}}
 .hiw{max-width:560px;margin:0 auto}#hiPer{flex:1 1 320px}#hiPer button{flex:1;padding:0 4px}#hiCard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.hih{display:flex;justify-content:space-between;align-items:center;gap:10px}.hih>b{font-size:22px}.his{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.his h2{font-size:15px;margin:0 0 4px}.his p{margin:4px 0}.him{font-size:20px;font-weight:700;line-height:1.25}.hib{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin-top:6px}.hi2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .hir{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 8px;width:100%;min-height:44px;padding:5px 0;background:none;border:0;text-align:left;cursor:pointer;font-size:15px;line-height:1.35}.hir>:nth-child(even){text-align:right}.hir>:nth-child(n+3){font-size:13px;white-space:nowrap}.hi2 .hir{gap:0 4px}.hi2 .hir>:nth-child(n+3){font-size:12px}.hir>.mute:last-child:nth-child(3){grid-column:1/-1}.hir:focus-visible,.more:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
-.hif{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:13px;color:var(--mute)}.hif b{color:var(--ink)}#hiPic{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px}.more.pri{background:var(--up);border-color:var(--up);color:#06150f;font-weight:700}.more:disabled{opacity:.45;cursor:default}
+.hif{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:13px;color:var(--mute)}.hif b{color:var(--ink)}#hiPic,#ovPic{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px}.more.pri{background:var(--up);border-color:var(--up);color:#06150f;font-weight:700}.more:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 h1.pg{font-size:22px;line-height:1.2;margin:0}
 .about{border-top:1px solid var(--line);margin-top:28px;padding-top:14px}.about h2{font-size:15px;color:var(--mute)}.about p{font-size:13px;color:var(--mute);margin:0 0 8px;max-width:95ch}.about b{color:#c9cfd5}
@@ -120,7 +120,9 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
 </header>
 
 <main id="vCoin">
-  <section class="band" style="padding:12px max(3vw,12px) 0"><div id="spTop"></div></section>
+  <section class="band" style="padding:12px max(3vw,12px) 0"><div id="spTop"></div>
+    <button class="more pri" id="ovGo" style="width:100%">Share overview</button>
+    <div id="ovOut" hidden><p class="small" id="ovMsg" role="status" style="margin:8px 0 0"></p><div id="ovBtns" style="display:flex;gap:8px"><button class="more" id="ovSend">Share</button><button class="more" id="ovSave">Save image</button><button class="more" id="ovCopy">Copy image</button></div><img id="ovPic" alt="The coin overview image, ready to share"></div></section>
   <section class="band" style="padding-top:14px">
     <div class="chead"><h2>Price and flow</h2>
       <div class="legend"><span><i style="background:var(--spot)"></i>Spot CVD</span><span><i style="background:var(--perp)"></i>Perp CVD</span><span><i style="background:#fdba74"></i>Open interest</span><span><i class="dash" style="--c:#22c38e"></i>Bid wall</span><span><i class="dash" style="--c:#f0506e"></i>Ask wall</span><span><i style="background:#94a3b8"></i>Volume profile 24h</span><span><i class="dash" style="--c:#e2b55c"></i>Absorption or liquidations</span><span><i class="dash" style="--c:#a78bfa"></i>Options levels</span><span style="color:#fb923c">▲ Short squeeze setup</span><span style="color:#e879f9">▼ Long squeeze setup</span></div>
@@ -786,7 +788,7 @@ function bookStats(id){const B=D.book[id];if(!B||!B.b.length||!B.a.length)return
 /* ---------- coin view render ---------- */
 function tile(k,v,s,cls){return `<div class="tile"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||'&nbsp;'}</div></div>`}
 function renderCoin(){
-  if(st.view!=='coin'||wkHeld())return;
+  ovSync();if(st.view!=='coin'||wkHeld())return;
   const m=coinMetrics(),a=assess(m,st.win),c=st.coin;
   $('#vName').textContent=c;$('#vPx').textContent=fmtPx(m.px);const pe=$('#vPc');pe.textContent=pct(m.pc);pe.className=tn(m.pc);
   $('#vWin').textContent='over '+(WLAB[st.win]||st.win+' minutes');
@@ -2325,7 +2327,7 @@ function dvCard(r,ixv){DV.cur=r.c;const c=r.c,S=r.sig,k=r.k,b=S[0],idx=isIdx(c)|
   let body='';if(DV.op.has(c)){
     body=S.map(x=>`<li><span class="cki ${(SIGF[x.f]||['mute'])[0]}" aria-hidden="true">${idx?(x.d>0?'▲':'▼'):(SIGF[x.f]||['','…'])[1]}</span><span class="ckb">${x.A?A_PILL:''}${sigPill(x)} ${sigTxt(x)}</span><span class="ckr">${isIdx(c)?'':rr(x)}</span><span class="ckn">${idx?'':sigFl(x)}</span></li>`).join('');
     body+=r.br.map(q=>`<li class="brk"><span class="cki dn" aria-hidden="true">✕</span><span class="ckb"><span class="pill">${q.tf} ${SIDE(q.side)}</span> ${brkTxt(q)}</span><span class="ckr"></span><span class="ckn mute small">not counted, clears in ${q.left} candle${q.left===1?'':'s'}</span></li>`).join('');
-    body=`<ul>${body}</ul>`+(r.form.length?`<p class="small">Patterns forming, not counted: ${r.form.slice(0,3).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} (${p.d>0?'above':'below'} ${dvP(p.v.lv)}${p.s.gap>0?`, ${(p.s.gap*100).toFixed(1)}% away`:''})`).join('; ')}${r.form.length>3?` and ${r.form.length-3} more`:''}</p>`:'')+(r.old.length?`<p class="small">Older, still in play, not counted: ${r.old.slice(0,4).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} ${p.d>0?'up':'down'}, ${mins(now()-p.p.bt).replace(/ .*/,'')}`).join('; ')}${r.old.length>4?` and ${r.old.length-4} more`:''}</p>`:'')+(isIdx(c)?'':`<button class="more" data-go="${c}">Open ${c}'s live flow</button>`)}
+    body=`<ul>${body}</ul>`+(r.form.length?`<p class="small">Patterns forming, not counted: ${r.form.slice(0,3).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} (${p.d>0?'above':'below'} ${dvP(p.v.lv)}${p.s.gap>0?`, ${(p.s.gap*100).toFixed(1)}% away`:''})`).join('; ')}${r.form.length>3?` and ${r.form.length-3} more`:''}</p>`:'')+(r.old.length?`<p class="small">Older, still in play, not counted: ${r.old.slice(0,4).map(p=>`${ptTf(p.tf)} ${esc(p.p.n)} ${p.d>0?'up':'down'}, ${mins(now()-p.p.bt).replace(/ .*/,'')}`).join('; ')}${r.old.length>4?` and ${r.old.length-4} more`:''}</p>`:'')+(isIdx(c)?'':`<button class="more" data-go="${c}">Open ${c}'s live flow</button> <button class="more" data-go="${c}" data-ov="1">Share overview</button>`)}
   return {k:c,cls:r.A?'ck a':'ck',head,body}}
 /* update cards in place, so open ones stay open and a refresh never swallows a click */
 function dvStack(box,L,op=DV.op,none){const E=box._m||(box._m=new Map()),keep=new Set(L.map(x=>x.k));
@@ -3920,8 +3922,112 @@ async function hiImg(){const m=hiModel();if(!m.can)return null;try{await Promise
 function hiShow(x,msg){if(HI.url)URL.revokeObjectURL(HI.url);HI.url=URL.createObjectURL(x.b);HI.blob=x.b;$('#hiPic').src=HI.url;$('#hiOut').hidden=false;$('#hiMsg').textContent=msg}
 function hiDown(x){const a=document.createElement('a');a.href=URL.createObjectURL(x.b);a.download=x.n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 async function hiGo(save){const x=await hiImg();if(!x)return;if(save){hiDown(x);hiShow(x,'Saved to your downloads.');return}
-  const f=new File([x.b],x.n,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  if(await picShare(x)!=='no')return;
   hiShow(x,'This browser cannot open a share menu for pictures. Copy or save it, or press and hold the picture.')}
+
+/* ---------- Coin overview: the Coin tab as one image to share ----------
+   Numbers and short labels only, on the timeframe picked at the top, built from the same readings the tab shows. Anything that has not
+   loaded is left out of the image and named under the button. Times are UTC. */
+const OV={busy:0,key:'',x:null,url:null},OV_PT=PTC.ON.filter(n=>!/Wedge/.test(n)),OV_LAB={2:'Bullish',1:'Leaning bullish',0:'No clear edge','-1':'Leaning bearish','-2':'Bearish'},OV_LV={'POC 24h':'24h POC, all venues','Buyers absorbed selling':'Selling absorbed','Sellers absorbed buying':'Buying absorbed'};
+const ovKey=()=>st.coin+'|'+st.win,ovMs=tf=>DVC.tfMs(tf);
+/* candles that are there and up to date (within 5 minutes of a close) */
+const ovOk=(c,tf)=>{const e=DV.cs.get(c+'|'+tf),l=e&&e.cs[e.cs.length-1];return !!(l&&DVC.tfEnd(l.t,tf)>now()-3e5)};
+const ovPt=(c,tf)=>{const e=PAT.c[c]&&PAT.c[c][tf];return !!(e&&e.p&&now()<e.ce+PTC.TF[tf].ms+3e5)};
+const ovSheet=()=>{const e=SH.k.get(st.coin+'|'+shTf());return e&&!e.err&&e.cs.length>30&&now()-e.t<18e4?e:null};
+const ovVen=c=>DVC.VENS.filter(v=>DV.uni[v]&&DV.uni[v].get(c));
+function ovWait(){const c=st.coin,W=st.win,w=[],lv=DV.lv[c]||{};
+  if(!D.bfUntil||D.fill||(HKI[W]&&(!D.hk||D.hk.w!==W)))w.push('flow history');if(!shPx(c,ovSheet())||wkHeld())w.push('live price');if(!ovSheet())w.push('chart');
+  if(DVC.TFS.some(t=>!ovOk(c,t)))w.push('divs on every timeframe');if(PTC.TFS.some(t=>!ovPt(c,t)))w.push('patterns on every timeframe');
+  const v=ovVen(c).filter(v=>!lv[v]||!lv[v].per||DVC.need(lv[v]));if(!DV.uni.bn)w.push('POCs');else if(v.length)w.push(v.map(x=>DVC.VEN[x]).join(', ')+' POCs');
+  if(OPTC[c]&&(!D.opt||D.opt.err))w.push('options');return w}
+/* fetch what the tab has not needed yet: this coin's other timeframes */
+async function ovLoad(c){await dvUni();const J=DVC.TFS.filter(t=>!ovOk(c,t)).concat(PTC.TFS.filter(t=>!ovPt(c,t)));dvLevels(c).catch(()=>{});
+  for(const tf of new Set(J)){if(c!==st.coin||WK.off)return;try{await (PTC.TF[tf]?shLoad(c,tf):dvFetch(c,tf))}catch(e){}}}
+function ovDivs(c,tf,px){const out=[],L=dvLv(c);for(const t of new Set([tf,...DVC.TFS.slice().reverse()])){const e=t===tf?ovSheet():ovOk(c,t)&&DV.cs.get(c+'|'+t);if(!e||!e.sc)continue;
+  for(const side of ['bull','bear']){const sd=e.sc.sides[side],s=sd.setup||sd.leg;if(!s)continue;const ok=s.state==='trig',n=DVC.near(L,s.pb,e.sc.atr,DV.o.k)[0],v=ok&&s.entry?(px/s.entry-1)*100:null;
+    out.push({d:side==='bull'?1:-1,tf:t,s,n:n?`${n.name} ${fmtPx(n.p)}`:'',t:ok?`Confirmed ${hiAgo(s.tt)} ago${v==null?'':', '+hiPct(v)+' since'}`:`Forming, confirms ${side==='bull'?'above':'below'} ${fmtPx(s.bt)}`})}}return out}
+/* the scanner's own cut-off: 20 candles after it confirmed. off collects the types that are held back */
+function ovPats(c,tf,px,off){const out=[];for(const t of new Set([tf,...PTC.TFS.slice().reverse()])){if(!PTC.TF[t]||!ovPt(c,t))continue;
+  for(const r of shPtRows(c,t,PAT.c[c][t],px)){if(!PTC.fresh(r.p,t))continue;if(!OV_PT.includes(r.p.n)){off.add(r.p.n);continue}const g=r.s&&r.s.gap*100;
+    out.push({d:r.d,tf:t,n:r.p.n,k:r.k,t:r.k==='conf'?`Broke ${r.d>0?'up':'down'} ${fmtPx(r.p.brk)}, ${hiAgo(r.p.bt)} ago`:r.k==='brk'?`Breaking ${r.d>0?'up':'down'} ${fmtPx(r.v.lv)}`:`Forming, breaks ${r.d>0?'above':'below'} ${fmtPx(r.v.lv)}${g>0?` (${g.toFixed(1)}%)`:''}`})}}return out}
+function ovModel(){const c=st.coin,W=st.win,tf=shTf(),e=ovSheet(),px=shPx(c,e);if(!e||!px||wkHeld())return null;
+  /* flow that only covers part of the window (no exchange history for it) is labelled with its length, and under half of it is left out */
+  D.vp=null;const m=coinMetrics(),cov=k=>W>1440&&D.wk&&D.wk.w===W&&D.wk[k==='spot'?'s':'p']?W*6e4:Math.min(W*6e4,now()-Math.min(now(),...sorted().filter(b=>b.t+6e4>now()-W*6e4&&Object.keys(b.v).some(id=>st.on[id]&&KIND[id]===k)).map(b=>b.t))),cs=cov('spot'),cp=cov('perp'),cut=(m.spot&&cs<W*3e4)||(m.perp&&cp<W*3e4);
+  if(cs<W*3e4)m.spot=null;if(cp<W*3e4)m.perp=null;
+  const a=assess(m,W),t=trendOf(c),hist=!!D.bfUntil&&!D.fill,rk=cut?nextRank(a.s,0):BS.key===c+'|'+W+'|1'?BS.rank:null,sc=cut?a.s:BS.ema,o={t:now(),c,tf:shTfL(tf),W,px,pc:hist?m.pc:null,tr:t,e};
+  const seen=ms=>ms>=W*6e4*.95?'':` (${durS(ms)})`,q=(f,no)=>f&&f.tot>0?[flowTxt((f.ratio+1)/2),flowCls((f.ratio+1)/2),sUsd(f.net)]:['–','',no];
+  o.fl=[['Spot flow'+(m.spot?seen(cs):''),...(hist?q(m.spot,m.noSpot?'no spot market':'no data'):['–','',''])],['Spot volume',...(hist&&m.spot&&m.spot.rv!=null?[m.spot.rv.toFixed(1)+'x',m.spot.rv>=1.5?'up':'','of normal']:['–','',''])],['Perp flow'+(m.perp?seen(cp):''),...(hist?q(m.perp,'no data'):['–','',''])]];
+  o.bias=hist&&rk!=null&&(m.spot||m.perp)?[OV_LAB[rk],(sc>0?'+':'')+sc.toFixed(1),rk>0?'up':rk<0?'dn':'']:null;o.sig=hist?a.R.map(r=>[r.t,r.k]):[];
+  const all=dvLv(c),near=shNear(all,px).sort((x,y)=>y.p-x.p),fl=levels().slice(0,12).sort((x,y)=>y.price-x.price),pc=p=>(p/px-1)*100;
+  o.lv=near.map(x=>({n:x.name+(x.kind==='tapped'?`, ${x.taps} tap`:''),p:x.p,v:pc(x.p),k:x.kind}));o.of=fl.map(x=>({n:OV_LV[x.short]||x.short,p:x.price,v:pc(x.price),col:x.col}));
+  o.dv=ovDivs(c,tf,px);o.off=new Set();o.pt=ovPats(c,tf,px,o.off);o.dvOk=o.dv.length||DVC.TFS.every(x=>ovOk(c,x));o.ptOk=o.pt.length||!o.off.size&&PTC.TFS.every(x=>ovPt(c,x));o.C=DG&&DG.step===W*6e4?DG.C:null;/* only Binance has history for the whole chart */{const M=MAP[c]||{},C=o.C||[];o.cvd=[!!M.bnS&&C.some(k=>k.ds),!!M.bnP&&!!m.perp&&C.some(k=>k.dp)]}
+  const fw=m.fundW??m.fund,cw=m.cbW??m.cb,bw=m.basW??m.basis,bi=m.bookW??m.book,S=[],put=(k,v,cl)=>S.push([k,v,cl||'']);
+  if(m.spot&&m.wSpot.tot)put('Whale spot'+seen(m.covC),sUsd(m.wSpot.net),tn(m.wSpot.net));if(m.perp&&m.wPerp.tot)put('Whale perps'+seen(m.covC),sUsd(m.wPerp.net),tn(m.wPerp.net));
+  if(m.oi!=null)put('Open interest',pct(m.oi),tn(m.oi));if(fw!=null)put('Funding 8h',pct(fw,4));if(cw!=null)put('Coinbase premium',pct(cw,3),tn(cw));if(bw!=null)put('Perp basis',pct(bw,3));
+  if(m.liqL+m.liqS){put('Longs liquidated'+seen(m.covL),fmtUsd(m.liqL),'dn');put('Shorts liquidated'+seen(m.covL),fmtUsd(m.liqS),'up')}if(bi!=null)put('Book, bids vs asks',pct(bi*100,0),tn(bi));
+  if(m.absS)put('Sellers absorbed',m.absS+'x','up');if(m.absB)put('Buyers absorbed',m.absB+'x','dn');
+  const p=D.opt&&!D.opt.err?D.opt:null;if(p){if(p.pc!=null)put('Puts per call',p.pc.toFixed(2),p.pc>1.2?'dn':p.pc<.5?'up':'');if(p.skew!=null)put('Put cost over calls',(p.skew>0?'+':'')+p.skew.toFixed(1)+' vol',p.skew>6?'dn':p.skew<-2?'up':'')}
+  o.S=S;return o}
+/* 1080 wide at double size, as tall as it needs. Drawn twice, the first time only to measure */
+function ovDraw(m){const cv=document.createElement('canvas'),g=cv.getContext('2d'),W=1080,P=46,R=W-P,Z=2,F={d:'"Red Hat Display","IBM Plex Sans",system-ui,sans-serif',t:'"Red Hat Text","IBM Plex Sans",system-ui,sans-serif'};
+  const C={ink:'#eef5fb',mute:'#a3b7c9',up:'#5fe0b5',dn:'#ff9a8f',warn:'#ffd76a',bg:'#0a1726',card:'#13263a',line:'#1d3247',rule:'#48637d',div:'#ffb84d',pat:'#7fd4ff',spot:'#38bdf8',perp:'#c084fc'},LC={new:'#7fd4ff',naked:'#ffd76a',tapped:'#a3b7c9',mon:'#d3a4ff',open:'#ffb98a'};
+  const ft=(z,w,f)=>g.font=`${w} ${z}px ${F[f||'t']}`,wd=(s,z,w,f)=>{ft(z,w,f);return g.measureText(s).width};
+  const T=(s,x,y,z,w,c,al,f)=>{ft(z,w,f);g.fillStyle=C[c]||c||C.ink;g.textAlign=al||'left';g.fillText(s,x,y);const n=g.measureText(s).width;g.textAlign='left';return n};
+  const fit=(s,max,z,w,f)=>{while(wd(s,z,w,f)>max&&z>18)z--;return z},rect=(x,y,w,h,c)=>{g.fillStyle=C[c]||c;g.fillRect(x,y,w,h)},dot=(x,y,c,r=8)=>{g.fillStyle=C[c]||c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  const head=(t,r,x=P,x2=R)=>{y+=56;T(t,x,y,36,700,'ink','left','d');if(r)T(r,x2,y,26,400,'mute','right');y+=14;rect(x,y,x2-x,2,'rule')};
+  let y=0;
+  const chart=(x0,y0,w,h)=>{const rw=132,iw=w-rw,s=(m.dv.find(q=>q.tf===shTf())||{}).s,all=m.e.cs,ia=s?all.findIndex(k=>k.t>=s.ta-0||k.t>=(m.e.dc[s.ia]||{}).t):-1,n=Math.min(all.length,150,Math.max(84,ia>=0?all.length-ia+6:0)),V=all.slice(-n),ms=ovMs(shTf()),t0=V[0].t,sl=iw/n,X=t=>x0+((t-t0)/ms+.5)*sl;
+    const cd=(m.C||[]).filter(k=>k.t>=t0),hasC=cd.length>5&&(m.cvd[0]||m.cvd[1]),ph=h*(hasC?.58:.74),ry=[y0+ph+22,y0+ph+22+h*.15],cy=[ry[1]+22,y0+h-30];
+    let lo=Math.min(...V.map(k=>k.l)),hi=Math.max(...V.map(k=>k.h));const sp=(hi-lo)*.12;m.lv.forEach(l=>{if(l.p>lo-sp&&l.p<hi+sp){lo=Math.min(lo,l.p);hi=Math.max(hi,l.p)}});const pd=(hi-lo)*.05;lo-=pd;hi+=pd;const Y=v=>y0+ph*(hi-v)/(hi-lo);
+    const used=[],pY=Y(m.px),lx=x0+iw+10;
+    m.lv.filter(l=>l.p>lo&&l.p<hi).sort((a,b)=>Math.abs(a.v)-Math.abs(b.v)).forEach(l=>{const yy=Y(l.p);g.strokeStyle=LC[l.k]||C.mute;g.globalAlpha=.75;g.lineWidth=2;g.setLineDash([9,7]);g.beginPath();g.moveTo(x0,yy);g.lineTo(x0+iw,yy);g.stroke();g.setLineDash([]);g.globalAlpha=1;if(Math.abs(pY-yy)<34||used.some(u=>Math.abs(u-yy)<25))return;used.push(yy);const t=fmtPx(l.p);T(t,lx,yy+8,fit(t,rw-10,24,500),500,LC[l.k]||'mute')});
+    const bw=Math.max(2,sl*.68);V.forEach(k=>{const x=X(k.t),c=k.c>=k.o?C.up:C.dn;rect(x-1,Y(k.h),2,Math.max(2,Y(k.l)-Y(k.h)),c);const a=Y(Math.max(k.o,k.c));rect(x-bw/2,a,bw,Math.max(2,Y(Math.min(k.o,k.c))-a),c)});
+    {const t=fmtPx(m.px),yy=Y(m.px);rect(x0+iw+4,yy-18,rw-4,36,'ink');T(t,lx,yy+9,fit(t,rw-14,25,700),700,'bg')}
+    for(let i=0;i<4;i++){const k=V[Math.round((n-1)*(i+.5)/4)],d=ms>=36e5*4;T(d?hiDay(k.t):hiUtc(k.t),X(k.t),y0+h+4,23,400,'mute','center')}
+    const RS=DVC.rsi(all.map(k=>k.c)).slice(-n),Q=v=>ry[1]-(v-10)/80*(ry[1]-ry[0]),pl=(A,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();A.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.lineCap='butt'};
+    rect(x0,ry[0]-11,w,2,'#2c4259');[30,70].forEach(v=>{g.globalAlpha=.6;rect(x0,Q(v),iw,1,'mute');g.globalAlpha=1});pl(V.map((k,i)=>[X(k.t),Q(Math.max(10,Math.min(90,RS[i]??50)))]).filter((_,i)=>RS[i]!=null),'#cfe0ee',3);{const r=RS[n-1];if(r!=null)T('RSI '+r.toFixed(0),lx,Q(Math.max(25,Math.min(75,r)))+8,25,500,'mute')}
+    m.dv.filter(q=>q.tf===shTf()).forEach(q=>{const s=q.s,ka=m.e.dc[s.ia],kb=m.e.dc[s.ib];if(!ka||!kb||ka.t<t0)return;for(const A of [[[X(ka.t),Y(s.pa)],[X(kb.t),Y(s.pb)]],[[X(ka.t),Q(Math.max(10,Math.min(90,s.ra)))],[X(kb.t),Q(Math.max(10,Math.min(90,s.rb)))]]]){pl(A,C.div,4);A.forEach(p=>{dot(p[0],p[1],C.div,8);dot(p[0],p[1],C.card,4)})}});
+    if(hasC){rect(x0,cy[0]-11,w,2,'#2c4259');let a=0,b=0;const A=cd.map(k=>[k.t,a+=k.ds,b+=k.dp]),hs=m.cvd[0],hp=m.cvd[1],v=A.flatMap(k=>[hs?k[1]:0,hp?k[2]:0]),l=Math.min(0,...v),u=Math.max(0,...v),G=q=>cy[1]-6-(q-l)/((u-l)||1)*(cy[1]-cy[0]-12);g.globalAlpha=.6;rect(x0,G(0),iw,1,'mute');g.globalAlpha=1;
+      if(hp)pl(A.map(k=>[X(k[0]),G(k[2])]),C.perp,3);if(hs)pl(A.map(k=>[X(k[0]),G(k[1])]),C.spot,4);let ys=G(a),yp=G(b);if(hs&&hp&&Math.abs(ys-yp)<52){const c=Math.max(cy[0]+42,Math.min(cy[1]-38,(ys+yp)/2)),s=ys<=yp?-1:1;ys=c+26*s;yp=c-26*s}
+      const tag=(t,q,yy,c)=>{yy=Math.max(cy[0]+16,Math.min(cy[1]-12,yy));T(t,lx,yy-2,22,500,c);T(sUsd(q),lx,yy+20,fit(sUsd(q),rw-10,22,600),600,c)};if(hs)tag('Spot CVD',a,ys,'spot');if(hp)tag('Perp CVD',b,yp,'perp')}};
+  const paint=H=>{rect(0,0,W,H,'bg');y=42;
+    g.strokeStyle=C.ink;g.lineWidth=3;g.strokeRect(P+1.5,y+1.5,49,49);T('TB',P+26,y+35,26,800,'ink','center','d');T('T-Bag Research',P+68,y+38,34,700,'ink','left','d');T(`${hiDay(m.t)} ${new Date(m.t).getUTCFullYear()}  ·  ${hiUtc(m.t)} UTC`,R,y+37,28,400,'ink','right');y+=72;rect(P,y,R-P,2,'#2c4259');
+    /* coin, price, timeframe */
+    y+=88;const cz=fit(m.c,430,80,800,'d');let x=P+T(m.c,P,y,cz,800,'ink','left','d')+26;const pz=fmtPx(m.px);x+=T('$'+pz,x,y,46,600,'ink','left','d')+18;if(m.pc!=null)T(pct(m.pc,Math.abs(m.pc)<1?2:1),x,y,36,600,tn(m.pc));
+    {const w=wd(m.tf,46,800,'d')+44;rect(R-w,y-58,w,70,'pat');T(m.tf,R-w/2,y-6,46,800,'bg','center','d')}
+    y+=50;x=P;if(m.bias)x+=T(m.bias[0],x,y,34,600,m.bias[2])+12,x+=T('flow score '+m.bias[1],x,y,28,400,'mute')+34;if(m.tr){const k=m.tr.k;dot(x+8,y-10,k>0?'up':k<0?'dn':'warn');T(`Daily trend ${k>0?'up':k<0?'down':'mixed'} since ${hiDay(m.tr.t)}`,x+28,y,28,400,'mute')}else if(!m.bias)y-=40;
+    /* flow first */
+    y+=26;rect(P,y,R-P,142,'card');m.fl.forEach((f,i)=>{const w=(R-P)/3,a=P+i*w+24;if(i)rect(P+i*w,y+18,2,106,'#35506a');T(f[0],a,y+40,28,400,'#dbe6ef');T(f[1],a,y+88,fit(f[1],w-40,42,700,'d'),700,f[2],'left','d');T(f[3],a,y+122,26,400,'mute')});y+=142;
+    y+=18;const ch=600;rect(P,y,R-P,ch,'card');chart(P+14,y+18,R-P-22,ch-34);y+=ch;
+    if(m.sig.length){head('Signals');y+=16;let a=P;for(const [t,k] of m.sig){const w=wd(t,28,600)+58;if(a+w>R&&a>P){a=P;y+=60}g.fillStyle=C.card;g.beginPath();g.roundRect(a,y,w,50,8);g.fill();dot(a+22,y+25,k==='up'?'up':k==='dn'?'dn':'warn');T(t,a+40,y+35,28,600);a+=w+10}y+=54}
+    const two=(L,f)=>{const w=(R-P-44)/2,n=Math.ceil(L.length/2),y0=y;L.forEach((r,i)=>{const j=i%n,a=P+(i<n?0:w+44);y=y0+(j+1)*46-12;f(r,a,a+w);rect(a,y+12,w,2,'line')});y=y0+n*46};
+    const row=(l,a,b,c,nm)=>{T(hiPct(l.v),b,y,27,600,tn(l.v),'right');const p=fmtPx(l.p);T(p,b-112,y,27,600,'ink','right');const w=b-a-124-wd(p,27,600)-34;dot(a+8,y-9,c);T(nm,a+28,y,fit(nm,w,27,500),500)};
+    if(m.lv.length){head('Levels','From price');let put=false;const now1=()=>{y+=44;rect(P,y-33,R-P,46,'card');T('Price now',P+28,y,28,700);T(fmtPx(m.px),R-112,y,28,700,'ink','right');put=true};for(const l of m.lv){if(!put&&l.p<m.px)now1();y+=put&&m.lv.find(q=>q.p<m.px)===l?47:44;row(l,P,R,LC[l.k]||'mute',l.n);rect(P,y+12,R-P,2,'line')}if(!put)now1();y+=12}
+    if(m.of.length){head('Flow levels','24h volume, order book, liquidations'+(m.of.some(l=>/Call|Put|Max/.test(l.n))?', options':''));two(m.of,(l,a,b)=>row(l,a,b,l.col,l.n))}
+    const line=(r,t,c)=>{y+=46;const a=P+T(`${ptTf(r.tf)} ${r.d>0?'bullish':'bearish'}${t?'':' div'}`,P,y,29,600,r.d>0?'up':'dn')+14,q=wd(r.t,27,400);if(t)T(t,a,y,fit(t,R-a-q-20,29,600),600,c);T(r.t,R,y,27,400,'mute','right');if(r.n&&!t){y+=36;T('At '+r.n,P,y,26,400,'mute')}rect(P,y+13,R-P,2,'line')};
+    const none=()=>{y+=46;T('None live',P,y,27,400,'mute');y+=10};
+    if(m.dvOk){head('Divs');if(m.dv.length){m.dv.slice(0,8).forEach(r=>line(r));y+=13}else none()}
+    if(m.ptOk){head('Patterns');if(m.pt.length){m.pt.slice(0,8).forEach(r=>line(r,r.n,'pat'));y+=13}else none()}
+    if(m.S.length){head('Positioning',`Over ${WLAB[m.W]}`);two(m.S,(s,a,b)=>{const w=T(s[1],b,y,28,600,s[2],'right');T(s[0],a,y,fit(s[0],b-a-w-16,27,400),400,'#dbe6ef')})}
+    y+=30;rect(P,y,R-P,2,'#2c4259');y+=44;T('T-Bag Research',P,y,27,400,'mute');T('Not financial advice',R,y,27,400,'mute','right');return y+36};
+  cv.width=W;cv.height=10;const H=Math.ceil(paint(10));cv.width=W*Z;cv.height=H*Z;g.scale(Z,Z);paint(H);return cv}
+/* the image's typeface, fetched the first time it is needed */
+let ovF=null;const ovFont=()=>ovF||(ovF=new Promise(r=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap';l.onload=()=>r(Promise.all(['600','700','800'].map(w=>document.fonts.load(w+' 36px "Red Hat Display"')).concat(['400','500','600','700'].map(w=>document.fonts.load(w+' 28px "Red Hat Text"')))).catch(()=>{}));l.onerror=()=>{ovF=null;l.remove();r()};document.head.append(l)}));
+/* hand a picture to the phone's share menu: ok, stop (closed by the person) or no (not possible here, or the tap was too long ago) */
+async function picShare(x){const f=new File([x.b],x.n,{type:'image/png'});if(!navigator.canShare||!navigator.canShare({files:[f]}))return 'no';try{await navigator.share({files:[f]});return 'ok'}catch(e){return e.name==='AbortError'?'stop':'no'}}
+function ovSync(){const b=$('#ovGo');if(!OV.busy){const t=`Share ${st.coin} overview`;if(b.textContent!==t)b.textContent=t;if(b.disabled)b.disabled=false}if(OV.key&&OV.key!==ovKey()){OV.key='';OV.x=null;$('#ovOut').hidden=true}}
+async function ovGo(){if(OV.busy)return;OV.busy=1;const b=$('#ovGo'),k=ovKey(),c=st.coin,t0=now(),msg=$('#ovMsg');b.disabled=true;b.textContent='Loading…';$('#ovOut').hidden=true;
+  try{const fo=ovFont();while(!REF.ready&&now()-t0<2e4)await sleep(300);let ld=0,w;const load=()=>{ld=1;ovLoad(c).catch(()=>{}).finally(()=>{ld=now()})};load();shRun();
+    while((w=ovWait()).length&&!(w[0]==='options'&&D.opt&&D.opt.err)&&now()-t0<45e3&&k===ovKey()&&st.view==='coin'){b.textContent=`Loading ${w[0]}…`;await sleep(400);if(ld>1&&now()-ld>5e3)load()}
+    if(k!==ovKey()||st.view!=='coin')return;
+    await Promise.race([fo,sleep(3000)]);renderCoin();draw();const m=ovModel();OV.key=k;$('#ovOut').hidden=false;
+    if(!m){$('#ovPic').hidden=$('#ovBtns').hidden=true;msg.textContent=`Could not load: ${w.join(', ')||'live price'}. Try again shortly.`;return}
+    const x={b:await new Promise(r=>ovDraw(m).toBlob(r,'image/png')),n:`${c.toLowerCase()}-overview-${m.tf}-${new Date(m.t).toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`};
+    if(!x.b){$('#ovPic').hidden=$('#ovBtns').hidden=true;msg.textContent='Could not make the image. Try again.';return}
+    if(k!==ovKey())return;
+    if(OV.url)URL.revokeObjectURL(OV.url);OV.x=x;OV.url=URL.createObjectURL(x.b);$('#ovPic').src=OV.url;$('#ovPic').hidden=$('#ovBtns').hidden=false;msg.textContent=[w.length&&`Left out, not loaded: ${w.join(', ')}.`,m.off.size&&`Kept off the image: ${[...m.off].join(', ')}.`].filter(Boolean).join(' ');$('#ovSend').hidden=!navigator.canShare;
+    if(!w.length&&navigator.userActivation&&navigator.userActivation.isActive)await picShare(x)
+  }finally{OV.busy=0;ovSync()}}
 
 /* ---------- UI wiring ---------- */
 const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes',dr:'#3drives',hi:'#highlights'};
@@ -3976,6 +4082,9 @@ $('#wlT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');i
 $('#hiPer').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p||p===HI.per)return;HI.per=p;LS.set('hi.per',p);hiOpen()});
 $('#hiShare').onclick=()=>hiGo(false);$('#hiSave').onclick=()=>hiGo(true);
 $('#hiCopy').hidden=typeof ClipboardItem==='undefined'||!navigator.clipboard;$('#hiCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':HI.blob})]);$('#hiMsg').textContent='Copied.'}catch(e){$('#hiMsg').textContent='Copying was blocked. Save it, or press and hold the picture.'}};
+$('#ovGo').onclick=ovGo;$('#ovSave').onclick=()=>{if(OV.x){hiDown(OV.x);$('#ovMsg').textContent='Saved to your downloads.'}};
+$('#ovSend').onclick=async()=>{if(OV.x&&await picShare(OV.x)==='no')$('#ovMsg').textContent='This browser cannot open a share menu for pictures. Copy or save it.'};
+$('#ovCopy').hidden=typeof ClipboardItem==='undefined'||!navigator.clipboard;$('#ovCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':OV.x.b})]);$('#ovMsg').textContent='Copied.'}catch(e){$('#ovMsg').textContent='Copying was blocked. Save it, or press and hold the picture.'}};
 $('#hiCard').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const c=b.dataset.go;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 dvSettings();dvUniSet();$('#dvAl').checked=!!DV.o.alert;
 drSet();$('#drAl').checked=!!DV.o.drAl;
@@ -3989,7 +4098,9 @@ $('#dvUni').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u)return
 $('#dvAl').addEventListener('change',async e=>{DV.o.alert=e.target.checked;dvSave();if(DV.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
 $('#dvSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='dvK'){DV.o.k=+t.value;dvSave();dvRender(true);return}const g=t.dataset.g,k=t.dataset.k;if(!g)return;if(g==='x')DV.o[k]=t.checked;else DV.o[g][k]=t.checked;dvSave();winSync();dvRender(true);if(k==='idx')dvRun()});
 $('#dvLogD').addEventListener('toggle',()=>dvLogRender());
-for(const id of ['#dvCards','#ixDv']){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const c=b.dataset.go;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+for(const id of ['#dvCards','#ixDv']){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const c=b.dataset.go,ov=b.dataset.ov,one=ov&&tfOne(st.view);if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0);
+    /* a card's Share button makes the image on the timeframe picked there */
+    if(ov){const w=Object.keys(WTF).find(k=>WTF[k]===one);if(w&&+w!==st.win)$(`#win button[data-w="${w}"]`).click();ovGo()}});
   $(id).addEventListener('toggle',e=>{const k=e.target.dataset.k;if(!k||e.target.open===DV.op.has(k))return;if(e.target.open)DV.op.add(k);else DV.op.delete(k);dvRender(true)},true)}
 $('#vDiv').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 ptSettings();segPt();$('#ptAl').checked=!!PAT.o.alert;

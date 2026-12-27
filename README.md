@@ -48,6 +48,10 @@ Three pushes to a new price high on three lower RSI peaks (lows and rising RSI f
 
 A one-page brief that updates itself while open, for the timeframe picked (15m, 30m, 1h, 4h, 12h, 1d or 1w, set up in `HIP`): the market read from Indexes, most bought and most sold on spot, setups to watch (confirmed divergences and 3 drives), and daily trend flips. Share draws it as an image with the UTC time on it and opens the device's share menu; where pictures cannot be shared it offers save and copy. Sections still loading or out of date are left out of the image. The page and the image are both made from one object (`hiModel`). It reads only the candles it shows (`hiNeeds`), unless browser alerts are on.
 
+## Coin overview image
+
+Share on the Coin tab (or on a Scanner card) draws the coin as one image on the picked timeframe: flow, chart, signals, levels, divergences, patterns and positioning, numbers and short labels only. It waits for the coin's other timeframes and levels to load, and names anything it had to leave out (`ovWait`, `ovModel`, `ovDraw`).
+
 ## Patterns tab
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
