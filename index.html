@@ -17,6 +17,7 @@ button,input,select{font:inherit;color:inherit}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;padding:0 12px;min-height:40px;cursor:pointer;color:var(--mute)}
 .seg button[aria-pressed=true]{background:#262b31;color:var(--ink)}
+@media(max-width:600px){.seg[aria-label=View]{flex-wrap:wrap}.seg[aria-label=View] button{flex:1 0 auto}}
 .seg button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
 input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;font-size:16px}
 #coin{width:9em;text-transform:uppercase}
