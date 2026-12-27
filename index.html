@@ -2669,6 +2669,11 @@ function engine(cs,lo){
   }
   return ok;
  }
+ /* every swing of the shape on a candle of its own? One tall candle can be both a swing high and a swing low */
+ function apart(z,m){
+  for(let j=0;j<m;j++)if(zx(z,j)===zx(z,j+1))return false;
+  return true;
+ }
  /* double / triple tops, Big M, H&S (and their mirror images) */
  function tops(z,s){
   const n=z.x.length;
@@ -2742,7 +2747,7 @@ function engine(cs,lo){
     const wr=x0-zx(z,2);
     const nkL=nl+sl*((zx(z,4)-xl));
     const nkR=nl+sl*((x0-xl));
-    if(h>=minAtr*at&&(head-Math.max(lsh,y0))>=0.15*h&&(lsh-nkL)>=0.2*h&&(y0-nkR)>=0.2*h&&Math.abs((lsh-y0))<=0.3*h&&Math.abs(sl)*((wl+wr))<=0.6*h&&wl<=2.5*wr&&wr<=2.5*wl&&leadIn(zx(z,4),lsh,(wl+wr),(lsh-nkL),s)){
+    if(h>=minAtr*at&&(head-Math.max(lsh,y0))>=0.15*h&&(lsh-nkL)>=0.2*h&&(y0-nkR)>=0.2*h&&Math.abs((lsh-y0))<=0.3*h&&Math.abs(sl)*((wl+wr))<=0.6*h&&wl<=2.5*wr&&wr<=2.5*wl&&apart(z,4)&&leadIn(zx(z,4),lsh,(wl+wr),(lsh-nkL),s)){
      const p=mk(("HS"+String(s)),(s===1?"Head & Shoulders":"Inverse Head & Shoulders"),2,90,(-s),0,zx(z,4),x0,h);
      for(const j of rg(4,0)){
       pnt(p,zx(z,j),zy(z,j,1),(j===4?"LS":(j===2?"Head":(j===0?"RS":""))));
@@ -2769,7 +2774,7 @@ function engine(cs,lo){
     let w=x0-zx(z,4);
     const a1=zx(z,2)-zx(z,4);
     const a2=x0-zx(z,2);
-    if(h>=minAtr*at&&(hi-lo)<=Math.min(1.2*eqTol*h,hi*s*eqPct/100*1.2)&&a1<=3*a2&&a2<=3*a1&&leadIn(zx(z,4),t1,w,h,s)){
+    if(h>=minAtr*at&&(hi-lo)<=Math.min(1.2*eqTol*h,hi*s*eqPct/100*1.2)&&a1<=3*a2&&a2<=3*a1&&apart(z,4)&&leadIn(zx(z,4),t1,w,h,s)){
      const p=mk(("T"+String(s)),(s===1?"Triple Top":"Triple Bottom"),1,80,(-s),0,zx(z,4),x0,h);
      for(const j of rg(4,0)){
       pnt(p,zx(z,j),zy(z,j,1),(j===4?"1":(j===2?"2":(j===0?"3":""))));
@@ -2793,7 +2798,7 @@ function engine(cs,lo){
     if(false){
      big=leadIn(xa,ya,Math.trunc(sep*0.75),2.2*h,s);
     }
-    if(sep>=8&&h>=minAtr*at&&Math.abs((y0-ya))<=Math.min(eqTol*h,Math.abs(hi)*eqPct/100)&&leadIn(xa,ya,sep,h,s)){
+    if(sep>=8&&h>=minAtr*at&&Math.abs((y0-ya))<=Math.min(eqTol*h,Math.abs(hi)*eqPct/100)&&apart(z,2)&&leadIn(xa,ya,sep,h,s)){
      let nm=s===1?"Double Top":"Double Bottom";
      let sb=((isEve(xa,ya,neck,sep,s)?"Eve":"Adam"))+" & "+((isEve(x0,y0,neck,sep,s)?"Eve":"Adam"));
      if(big){
