@@ -17,10 +17,17 @@ button,input,select{font:inherit;color:inherit}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;padding:0 12px;min-height:40px;cursor:pointer;color:var(--mute)}
 .seg button[aria-pressed=true]{background:#262b31;color:var(--ink)}
-@media(max-width:600px){.seg[aria-label=View]{flex-wrap:wrap}.seg[aria-label=View] button{flex:1 0 auto}}
+/* page tabs are separate filled buttons, the open one solid white; the timeframe row is plain text with an underline, so the two never look alike */
+.vt{display:grid;grid-template-columns:repeat(8,auto);gap:6px;flex:1 1 640px;max-width:980px}
+.vt button{background:#20252b;border:1px solid #343b43;border-radius:8px;padding:0 6px;min-height:40px;cursor:pointer;color:#cfd5db;font-weight:500;white-space:nowrap}
+.vt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#0b0d0f;font-weight:700}
+.vt button:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
+@media(max-width:720px){.vt{order:1;flex:1 0 100%;grid-template-columns:repeat(4,minmax(0,1fr))}.top #win{order:2}}
+.top #win{border:0;border-radius:0;overflow:visible}.top #win button{padding:0 10px;border-bottom:2px solid transparent}
+.top #win button[aria-pressed=true]{background:none;color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
 .seg button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
 input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;font-size:16px}
-#coin{width:9em;text-transform:uppercase}
+#coinSel{width:9em;text-transform:uppercase}
 .band{padding:18px max(3vw,12px)}
 main{max-width:1400px;margin:0 auto}
 .verdict{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:end;padding-top:22px}
@@ -102,13 +109,13 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
 #spTop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 /* the coin name stays put while a wide table scrolls sideways */
 .cg .q-c{position:sticky;left:0;background:var(--bg);z-index:1}.cg thead .q-c,#scT thead th.q-c{z-index:2}.cg tbody tr:hover .q-c{background:#1a1e22}@media(max-width:760px){.cg td.q-f span,.cg td.q-v span{display:block;font-size:12px}.cg .nm{display:block;max-width:84px;overflow:hidden;text-overflow:ellipsis}}
-@media(max-width:600px){.top [aria-label=View]{width:100%}.top{gap:8px 10px}.top>.brand{margin:0}.top>label{font-size:0}.top>label select{width:7.5em!important}.top>#coinX{flex:1}.top [aria-label=View]{order:1;flex-wrap:nowrap!important}.top #win{order:2}.top [aria-label=View] button{flex:auto;padding:0 1px;font-size:clamp(10.5px,3.05vw,13px);white-space:nowrap}.top #win{width:100%}.top #win button{flex:auto;padding:0 2px;font-size:14px}#wlT td.fl span{display:block;font-size:12px}#spTop{gap:6px}#spTop .tile{padding:7px 8px}#spTop .tile .v{font-size:16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.sh{min-height:400px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
+@media(max-width:600px){.top{gap:8px 10px}.top>.brand{margin:0}.top>#coinSel{width:7.5em}.top>#coinX{flex:1}.vt button{padding:0 2px;font-size:14px}.top #win{width:100%}.top #win button{flex:auto;padding:0 2px;font-size:14px;min-height:36px}#wlT td.fl span{display:block;font-size:12px}#spTop{gap:6px}#spTop .tile{padding:7px 8px}#spTop .tile .v{font-size:16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.sh{min-height:400px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .8s ease-out}@keyframes fl{from{background:#2a3036}to{background:transparent}}}
 </style></head><body>
 <header class="top">
   <div class="brand">Flow</div>
-  <div class="seg" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button><button id="tDr" aria-pressed="false" title="Three pushes in price with a weaker RSI peak each time">3 drives</button><button id="tPat" aria-pressed="false" title="Chart patterns forming and confirmed, with stops, targets and results">Patterns</button><button id="tIdx" aria-pressed="false" title="Crypto and stock market indexes, for direction only">Indexes</button><button id="tHi" aria-pressed="false" title="What is happening in crypto right now, on one page you can share">Highlights</button></div>
-  <label class="small">Coin <select id="coin" aria-label="Coin"></select></label><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
+  <div class="vt" role="group" aria-label="View"><button id="tCoin" aria-pressed="true">Coin</button><button id="tWatch" aria-pressed="false">Watchlist</button><button id="tScan" aria-pressed="false" title="Top 500 coins scanned for spot bidding and short squeezes">Top 500</button><button id="tDiv" aria-pressed="false" title="RSI divergences into POCs and key levels">Scanner</button><button id="tDr" aria-pressed="false" title="Three pushes in price with a weaker RSI peak each time">3 drives</button><button id="tPat" aria-pressed="false" title="Chart patterns forming and confirmed, with stops, targets and results">Patterns</button><button id="tIdx" aria-pressed="false" title="Crypto and stock market indexes, for direction only">Indexes</button><button id="tHi" aria-pressed="false" title="What is happening in crypto right now, on one page you can share">Highlights</button></div>
+  <select id="coinSel" aria-label="Coin"></select><input id="coinX" placeholder="Other coin" autocomplete="off" spellcheck="false" aria-label="Type another coin and press Enter" style="width:8.5em;text-transform:uppercase">
   <div class="seg" role="group" aria-label="Signal window" id="win"><button data-w="0" hidden>All</button><button data-w="1">1m</button><button data-w="5">5m</button><button data-w="15">15m</button><button data-w="30">30m</button><button data-w="60">1h</button><button data-w="120">2h</button><button data-w="240">4h</button><button data-w="720">12h</button><button data-w="1440">1d</button><button data-w="10080">1w</button><button data-w="43200" hidden>1M</button></div>
 </header>
 
@@ -3931,9 +3938,9 @@ function winSync(){const v=st.view;$('#win').hidden=v==='hi';const own=OWNTF[v],
   document.querySelectorAll('#win button').forEach(b=>{const w=+b.dataset.w,tf=w?WTFM[w]:'all';b.hidden=own?!!w&&!op.includes(tf):!WTF[w];b.setAttribute('aria-pressed',String(own?tf===one:w===st.win))});
   if(own){const e=$('#'+own);e.textContent=one==='2h'&&(v==='div'||v==='idx')?'2h has patterns only, no divergences.':'';e.hidden=!e.textContent}}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
-function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coin').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coin').value=st.coin}
+function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coinSel').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coinSel').value=st.coin}
 fillCoins();
-$('#coin').addEventListener('change',e=>{const c=clean(e.target.value);if(c&&c!==st.coin){startCoin(c);setView('coin')}});
+$('#coinSel').addEventListener('change',e=>{const c=clean(e.target.value);if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#coinX').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=clean(e.target.value);e.target.value='';if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#tCoin').onclick=()=>setView('coin');$('#tWatch').onclick=()=>setView('watch');$('#tScan').onclick=()=>setView('scan');$('#tDiv').onclick=()=>setView('div');$('#tPat').onclick=()=>setView('pat');$('#tDr').onclick=()=>setView('dr');$('#tIdx').onclick=()=>setView('idx');$('#tHi').onclick=()=>setView('hi');
 $('#scMine').checked=!!SC.mine;$('#scMine').addEventListener('change',e=>{SC.mine=e.target.checked;LS.set('scm',SC.mine);renderScan(true)});
