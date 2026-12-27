@@ -86,6 +86,8 @@ th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}t
 details.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.help summary{cursor:pointer;font-weight:600;min-height:28px}
 details.help p{margin:8px 0;max-width:75ch;color:#c9cfd5}
+#wake{position:fixed;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;padding:7px 14px;border:1px solid var(--line);border-radius:18px;background:#0b0d0ff2;color:var(--warn);font-size:13px;pointer-events:none}
+#wake[hidden]{display:none}
 footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:13px;color:var(--mute)}
 .more{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 14px;min-height:40px;margin-top:8px;cursor:pointer}
 .pt td{vertical-align:top}.pt td.pp{white-space:normal;min-width:270px}
@@ -272,6 +274,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
   </section>
 </main>
 <footer id="srcs"></footer>
+<div id="wake" hidden></div>
 
 <script>
 {
@@ -319,9 +322,43 @@ const lastClose=(W,back=0)=>bk(now()-2000,W)-back*W*60000;
 const candleTxt=(W,E)=>{const d=new Date(E),day=d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' ';return `${WTF[W]} candle closed ${day}${hhmm(E)}`};
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 
+/* ---------- quiet in the background ----------
+   On a phone or tablet the page closes its feeds and stops its timers 10 seconds after it leaves the screen, so it uses no data there.
+   Back on screen it reconnects and loads only the time it missed. Computers keep running in a background tab, because browser alerts
+   need that (phone browsers cannot send them); after sleep they catch up the same way. Repeating jobs go through every(), and any
+   request made while quiet waits in getJ until the page is back. */
+const PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+const WK={off:0,n:0,on:0,gap:0,from:0,hold:0,tick:now(),hid:0,p:null,go:null,t:0,ev:[]};
+function every(f,ms){const e={ms,last:now(),id:0,run:()=>{e.last=now();f()}};if(!WK.off)e.id=setInterval(e.run,ms);WK.ev.push(e)}
+function wkOff(){if(WK.off)return;clearTimeout(WK.t);WK.off=now();WK.p=new Promise(r=>WK.go=r);WK.from=D&&D.heard?Math.min(D.fill||Infinity,D.heard):Math.min(WK.tick,WK.off);
+  if(D&&D.coin){aoiSave();wliqSave();csSave()}stopCoin();if(LQ.r)LQ.r.end();WK.ev.forEach(e=>clearInterval(e.id))}
+function wkOn(){if(!WK.off)return;const t=now();WK.off=0;WK.n++;WK.on=WK.tick=t;WK.gap=t-WK.from;WK.go();
+  if(D&&D.coin)resumeCoin();if(LQ.r)liqAll();
+  WK.ev.forEach(e=>{clearInterval(e.id);e.id=setInterval(e.run,e.ms);if(t-e.last>=e.ms)try{e.run()}catch(er){console.warn(er)}});wkNote()}
+const wkAgain=()=>{wkOff();wkOn()};
+function wkVis(){clearTimeout(WK.t);const t=now();
+  if(document.visibilityState==='hidden'){WK.hid=t;if(PHONE)WK.t=setTimeout(()=>{if(document.visibilityState==='hidden')wkOff()},1e4)}
+  else{if(WK.off)wkOn();else if(PHONE&&WK.hid&&t-WK.hid>1e4&&WK.on<WK.hid)wkAgain();WK.hid=0}}
+/* every second, before anything is drawn: true if there is nothing to draw. The clock jumped (the device slept or paused the page, and this
+   ran before the page heard it is back): catch up first. Hidden tabs on computers may only tick once a minute */
+function wkTick(){const t=now(),g=t-WK.tick,hid=PHONE&&document.visibilityState==='hidden';WK.tick=t;if(hid)return true;if(g>(PHONE?3e4:15e4))wkAgain();return wkHeld()}
+/* every few seconds: has a feed gone silent without closing? */
+function wkCheck(){const t=now();if(PHONE&&document.visibilityState==='hidden')return;
+  for(const k of [...SOK])if(k.ws&&t-k.last>(k.ws.readyState===0?2e4:k.lim))k.drop()}
+/* what the tab on screen is still waiting for after a return, in words; '' when it is up to date */
+function wkTodo(){const t=now();if(navigator.onLine===false)return `No connection. Showing data from ${hhmm(D&&D.heard||WK.tick)}.`;
+  if(!WK.on||t-WK.on>18e4)return '';const v=st.view,S=WK.on,aw=WK.gap>6e4,ago=aw?` on the last ${durS(WK.gap).replace('.0h','h')}`:'';
+  if(v==='coin')return !(D.heard>=S)?(t-S>15e3?`Cannot reach the exchanges yet, still trying. Showing data from ${hhmm(WK.from)}.`:'Reconnecting…'):D.fill?`Catching up${ago}…`:'';
+  if(!aw)return '';
+  if(v==='watch'){const i=KI(st.win).i,n=WATCH.filter(c=>{const k=WD[c]&&WD[c].k&&WD[c].k[i];return k&&k.t&&(k.t>=S||S-k.t<18e4)}).length;return n<WATCH.length?`Catching up${ago}: ${n} of ${WATCH.length} coins`:''}
+  const d=v==='scan'?SC.fin:v==='pat'?PAT.fin:v==='idx'?(IX.last>=S&&!IX.busy?S:0):DV.fin;return (d||0)<S?`Catching up${ago}…`:''}
+function wkNote(){const e=$('#wake'),x=wkTodo();if(e.textContent!==x&&x)e.textContent=x;e.hidden=!x}
+/* the coin tab stays as it was until the missed stretch is in, 5 seconds at most */
+const wkHeld=()=>{if(WK.hold){const r=refId();if(now()-WK.on>5e3||(!D.fill&&r&&D.V[r].last>=WK.on))WK.hold=0}return WK.hold};
+
 /* ---------- REST ---------- */
 const SRC={};
-async function getJ(url,opt,label){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
+async function getJ(url,opt,label){if(WK.off)await WK.p;const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
   try{const r=await fetch(url,Object.assign({},opt,{signal:c.signal}));if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(label)SRC[label]='ok';return j}
   catch(e){if(label)SRC[label]=e.name==='AbortError'?'timed out':String(e.message).startsWith('HTTP')?e.message:'blocked by the browser or offline';throw e}
   finally{clearTimeout(t)}}
@@ -444,7 +481,7 @@ const whaleThr=()=>st.whale||whaleDefault(st.coin);
    so without these the spot read came from one or two thin books */
 const XSPOT=['cb','kc','byS','okS','bgS','gtS'];
 let D;
-function resetD(){const t0=now(),sp=[t0,t0];D={span:sp,spans:[sp],dep:{snaps:[],bs:null,walls:new Map(),events:[]},absZ:[],t0,bars:new Map(),V:{},prints:[],liqs:[],book:{},bfUntil:0,fail:{}};VEN.forEach(v=>D.V[v.id]={status:'off',note:'',px:null,fund:null,oi:null,last:0})}
+function resetD(){const t0=now(),sp=[t0,t0];D={span:sp,spans:[sp],dep:{snaps:[],bs:null,walls:new Map(),events:[]},absZ:[],t0,bars:new Map(),V:{},prints:[],liqs:[],book:{},bfUntil:0,fail:{},heard:0,fill:0,fillN:0};VEN.forEach(v=>D.V[v.id]={status:'off',note:'',px:null,fund:null,oi:null,last:0})}
 function setV(id,s,note){const V=D.V[id];if(!V)return;V.status=s;V.note=note||''}
 function bar(t){const k=Math.floor(t/60000)*60000;let b=D.bars.get(k);if(!b){b={t:k,px:null,v:{},oi:{},bf:false};D.bars.set(k,b)}return b}
 const sorted=()=>[...D.bars.values()].sort((a,b)=>a.t-b.t);
@@ -459,21 +496,33 @@ function trade(id,side,qty,px,ts){if(!(qty>0&&px>0))return;const usd=qty*px,V=D.
 function liq(id,side,usd,ts,px){if(!(usd>0))return;D.liqs.unshift({t:ts||now(),id,side,usd,px:px||refPx()});if(D.liqs.length>3000)D.liqs.pop()}
 const n2=l=>[+l[0],+l[1]];
 
-function sock(id,urlFn,o){
-  const g=st.gen;let tries=0,urlFails=0;
-  const retry=()=>{if(g!==st.gen||D.V[id]&&D.V[id].status==='none')return;setTimeout(go,Math.min(30000,1500*2**tries++))};
-  const go=async()=>{if(g!==st.gen)return;let url;
-    try{url=await urlFn(tries)}catch(e){if(g!==st.gen)return;setV(id,'blocked',o.blockMsg||'could not open a connection');if(++urlFails<3)retry();return}
-    let ws;try{ws=new WebSocket(url)}catch(e){setV(id,'error','socket refused');retry();return}
-    st.socks.push(ws);let pi;
-    ws.onopen=()=>{if(g!==st.gen){ws.close();return}tries=0;if(D.V[id]&&D.V[id].status!=='live')setV(id,'waiting','connected, waiting for trades');o.open&&o.open(ws);if(o.ping)pi=setInterval(()=>{if(ws.readyState===1)ws.send(o.ping())},o.pingMs||20000)};
-    ws.onmessage=e=>{if(g!==st.gen)return;try{o.msg(e.data,ws)}catch(err){console.warn(id,err)}};
-    ws.onclose=()=>{clearInterval(pi);if(g!==st.gen)return;if(D.V[id]&&D.V[id].status!=='none')setV(id,'reconnecting','connection dropped, retrying');retry()};
-  };go();
-}
+/* open feeds. end() closes for good; drop() gives up on one that went silent and connects again. A dead connection can take minutes to
+   report that it closed, or never does, so neither waits for it */
+const SOK=new Set();
+function feed(o){const k={ws:null,last:now(),lim:o.lim||1e5,over:false};let tries=0,pi,tm;
+  const cut=()=>{clearInterval(pi);clearTimeout(tm);const w=k.ws;k.ws=null;if(w){w.onopen=w.onmessage=w.onclose=null;try{w.close()}catch(e){}}};
+  const again=()=>{if(k.over||o.stop&&o.stop())return;tm=setTimeout(go,Math.min(30000,1500*2**tries++))};
+  const lost=()=>{cut();o.lost&&o.lost();again()};
+  const go=async()=>{if(k.over)return;let url;
+    try{url=await o.url(tries)}catch(e){if(!k.over&&o.fail&&o.fail())again();return}if(k.over)return;
+    let ws;try{ws=new WebSocket(url)}catch(e){o.refused&&o.refused();again();return}
+    k.ws=ws;k.last=now();
+    ws.onopen=()=>{tries=0;o.open&&o.open(ws);if(o.ping)pi=setInterval(()=>{if(ws.readyState===1)ws.send(o.ping())},o.pingMs||20000)};
+    ws.onmessage=e=>{k.last=now();try{o.msg(e.data,ws)}catch(err){console.warn(o.id,err)}};
+    ws.onclose=lost};
+  k.drop=lost;k.end=()=>{k.over=true;cut();SOK.delete(k)};SOK.add(k);go();return k}
+function sock(id,urlFn,o){const g=st.gen;let urlFails=0,heard=0;
+  st.socks.push(feed(Object.assign({},o,{id,url:urlFn,stop:()=>g!==st.gen||D.V[id]&&D.V[id].status==='none',
+    open:ws=>{urlFails=0;if(D.V[id]&&D.V[id].status!=='live')setV(id,'waiting','connected, waiting for trades');
+      if(heard&&!o.lim&&now()-heard>45e3)fillSoon(heard);o.open&&o.open(ws)},
+    msg:(d,ws)=>{heard=now();/* nothing from any feed for a minute: the page was paused */if(D.heard&&heard-D.heard>6e4)fillSoon(D.heard);D.heard=heard;o.msg(d,ws)},
+    lost:()=>{if(D.V[id]&&D.V[id].status!=='none')setV(id,'reconnecting','connection dropped, retrying')},
+    fail:()=>{setV(id,'blocked',o.blockMsg||'could not open a connection');return ++urlFails<3},
+    refused:()=>setV(id,'error','socket refused')})))}
 function subFail(id,n,msg){D.fail[id]=(D.fail[id]||0)+1;if(D.fail[id]>=n&&D.V[id].status!=='live')setV(id,'none',msg)}
 
-function connect(c){
+/* from: the page already has this coin up to then, so only what came after is loaded */
+function connect(c,from){
   const m=MAP[c]||resolve(c),lc=s=>s.toLowerCase(),com=COMMOD.includes(c),g=st.gen;
   if(m.bnS){const s=lc(m.bnS);
     sock('bnS',t=>(t%2?'wss://data-stream.binance.vision':'wss://stream.binance.com:9443')+`/stream?streams=${s}@aggTrade/${s}@depth20@1000ms`,{msg:d=>{const x=JSON.parse(d).data;if(!x)return;
@@ -516,21 +565,21 @@ function connect(c){
         else if(ch==='funding-rate'){const x=Array.isArray(j.data)?j.data[0]:j.data;if(x&&x.fundingRate!=null)D.V.bf.fund=+x.fundingRate*100}}});
   }else setV('bf','none','no Blofin market');
   if(!com){
-    sock('cb',()=>'wss://ws-feed.exchange.coinbase.com',{open:ws=>ws.send(JSON.stringify({type:'subscribe',product_ids:[c+'-USD'],channels:['matches']})),
+    sock('cb',()=>'wss://ws-feed.exchange.coinbase.com',{lim:24e4,open:ws=>ws.send(JSON.stringify({type:'subscribe',product_ids:[c+'-USD'],channels:['matches']})),
       msg:d=>{const j=JSON.parse(d);if(j.type==='match')trade('cb',j.side==='sell'?1:-1,+j.size,+j.price,Date.parse(j.time));else if(j.type==='error')setV('cb','none','no Coinbase market')}});
     sock('kc',async()=>{const j=await getJ('https://api.kucoin.com/api/v1/bullet-public',{method:'POST'},'KuCoin connection token');const s=j.data.instanceServers[0];return `${s.endpoint}?token=${j.data.token}&connectId=flow${now()}`},
       {blockMsg:'KuCoin refused the browser’s request for a connection token',ping:()=>JSON.stringify({id:String(now()),type:'ping'}),pingMs:18000,
       open:ws=>ws.send(JSON.stringify({id:String(now()),type:'subscribe',topic:'/market/match:'+c+'-USDT',response:true})),
       msg:d=>{const j=JSON.parse(d);if(j.type==='message'&&j.data)trade('kc',j.data.side==='buy'?1:-1,+j.data.size,+j.data.price,Math.floor(+j.data.time/1e6));else if(j.type==='error')setV('kc','none','no KuCoin market')}});
-    spotMore(c,g);
+    spotMore(c,g,from);
   }else XSPOT.forEach(id=>setV(id,'none','no spot market for this one'));
-  backfill(c,g,m);
-  D.opt=null;loadOpt(c,g);st.timers.push(setInterval(()=>loadOpt(c,g),300000));
+  backfill(c,g,m,from);
+  if(!from)D.opt=null;if(!D.opt||!(now()-D.opt.t<300000))loadOpt(c,g);st.timers.push(setInterval(()=>loadOpt(c,g),300000));
   const pd=()=>pollDepth(g,m);setTimeout(pd,1500);st.timers.push(setInterval(pd,10000));
 }
 /* Bybit, OKX, Bitget and Gate spot: live trades over their public sockets (taker side = aggressor), plus recent trade
    history from OKX, Bitget and Gate so the window is not empty on open. Bybit's REST only gives its last 60 trades. */
-function spotMore(c,g){
+function spotMore(c,g,since){
   const U=c+'USDT',D2=c+'-USDT',G=c+'_USDT',cut=Math.floor(now()/60000)*60000;
   sock('byS',()=>'wss://stream.bybit.com/v5/public/spot',{ping:()=>'{"op":"ping"}',
     open:ws=>ws.send(JSON.stringify({op:'subscribe',args:['publicTrade.'+U]})),
@@ -549,13 +598,13 @@ function spotMore(c,g){
     open:ws=>ws.send(JSON.stringify({time:Math.floor(now()/1000),channel:'spot.trades',event:'subscribe',payload:[G]})),
     msg:d=>{const j=JSON.parse(d);if(j.channel!=='spot.trades')return;if(j.event==='subscribe'){if(j.error)setV('gtS','none','no Gate spot market');return}
       const x=j.result;if(j.event==='update'&&x)trade('gtS',x.side==='buy'?1:-1,+x.amount,+x.price,Math.floor(parseFloat(x.create_time_ms)))}});
-  spotHist(c,g,cut);
+  spotHist(c,g,cut,since);
 }
 /* page back through recent trades. Writes whole minutes before the socket opened (so nothing is counted twice) and
    overwrites, so a reload or the saved 24h store cannot double them either. Goes back over the picked window, at least 4h,
    at most 24h, and stops early on very busy coins (page cap), in which case only the newest part is filled */
-async function spotHist(c,g,cut){
-  const from=cut-Math.min(1440,Math.max(st.win,240))*60000;
+async function spotHist(c,g,cut,since){
+  const from=since?Math.max(cut-864e5,Math.floor(since/60000)*60000):cut-Math.min(1440,Math.max(st.win,240))*60000;if(from>=cut)return;
   const put=(id,T,full)=>{if(g!==st.gen||!T.length)return;const M=new Map(),wt=whaleThr();let lo=Infinity;
     for(const[t,s,u]of T){lo=Math.min(lo,t);if(t>=cut||t<from||!(u>0))continue;const k=Math.floor(t/60000)*60000;let o=M.get(k);if(!o)M.set(k,o={v:[0,0],z:[[0,0],[0,0],[0,0],[0,0]],w:[0,0]});
       const i=s>0?0:1,zi=u>=wt?3:u>=wt/4?2:u>=wt/20?1:0;o.v[i]+=u;o.z[zi][i]+=u;if(zi===3)o.w[i]+=u}
@@ -577,33 +626,36 @@ async function spotHist(c,g,cut){
       const nx=Math.floor(lo/1000);return {rows,next:nx>=t?t-1:nx,done:a.length<1000}},20)
   ]);
 }
-async function backfill(c,g,m){
-  const cur=Math.floor(now()/60000)*60000;
+async function backfill(c,g,m,since){
+  const cur=Math.floor(now()/60000)*60000,n=since?Math.max(3,Math.min(1440,Math.ceil((cur-since)/60000)+2)):1440;let bad=0;
   const put=(k,id)=>k.forEach(x=>{const t=+x[0];if(t>=cur)return;const b=bar(t),qv=+x[7],tb=+x[10];b.bf=true;b.v[id]=[tb,qv-tb];if(id==='bnS')b.cS=+x[4];else b.cP=+x[4];if(id==='bnP'||(b.o==null&&!m.bnP)){b.o=+x[1];b.h=+x[2];b.l=+x[3];b.c=+x[4];b.px=+x[4]}});
-  try{if(m.bnP){const k=await getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=${m.bnP}&interval=1m&limit=1440`);if(g!==st.gen)return;put(k,'bnP')}}catch(e){}
-  try{if(m.bnS){const k=await getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1m&limit=1000`);if(g!==st.gen)return;put(k,'bnS');if(k.length){const k2=await getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1m&limit=440&endTime=${+k[0][0]-1}`);if(g!==st.gen)return;put(k2,'bnS')}}}catch(e){}
-  try{if(m.bnP){const h=await getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=5m&limit=288`);if(g!==st.gen)return;
+  try{if(m.bnP){const k=await getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=${m.bnP}&interval=1m&limit=${n}`);if(g!==st.gen)return;put(k,'bnP')}}catch(e){bad=1}
+  try{if(m.bnS){const k=await getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1m&limit=${Math.min(n,1000)}`);if(g!==st.gen)return;put(k,'bnS');if(k.length&&n>1000){const k2=await getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=1m&limit=440&endTime=${+k[0][0]-1}`);if(g!==st.gen)return;put(k2,'bnS')}}}catch(e){bad=1}
+  try{if(m.bnP){const h=await getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${m.bnP}&period=5m&limit=${Math.ceil(n/5)}`);if(g!==st.gen)return;
     h.forEach(x=>{for(let i=0;i<5;i++){const t=+x.timestamp+i*60000;if(t>=cur)break;const b=bar(t);if(!b.oi.bnP)b.oi.bnP={coins:+x.sumOpenInterest,usd:+x.sumOpenInterestValue}}})}}catch(e){}
-  if(!m.bnP&&m.hl){try{const k=await hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:'1m',startTime:cur-1440*60000,endTime:cur}});if(g!==st.gen)return;k.forEach(x=>{if(x.t<cur){const b=bar(x.t);b.o=+x.o;b.h=+x.h;b.l=+x.l;b.c=+x.c;b.px=+x.c;b.hv=+x.v*+x.c}})}catch(e){}}
-  await backfill2(c,g,m,cur);if(g!==st.gen)return;
-  D.bfUntil=cur;draw();
+  if(!m.bnP&&m.hl){try{const k=await hlInfo({type:'candleSnapshot',req:{coin:m.hl,interval:'1m',startTime:cur-n*60000,endTime:cur}});if(g!==st.gen)return;k.forEach(x=>{if(x.t<cur){const b=bar(x.t);b.o=+x.o;b.h=+x.h;b.l=+x.l;b.c=+x.c;b.px=+x.c;b.hv=+x.v*+x.c}})}catch(e){bad=1}}
+  await backfill2(c,g,m,cur,n);if(g!==st.gen)return;
+  D.bfUntil=cur;
+  if(since&&bad&&++D.fillN<4){setTimeout(()=>{if(g===st.gen&&!WK.off)backfill(c,g,m,since)},15000);return}
+  if(since&&D.fill&&D.fill<since)return backfill(c,g,m,D.fill);
+  D.fill=0;renderCoin();draw();
 }
 /* history for the other cards, so every timeframe is filled on open:
    basis from Binance perp vs spot closes, Coinbase premium from Coinbase 1m candles, funding from Hyperliquid's hourly
    funding history and Binance's premium index (the same formula Binance uses), open interest from Bybit's 5m history
    and the saved Hyperliquid series, book imbalance from the recorder's snapshots */
-async function backfill2(c,g,m,cur){
-  const com=COMMOD.includes(c),from=cur-1440*60000,jobs=[];
+async function backfill2(c,g,m,cur,n){
+  const com=COMMOD.includes(c),from=cur-n*60000,jobs=[];
   if(!com&&m.bnS)jobs.push((async()=>{const step=300*60000;
     for(let s=from;s<cur;s+=step){let k;try{k=await getJ(`https://api.exchange.coinbase.com/products/${c}-USD/candles?granularity=60&start=${new Date(s).toISOString()}&end=${new Date(Math.min(cur,s+step)).toISOString()}`,null,'Coinbase candles')}catch(e){if(/HTTP 4/.test(e.message)){D.noCb=true;return}continue}
       if(g!==st.gen)return;(k||[]).forEach(x=>{const t=x[0]*1000;if(t>=cur)return;bar(t).cC=+x[4]})}})());
   const fb=new Map(),addF=(t,v)=>{if(t>=cur||!isFinite(v))return;const q=fb.get(t)||[0,0];q[0]+=v;q[1]++;fb.set(t,q)};
-  if(m.bnP)jobs.push(getJ(`https://fapi.binance.com/fapi/v1/premiumIndexKlines?symbol=${m.bnP}&interval=1m&limit=1440`).then(k=>{
+  if(m.bnP)jobs.push(getJ(`https://fapi.binance.com/fapi/v1/premiumIndexKlines?symbol=${m.bnP}&interval=1m&limit=${Math.min(1440,n+60)}`).then(k=>{
     const fi=REF.fInt[m.bnP]||8,I=.0001*fi/8;let sum=0;const q=[];
     k.forEach(x=>{const P=+x[4];q.push(P);sum+=P;if(q.length>60)sum-=q.shift();const a=sum/q.length;addF(+x[0],(a+Math.max(-.0005,Math.min(.0005,I-a)))*100*8/fi)})}).catch(()=>{}));
   if(m.hl)jobs.push(hlInfo({type:'fundingHistory',coin:m.hl,startTime:from-36e5}).then(a=>(a||[]).forEach(x=>{const f=+x.fundingRate*100*8,e=Math.floor(+x.time/60000)*60000;for(let t=e-36e5;t<e;t+=60000)if(t>=from)addF(t,f)})).catch(()=>{}));
   if(!com)jobs.push((async()=>{for(const sy of [c+'USDT','1000'+c+'USDT']){let list=[],cursor='';
-    for(let p=0;p<2;p++){let j;try{j=await getJ(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sy}&intervalTime=5min&limit=200${cursor?'&cursor='+encodeURIComponent(cursor):''}`)}catch(e){return}
+    for(let p=0;p<(n>995?2:1);p++){let j;try{j=await getJ(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sy}&intervalTime=5min&limit=${Math.min(200,Math.ceil(n/5)+1)}${cursor?'&cursor='+encodeURIComponent(cursor):''}`)}catch(e){return}
       const l=j&&j.result&&j.result.list||[];list=list.concat(l);cursor=j.result&&j.result.nextPageCursor;if(!cursor||!l.length)break}
     if(g!==st.gen||!list.length)continue;
     list.forEach(x=>{const t0=+x.timestamp,oi=+x.openInterest;if(!(oi>0))return;for(let i=0;i<5;i++){const t=t0+i*60000;if(t>=cur||t<from)break;const b=bar(t);if(!b.oi.by)b.oi.by={coins:oi,usd:0}}});return}})());
@@ -645,8 +697,18 @@ async function loadHK(g){const W=st.win,iv=HKI[W];if(!iv||!D||g!==st.gen)return;
   if(hk)hk.forEach(x=>{const r=row(+x.t);if(r.o==null){r.o=+x.o;r.h=+x.h;r.l=+x.l;r.c=+x.c}});
   if(oi)oi.forEach(x=>{const t=bk(+x.timestamp,W);if(rows.has(t))rows.get(t).oi=+x.sumOpenInterest});
   D.hk={w:W,rows};draw()}
+function stopCoin(){st.gen++;st.socks.forEach(k=>k.end());st.socks=[];st.timers.forEach(clearInterval);st.timers=[]}
+/* carry on with the coin on screen after a break: what is loaded stays, and only the missed stretch is fetched. If the first load never
+   finished, all of it is */
+function resumeCoin(){const c=st.coin,full=!D.bfUntil;WK.hold=1;
+  D.fill=Math.min(D.fill||Infinity,WK.from);D.fillN=0;D.fail={};D.book={};if(WK.gap>12e4)D.dep.walls=new Map();if(WK.gap>6e5)D.dep.snaps=[];
+  VEN.forEach(v=>{setV(v.id,'reconnecting','reconnecting')});
+  connect(c,full?null:D.fill);const g=st.gen;loadHK(g);st.timers.push(setInterval(()=>loadHK(g),60000));shRun()}
+/* one feed was out for a while: load that stretch again */
+function fillSoon(t){const g=st.gen,on=D.fill;D.fill=Math.min(D.fill||Infinity,t);if(on)return;
+  setTimeout(()=>{if(g!==st.gen||WK.off||!D.bfUntil)return;D.fillN=0;const m=MAP[st.coin],f=D.fill;backfill(st.coin,g,m,f);if(!COMMOD.includes(st.coin))spotHist(st.coin,g,Math.floor(now()/60000)*60000,f)},1500)}
 function startCoin(c){
-  st.gen++;st.socks.forEach(w=>{try{w.close()}catch(e){}});st.socks=[];st.timers.forEach(clearInterval);st.timers=[];
+  stopCoin();WK.hold=0;
   st.coin=c;LS.set('coin',c);fillCoins();$('#big').placeholder=String(bigDefault(c));$('#whale').placeholder=String(whaleDefault(c));resetD();D.coin=c;aoiLoad();csLoad(c,st.gen);connect(c);renderCoin();draw();shRender();shRun();
   const g=st.gen;loadHK(g);st.timers.push(setInterval(()=>loadHK(g),60000));
 }
@@ -702,7 +764,7 @@ function bookStats(id){const B=D.book[id];if(!B||!B.b.length||!B.a.length)return
 /* ---------- coin view render ---------- */
 function tile(k,v,s,cls){return `<div class="tile"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||'&nbsp;'}</div></div>`}
 function renderCoin(){
-  if(st.view!=='coin')return;
+  if(st.view!=='coin'||wkHeld())return;
   const m=coinMetrics(),a=assess(m,st.win),c=st.coin;
   $('#vName').textContent=c;$('#vPx').textContent=fmtPx(m.px);const pe=$('#vPc');pe.textContent=pct(m.pc);pe.className=tn(m.pc);
   $('#vWin').textContent='over '+(WLAB[st.win]||st.win+' minutes');
@@ -801,7 +863,7 @@ const nice=v=>{if(!(v>0))return 1;const p=10**Math.floor(Math.log10(v)),f=v/p;re
 function setup(cv,box){const W=box.clientWidth,H=box.clientHeight,dpr=window.devicePixelRatio||1;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.font='12px "IBM Plex Sans",system-ui,sans-serif';return {g,W,H}}
 let DG=null;
 function draw(){
-  if(st.view!=='coin'||!D)return;
+  if(st.view!=='coin'||!D||wkHeld()||WK.hid&&PHONE)return;
   const {g,W,H}=setup($('#cv'),$('#fig'));
   const Wn=st.win,step=Wn*60000,t1=bk(now(),Wn),t0=t1-((CHN[Wn]||120)-1)*step,R=(t1-t0)/60000+Wn;$('#cTf').textContent=(WTF[Wn]||Wn+'m')+' candles, follows the timeframe picker';
   const m=MAP[st.coin]||{},spI=m.bnS?['bnS']:XSPOT,ppI=m.bnP?['bnP']:['by','hl','bf'],oiI=m.bnP?'bnP':m.hl?'hl':'by';
@@ -1028,7 +1090,7 @@ async function tapeVen(c,v,want){
   }finally{S.busy=false}
 }
 /* refresh the tape for a coin over the last W minutes (capped at 24h). Venues are fetched one after another per coin */
-async function tapeLoad(c,W){if(COMMOD.includes(c))return;await xvLoad();const want=now()-Math.min(W,1440)*60000;for(const v of xvOf(c))await tapeVen(c,v,want)}
+async function tapeLoad(c,W){if(COMMOD.includes(c))return;await xvLoad();const want=now()-Math.min(W,1440)*60000;for(const v of xvOf(c)){if(WK.off)return;await tapeVen(c,v,want)}}
 /* taker buys and sells over [from, to) from venues whose trades cover it: {b,s,v:[venues],miss:[venues listed but not covering]} */
 function tapeSum(c,from,to){const T=TAPE.get(c),o={b:0,s:0,v:[],miss:[]};to=to||Infinity;if(!T)return o;
   for(const v in T){const S=T[v];if(S.cov==null||S.cov>from+60000){if(S.t)o.miss.push(XVN[v]);continue}let b=0,s=0;for(const [k,q] of S.m)if(k>=from&&k<to){b+=q[0];s+=q[1]}o.b+=b;o.s+=s;o.v.push(XVN[v])}
@@ -1039,7 +1101,7 @@ async function okTaker(c,S,E){if(!XV.ok.has(c)||E-S<3e5)return null;const p=E-S<
 const busy=new Set();
 async function loadCoin(c){
   const m=MAP[c]||resolve(c),w=WD[c]||(WD[c]={liq:[]}),ki=KI(st.win),op=OIP(st.win),err=[];
-  const k=(w.k||(w.k={}))[ki.i]||(w.k[ki.i]={});
+  const k=(w.k||(w.k={}))[ki.i]||(w.k[ki.i]={}),wn=WK.n;
   try{
     const jobs=[];
     if(m.bnS)jobs.push(getJ(`https://api.binance.com/api/v3/klines?symbol=${m.bnS}&interval=${ki.i}&limit=${ki.n}`).then(r=>k.s=r,()=>err.push('Binance spot')));
@@ -1057,14 +1119,14 @@ async function loadCoin(c){
     if(st.view==='watch'&&(!w.dep||now()-w.dep.t>120000))jobs.push(wlDepth(c,m,w).catch(()=>{}));
     if(!COMMOD.includes(c)){const W=st.win;jobs.push(tapeLoad(c,Math.max(W*2,240)).then(async()=>{const E=lastClose(W),S=E-W*60000;if(m.bnS||(w.okT&&w.okT.E===E&&w.okT.W===W)||tapeSum(c,S,E).v.length)return;w.okT={E,W,q:await okTaker(c,S,E)}}).catch(()=>{}))}
     await Promise.all(jobs);
-  }finally{k.t=now();w.err=err;busy.delete(c)}
+  }finally{/* cut short by a break: load it again */k.t=wn===WK.n?now():1;w.err=err;busy.delete(c)}
 }
 function pick(){const ki=KI(st.win),age=ki.m===1?45000:180000,E=st.view==='watch'?lastClose(st.win)+2000:0;let best=null,bt=Infinity;
   for(const c of WATCH){if(busy.has(c))continue;const k=WD[c]&&WD[c].k&&WD[c].k[ki.i],t=k?k.t||0:0;if((now()-t>age||t<E)&&t<bt){bt=t;best=c}}
   if(best)busy.add(best);return best}
 async function sweep(){
   while(!REF.ready)await sleep(500);
-  const worker=async()=>{for(;;){const c=pick();if(!c){await sleep(1000);continue}await loadCoin(c);if(st.view==='watch')renderWatch();await sleep(st.view==='watch'?150:600)}};
+  const worker=async()=>{for(;;){if(WK.off)await WK.p;const c=pick();if(!c){await sleep(1000);continue}await loadCoin(c);if(st.view==='watch')renderWatch();await sleep(st.view==='watch'?150:600)}};
   for(let j=0;j<4;j++)worker();
 }
 /* Binance spot candles plus the other spot venues' trades over [S,E) */
@@ -1206,9 +1268,9 @@ function renderPre(){
   const done=WATCH.filter(c=>WD[c]&&WD[c].vk).length;
   $('#wlNote').textContent=`${done} of ${WATCH.length} coins checked. Pre-move looks for coins that are coiled and loading but have not moved yet, on a fixed 4h lookback whatever timeframe you pick. Setup is how loaded a coin is: a 4h range much tighter than normal with volume drying up, open interest building while price is flat, crowded funding while OI builds, a first volume spike, and strong spot flow. Direction comes from spot flow and price structure (the 24h trend and whether price holds above or below where most of the last 24h traded). A coin is only listed when the direction is clear and spot flow does not argue against it, so long and short setups are kept apart. Thin coins (under $2M traded in 4h) stay in, tagged, and their spot flow only counts when it agrees with the structure. Coins up or down 5% or more in 4h are left out. At most 5 per side, scoring 3 or more; a coin stays until its score drops under 2.5 or its direction changes. Data refreshes every 5 minutes while the watchlist is open. This moves the odds, it does not predict: trade the break of the range with a stop.`;
 }
-function liqAll(){let tries=0;const go=()=>{let ws;try{ws=new WebSocket('wss://fstream.binance.com/market/ws/!forceOrder@arr')}catch(e){return}
-  ws.onopen=()=>{tries=0};ws.onmessage=e=>{try{const o=JSON.parse(e.data).o,c=RMAP[o.s];if(!c)return;const w=WD[c]||(WD[c]={liq:[]});w.liq=w.liq||[];w.liq.push({t:o.T,side:o.S==='SELL'?'long':'short',usd:+o.q*+(+o.ap||+o.p)});while(w.liq.length&&w.liq[0].t<now()-25*36e5)w.liq.shift()}catch(err){}};
-  ws.onclose=()=>setTimeout(go,Math.min(30000,2000*2**tries++))};go()}
+const LQ={r:null};
+function liqAll(){if(LQ.r)LQ.r.end();LQ.r=feed({id:'liq',lim:6e5,url:()=>'wss://fstream.binance.com/market/ws/!forceOrder@arr',
+  msg:d=>{const o=JSON.parse(d).o,c=RMAP[o.s];if(!c)return;const w=WD[c]||(WD[c]={liq:[]});w.liq=w.liq||[];w.liq.push({t:o.T,side:o.S==='SELL'?'long':'short',usd:+o.q*+(+o.ap||+o.p)});while(w.liq.length&&w.liq[0].t<now()-25*36e5)w.liq.shift()}})}
 
 /* ---------- Top 500 scanner ----------
    Universe: CoinGecko top 500 by market cap, stablecoins and wrapped or staked tokens dropped, cached 5 minutes.
@@ -1255,7 +1317,7 @@ function scMap(){
    7d as the normal for 4h and 12h, since a 12h burst is half of the last 24h and would hide in a 24h average. */
 async function scTick(win,M){
   const syms=[...SC.bnS.values()].sort((a,b)=>b.v24-a.v24).map(x=>x.sym);let ok=0;
-  for(let i=0;i<syms.length;i+=100){const part=syms.slice(i,i+100);
+  for(let i=0;i<syms.length;i+=100){if(WK.off)return 0;const part=syms.slice(i,i+100);
     try{const a=await getJ(`https://api.binance.com/api/v3/ticker?windowSize=${win}&type=MINI&symbolStatus=TRADING&symbols=${encodeURIComponent(JSON.stringify(part))}`,null,'Binance spot '+win);
       a.forEach(x=>M.set(x.symbol,{v:+x.quoteVolume,o:+x.openPrice,px:+x.lastPrice}));ok++}catch(e){}
     await sleep(250)}
@@ -1277,7 +1339,7 @@ async function xKl(v,c,iv,n){const I=XKI[iv][v];
 const scNext=()=>lastClose(SCW[SC.win].h*60);
 function scTick1(){if(st.view!=='scan'||!SC.bnS.size)return;scWinSync();const w=SC.win,E=scNext(),d=SC.C[w];if((d&&d.E>=E)||(SC.L&&SC.L.w===w&&SC.L.E===E))return;scCandle(w,E)}
 async function scCandle(w,E){
-  const W=SCW[w],ms=W.h*36e5,S=E-ms,M=new Map(),L=SC.L={w,E,M,n:0,all:0},on=()=>SC.L===L&&st.view==='scan'&&SC.win===w,t0=now();
+  const W=SCW[w],ms=W.h*36e5,S=E-ms,M=new Map(),L=SC.L={w,E,M,n:0,all:0},wn=WK.n,on=()=>!WK.off&&wn===WK.n&&SC.L===L&&st.view==='scan'&&SC.win===w,t0=now();
   const show=()=>{if(L.shown||!on())return;L.shown=1;SC.C[w]={E,M};renderScan(true)};
   const run=async(q,k,f)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<q.length&&on()){const x=q[i++];try{await f(x)}catch(e){}L.n++}}))};
   try{const U=scUniverse().filter(x=>!SC_SKIP.has(x.s)),vmin=150e3*Math.sqrt(W.h),smin=W.h<.25?3:1.8,bq=U.filter(x=>SC.bnS.has(x.s));L.all=bq.length;
@@ -1304,7 +1366,7 @@ async function scCandle(w,E){
 /* price change over 30m, 4h and 12h for coins with no Binance spot market, from their busiest venue's 30m candles */
 async function scX(){await xvLoad();const best=s=>{let v=null,m=0;for(const k of ['by','ok','gt','bg']){const x=XV[k].get(s)||0;if(x>m){m=x;v=k}}return v};
   const q=scUniverse().filter(x=>!SC.bnS.has(x.s)&&!SC_SKIP.has(x.s)).map(x=>({s:x.s,v:best(x.s),e:SC.xc.get(x.s)})).filter(x=>x.v&&(!x.e||now()-x.e.t>24e4)).sort((a,b)=>(a.e?a.e.t:0)-(b.e?b.e.t:0)).slice(0,80);
-  let i=0;await Promise.all([0,1].map(async()=>{while(i<q.length){const x=q[i++];try{const cs=await xKl(x.v,x.s,'30m',26),l=cs[cs.length-1],ch={};if(l)for(const w of SCC){const p=csAgo({t:now(),cs},18e5,SCW[w].h*36e5);if(p>0)ch[w]=(l.c/p-1)*100}SC.xc.set(x.s,{t:now(),ch})}catch(e){}await sleep(100)}}))}
+  let i=0;await Promise.all([0,1].map(async()=>{while(i<q.length&&!WK.off){const x=q[i++];try{const cs=await xKl(x.v,x.s,'30m',26),l=cs[cs.length-1],ch={};if(l)for(const w of SCC){const p=csAgo({t:now(),cs},18e5,SCW[w].h*36e5);if(p>0)ch[w]=(l.c/p-1)*100}SC.xc.set(x.s,{t:now(),ch})}catch(e){}await sleep(100)}}))}
 /* price change over 30m, 4h and 12h for every coin, whatever window is picked: Binance rolling tickers, 30m candles elsewhere (scX) */
 const SCC=['30m','4h','12h'];
 async function scChg(){let n=SC.bnS.size>400?1:3;for(const w of SCC){if(now()-(SC.bwT[w]||0)<24e4||n--<=0)continue;const M=new Map();if(await scTick(w,M)){SC.bw.set(w,M);SC.bwT[w]=now()}}}
@@ -1334,11 +1396,11 @@ function scRow(x){
 async function scConfirm(rows){
   const oq=rows.filter(r=>r.bp&&r.f8!=null&&r.f8<=-.015).sort((a,b)=>a.f8-b.f8).slice(0,30).filter(r=>{const o=SC.oi.get(r.bp);return !o||now()-o.t>300000}).slice(0,15);
   const jobs=oq.map(r=>()=>getJ(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${r.bp}&period=5m&limit=289`).then(a=>{const h=a.map(x=>({t:+x.timestamp,oi:+x.sumOpenInterest})).filter(x=>x.oi>0);SC.oi.set(r.bp,{t:now(),h,c:oiChg(h,60)})},()=>SC.oi.set(r.bp,{t:now(),c:null})));
-  let i=0;await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length){await jobs[i++]();await sleep(120)}}));
+  let i=0;await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&!WK.off){await jobs[i++]();await sleep(120)}}));
 }
 function scUniverse(){if(SC.cg&&SC.cg.length)return SC.cg;const m=new Map();for(const b of SC.bnS.keys())m.set(b,{s:b,n:b});for(const b of SC.hl.keys())m.set(b,{s:b,n:b});return [...m.values()]}
 async function scRun(force){
-  scWinSync();if(SC.busy||(!force&&now()-SC.last<55000))return;SC.busy=true;SC.last=now();
+  scWinSync();if(SC.busy||(!force&&now()-SC.last<55000))return;SC.busy=true;SC.last=now();const wn=WK.n;
   try{
     await scCG();
     const j=[loadPrem(),
@@ -1350,7 +1412,7 @@ async function scRun(force){
     await scChg();renderScan(true);
     await scX();renderScan(true);
     await scConfirm(scUniverse().map(scRow));renderScan(true);
-    SC.n++;
+    SC.n++;if(!WK.off&&wn===WK.n)SC.fin=now();
   }finally{SC.busy=false;renderSrc()}
 }
 const SCK={wc:r=>r.wc,r:r=>r.r,coin:r=>r.s,px:r=>r.px,c30:r=>r.c30,c4:r=>r.c4,c12:r=>r.c12,d1:r=>r.d1,w1:r=>r.w1,surge:r=>r.surge,buy:r=>r.thin?null:r.buy,f8:r=>r.f8,oi:r=>r.oiw,sig:r=>r.sig};
@@ -1576,7 +1638,8 @@ function histIx(j){
   if(l&&l.sup&&!IX.sup)IX.sup=l.sup;
   renderIdx();drawIx();
 }
-function histMerge(h,pts,keep){const first=h.length?h[0].t:Infinity,add=pts.filter(p=>p.t<first-60000&&p.t>=now()-keep);return add.length?add.concat(h):h}
+/* saved points go in wherever this page has none within 5 minutes: before it was opened, and while it was away */
+function histMerge(h,pts,keep){const cut=now()-keep;let i=0;const add=pts.filter(p=>{if(p.t<cut)return false;while(i<h.length&&h[i].t<p.t)i++;return !(i<h.length&&h[i].t-p.t<(i?3e5:6e4))&&!(i&&p.t-h[i-1].t<3e5)});return add.length?add.concat(h).sort((a,b)=>a.t-b.t):h}
 function histFlow(j){
   if(!j||!j.t)return;HIST.fl=j;
   if(j.cg&&j.cg.a&&j.cg.a.length&&(!SC.cg||SC.cgT<j.cg.t)){SC.cg=j.cg.a;SC.cgT=j.cg.t}
@@ -1603,7 +1666,7 @@ function aoiLoad(){const a=LS.get('aoi.'+st.coin,null),t=now();if(!a||t-a.t>4*36
    liquidations, large prints, squeeze markers), kept in this browser's IndexedDB so a refresh or a coin switch carries on where it left off.
    spans are the stretches the page had this coin open, so the cards can say how much of a window they cover. */
 const CS={db:null},CSK=['v','w','z','bk','cbp','bas','f','oi','sq','px','c'];
-function csDb(){if(!CS.db){CS.db=new Promise((res,rej)=>{try{const r=indexedDB.open('flow',1);r.onupgradeneeded=()=>r.result.createObjectStore('coin');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});CS.db.catch(()=>{})}return CS.db}
+function csDb(){if(!CS.db){CS.db=new Promise((res,rej)=>{try{const r=indexedDB.open('flow',1);r.onupgradeneeded=()=>r.result.createObjectStore('coin');r.onsuccess=()=>{r.result.onclose=()=>{CS.db=null};res(r.result)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}});CS.db.catch(()=>{})}return CS.db}
 async function csGet(k){const db=await csDb();return new Promise((res,rej)=>{const q=db.transaction('coin').objectStore('coin').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function csPut(k,v){const db=await csDb();return new Promise((res,rej)=>{const tx=db.transaction('coin','readwrite');tx.objectStore('coin').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function csPrune(){try{const db=await csDb(),cut=now()-1440*60000,tx=db.transaction('coin','readwrite'),q=tx.objectStore('coin').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;if(!c.value||c.value.t<cut)c.delete();c.continue()}}catch(e){}}
@@ -2060,20 +2123,20 @@ function dvIdx(tf){if(!DV.o.idx||!ixOn())return;const O=(SC.cg&&DV.g&&DVC.idxBui
   for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf),dr:DVC.drives(cs,tf)});
     /* chart patterns on the index candles, once per closed candle */
     if(PTC.TF[tf]){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
-async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;
+async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;const wn=WK.n;
   try{await dvUni();const ix=ixOn();if((st.view==='dr'?drTop():DV.o.uni)==='top'||ix)await scCG();if(ix)await dvGlobal();
     const {all}=dvCoins(),big=all.length>120,one=OWNTF[st.view]&&st.view!=='idx'?tfOne(st.view):'all';let jobs=[];
     for(const tf of DVC.TFS)for(const c of all){const k=c+'|'+tf;if(dvDue(c,tf,DV.cs.get(k),big))jobs.push([c,tf])}
     /* 5m comes first: once those are in, the Indexes windows need not wait for the rest. A timeframe picked on Scanner or 3 drives goes before it */
     if(one!=='all')jobs=jobs.filter(j=>j[1]===one).concat(jobs.filter(j=>j[1]!==one));
     const n5=jobs.reduce((a,j,i)=>j[1]==='5m'?i+1:a,0);let i=0,n=0;const t0=now();
-    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4){const [c,tf]=jobs[i++];if(ix&&i>n5+4)DV.ran=true;try{await dvFetch(c,tf)}catch(e){}if(++n%25===0)dvRender(true);await sleep(60)}}));
+    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&!WK.off){const [c,tf]=jobs[i++];if(ix&&i>n5+4)DV.ran=true;try{await dvFetch(c,tf)}catch(e){}if(++n%25===0)dvRender(true);await sleep(60)}}));
     if(ix)DV.ran=true;for(const tf of DVC.TFS)dvIdx(tf);
     /* POCs for coins with a leg in play */
     drAlerts();if(st.view!=='dr'||DV.o.alert){const want=all.filter(c=>!isIdx(c)&&DVC.TFS.some(tf=>{const e=DV.cs.get(c+'|'+tf);return e&&e.sc&&(e.sc.sides.bull.armed||e.sc.sides.bear.armed||e.sc.sides.bull.setup||e.sc.sides.bear.setup)}));
-    want.sort((a,b)=>dvRow(b).S.length-dvRow(a).S.length);for(const c of want.slice(0,20))await dvLevels(c)}
+    want.sort((a,b)=>dvRow(b).S.length-dvRow(a).S.length);for(const c of want.slice(0,20)){if(WK.off)break;await dvLevels(c)}}
     await dvTrades();
-    DV.passed=1;
+    DV.passed=1;if(!WK.off&&wn===WK.n)DV.fin=now();
   }finally{DV.busy=false;dvRender(true);renderSrc()}}
 /* everything one coin shows: its levels, setups near them, the nearest level to price */
 function dvLv(c){const d=DV.cs.get(c+'|1d'),w=DV.cs.get(c+'|1w'),m=DV.cs.get(c+'|1M'),px=dvPx(c),live=d&&d.cs[d.cs.length-1];
@@ -3381,14 +3444,14 @@ function ptPx(c){const p=dvPrim(c);if(p){if(p.v==='bn'&&PAT.px[p.s])return PAT.p
   if(PAT.px[c+'USDT'])return PAT.px[c+'USDT'];let b=null;for(const tf in PAT.c[c]||{}){const e=PAT.c[c][tf];if(e.px&&(!b||e.ce>b.ce))b=e}return b&&b.px}
 /* the Scanner's cards and the Indexes tab use patterns too, so they keep their coins' charts fresh */
 const ptOn=()=>st.view==='pat'||st.view==='div'||st.view==='idx',ptScope=()=>st.view==='div'?dvCoins().shown:st.view==='idx'?IDXS:ptCoins();
-async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=st.view;
+async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=st.view,wn=WK.n;
   try{await dvUni();if(PAT.o.uni==='top')await scCG();await ptPrices();ptRender(true);
     const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
     let i=0,n=0;const t0=now();
-    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view===view){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
+    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view===view&&!WK.off){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
       try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
       if(++n%20===0)ptRender(true);await sleep(60)}}));
-    await ptLows();
+    await ptLows();if(!WK.off&&wn===WK.n)PAT.fin=now();
   }finally{PAT.busy=false;ptRender(true);if(view!=='pat')dvRender(true);renderSrc()}}
 /* price is through a level before the pattern's own candle has closed: has the lower timeframe closed past it yet? */
 async function ptLows(){const L=ptRows(ptScope(),st.view!=='pat').filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
@@ -3744,25 +3807,27 @@ segSet('#win','w',st.win);document.querySelectorAll('#zk button').forEach(b=>b.s
 function renderSrc(){const parts=Object.entries(SRC).map(([k,v])=>`${k}: ${v}`);$('#srcs').textContent='Public exchange data, no keys. '+(parts.length?'Sources: '+parts.join(' · ')+'.':'')}
 
 resetD();setView(st.view);wliqLoad();
-addEventListener('pagehide',()=>{aoiSave();wliqSave();csSave()});
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')csSave()});
+addEventListener('pagehide',e=>{if(e.persisted)wkOff();else{aoiSave();wliqSave();csSave()}});if(document.visibilityState==='hidden')wkVis();
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')csSave();wkVis()});
+document.addEventListener('freeze',wkOff);document.addEventListener('resume',()=>{if(!PHONE||document.visibilityState==='visible')wkOn()});
+addEventListener('pageshow',e=>{if(e.persisted)wkOn()});addEventListener('online',()=>{if(!WK.off&&D&&D.coin)wkAgain()});addEventListener('offline',wkNote);
 (async()=>{
-  histLoad();setInterval(histLoad,300000);setInterval(()=>{aoiSave();wliqSave();csSave()},30000);csPrune();
-  await loadRefs();renderSrc();
+  histLoad();every(histLoad,300000);every(()=>{aoiSave();wliqSave();csSave()},30000);csPrune();
+  await loadRefs();while(WK.off)await WK.p;renderSrc();
   startCoin(st.coin);
-  liqAll();sweep();scHL();if(st.view==='scan')scRun(true);setInterval(()=>{if(st.view==='scan')scRun()},5000);setInterval(scTick1,1000);
-  dvRecLoad();setInterval(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn())ptRun()});setInterval(ptRecLoad,180000);setInterval(()=>{if(ptOn())ptRun()},15000);if(dvOn())dvRun();setInterval(()=>{if(dvOn())dvRun();dvRender()},15000);
-  setInterval(()=>{const a=now()-IX.last;if(a>(st.view==='idx'?60000:300000))ixRun();else if(st.view==='idx')renderIdx()},5000);
-  setInterval(()=>{if(!D)return;const px=refPx(),b=bar(now());if(px!=null)b.px=px;
+  liqAll();sweep();scHL();if(st.view==='scan')scRun(true);every(()=>{if(st.view==='scan')scRun()},5000);every(scTick1,1000);
+  dvRecLoad();every(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn())ptRun()});every(ptRecLoad,180000);every(()=>{if(ptOn())ptRun()},15000);if(dvOn())dvRun();every(()=>{if(dvOn())dvRun();dvRender()},15000);
+  every(()=>{const a=now()-IX.last;if(a>(st.view==='idx'?60000:300000))ixRun();else if(st.view==='idx')renderIdx()},5000);
+  every(()=>{if(!D)return;if(wkTick()){wkNote();return}const px=refPx(),b=bar(now());if(px!=null)b.px=px;
     {const t=now(),live=VEN.some(v=>D.V[v.id].status==='live');if(live){D.span=spanTouch(D.spans,t,D.span[1]>=t-3*60000?D.span:null);OPEN.cur=spanTouch(OPEN.s,t,OPEN.cur&&OPEN.cur[1]>=t-3*60000?OPEN.cur:null)}}
     if(D.V.bnP.px&&D.V.bnS.px)b.bas=(D.V.bnP.px/D.V.bnS.px-1)*100;
     {const imb=['bnS','bnP','hl'].map(id=>bookStats(id)).filter(Boolean);if(imb.length){const v=imb.reduce((x,y)=>x+y.imb,0)/imb.length,q=b.bk||(b.bk=[0,0]);q[0]+=v;q[1]++}}if(D.V.cb.px&&D.V.bnS.px)b.cbp=(D.V.cb.px/D.V.bnS.px-1)*100;{const fl=['bnP','by','hl','bf'].filter(id=>st.on[id]&&D.V[id].fund!=null&&isFinite(D.V[id].fund)).map(id=>D.V[id].fund);if(fl.length)b.f=fl.reduce((x,y)=>x+y,0)/fl.length}for(const id of ['bnP','by','hl','bf']){const V=D.V[id];if(V.oi&&V.oi.coins>0)b.oi[id]={coins:V.oi.coins,usd:V.oi.usd}}
     for(const v of VEN){const V=D.V[v.id];if(V.status==='live'&&now()-V.last>120000)setV(v.id,'quiet','no trades in the last 2 minutes');}
     const cut=now()-1450*60000;for(const k of D.bars.keys())if(k<cut)D.bars.delete(k);
-    renderCoin();renderWatch()},1000);
-  setInterval(()=>{draw();drawZ();shRender()},3000);setInterval(shRun,10000);shRun();
-  setInterval(()=>{pollHL().then(scHL);renderSrc()},30000);
-  setInterval(loadPrem,300000);
+    renderCoin();renderWatch();wkNote()},1000);
+  every(()=>{draw();drawZ();shRender()},3000);every(shRun,10000);shRun();
+  every(()=>{pollHL().then(scHL);renderSrc()},30000);
+  every(loadPrem,300000);every(wkCheck,5000);
 })();
 }
 </script>
