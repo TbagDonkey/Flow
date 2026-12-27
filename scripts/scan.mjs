@@ -175,9 +175,11 @@ const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen |
 for (const k in SENT) if (SENT[k] < T0 - 7 * DAY) delete SENT[k];
 const shown = [...new Set(WATCH.concat(DVC.IDX))];
 /* indexes (crypto and the S&P 500 / XYZ100 perps) have no flow, so they cannot be A setups. They ping by their own rule: a divergence
-   at a level on 30m and up, about to trigger or triggered in the last 6 hours, once per divergence */
+   at a level on 30m and up, once when it fires as regular and once when a close triggers it (in the last 6 hours) */
 const INDEX = new Set(DVC.IDX.concat(['SP500', 'XYZ100']));
-const idxMsg = (c, tf, side, what, lv, line) => `📊 ${side === 'bull' ? '🟢' : '🔴'} **INDEX ${c} ${tf} ${side === 'bull' ? 'bullish' : 'bearish'} divergence ${what}** at ${lv.name} **${fmt(c, lv.p)}**\n${line}\nNo flow reading for indexes${DVC.IDXN[c] ? ` · ${c} ${side === 'bull' ? 'up' : 'down'} means ${DVC.IDXN[c][side === 'bull' ? 0 : 1]}` : ''}`;
+/* a close whose regular divergence already pinged says so */
+const was = (c, tf, t, e) => SENT[c + '|' + tf + '|' + t.side + '|' + e.cs[t.ia].t + '|F'] ? 'Pinged earlier as regular, now confirmed by a close\n' : '';
+const idxMsg = (c, tf, side, what, lv, line) => `📊 ${side === 'bull' ? '🟢' : '🔴'} **INDEX ${c} ${tf} ${side === 'bull' ? 'bullish' : 'bearish'} divergence, ${what}** at ${lv.name} **${fmt(c, lv.p)}**\n${line}\nNo flow reading for indexes${DVC.IDXN[c] ? ` · ${c} ${side === 'bull' ? 'up' : 'down'} means ${DVC.IDXN[c][side === 'bull' ? 0 : 1]}` : ''}`;
 for (const c of shown) for (const tf of DVC.TFS) {
   const e = CS.get(c + '|' + tf); if (!e) continue; const k = c + '|' + tf, since = SEEN[k] || T0 - Math.max(2 * DVC.TF[tf].ms, 30 * MIN);
   for (const t of e.sc.trig) {
@@ -189,18 +191,29 @@ for (const c of shown) for (const tf of DVC.TFS) {
     if (INDEX.has(c)) {
       if (!t.rs && T0 - t.tt < 6 * H && lv[0] && !DVC.FAST.has(tf) && !SENT[id + '|T']) {
         SENT[id + '|T'] = T0; const bull = t.side === 'bull';
-        msgs.push(idxMsg(c, tf, t.side, 'TRIGGERED', lv[0], `At ${fmt(c, t.entry)}, closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)} ${mins(T0 - t.tt)} ago · Fails on a close ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}`));
+        msgs.push(idxMsg(c, tf, t.side, 'CLOSE TRIGGERED', lv[0], `${was(c, tf, t, e)}At ${fmt(c, t.entry)}, closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)} ${mins(T0 - t.tt)} ago · Fails on a close ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}`));
       }
     } else if (!t.rs && DVC.isA(lv[0], fo && fo.verdict) && worth(tf, t, tg) && !SENT[id + '|T']) {
       SENT[id + '|T'] = T0; const bull = t.side === 'bull';
-      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\nLevel: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
+      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence, CLOSE TRIGGERED** (A setup) at ${fmt(c, t.entry)} (closed ${bull ? 'above' : 'below'} ${fmt(c, t.bt)}, ${mins(T0 - t.tt)} ago)\n${was(c, tf, t, e)}Level: ${lv[0].name} **${fmt(c, lv[0].p)}**${tg ? ` · Target ${fmt(c, tg.p)} (${tg.name})` : ''} · Stop ${bull ? 'below' : 'above'} ${fmt(c, t.pb)}${rrTxt(c, t, tg)}${fo ? `\n${DVC.VERDICT[fo.verdict]}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ') || 'nothing clear'}` : ''}${against(c, t.side)}`);
     }
   }
   const last = e.cs[e.sc.nC - 1]; if (last) SEEN[k] = DVC.tfEnd(last.t, tf);
 }
-for (const x of LOG) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
+/* regular divergences at a level, logged apart from the closes: from the div candle's close, or from the price now when seen while its candle is open (o) */
+const RLOG = (old.rlog || []).filter(x => x.tt > T0 - 90 * DAY), RID = new Set(RLOG.map(x => x.id)), rkey = (c, tf, side, ta) => [c, tf, side, ta].join('|'), RSEEN = old.rseen || T0 - 2 * H;
+for (const c of shown) { let L = null; for (const tf of DVC.TFS) {
+  const e = CS.get(c + '|' + tf); if (!e) continue; const R = e.sc.reg.filter(t => t.tt > RSEEN && t.tt <= T0);
+  for (const side of ['bull', 'bear']) { const s = e.sc.sides[side].setup; if (s && s.state === 'forming') R.push(Object.assign({}, s, { tt: T0, entry: e.cs[e.cs.length - 1].c, atr: e.sc.atr, o: 1 })) }
+  for (const t of R) {
+    const id = rkey(c, tf, t.side, t.ta) + '|R'; if (RID.has(id)) continue; L = L || lvOf(c); const lv = DVC.near(L, t.pb, t.atr, 1); if (!lv.length) continue; RID.add(id);
+    const tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t); let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
+    RLOG.push({ id, c, tf, side: t.side, reg: 1, o: t.o, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0].name, lp: lv[0].p, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'open' });
+  }
+} }
+for (const x of LOG.concat(RLOG)) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
 
-/* divergences at a level right now: the page's top rows, and a Discord ping the first time each one is seen as an A setup worth a ping (indexes: about to trigger, see INDEX) */
+/* divergences at a level right now: the page's top rows, and a Discord ping the first time each regular one is seen as an A setup worth a ping (indexes: see INDEX) */
 const live = [];
 for (const c of shown) {
   const L = lvOf(c), px = pxOf(c);
@@ -209,17 +222,19 @@ for (const c of shown) {
     for (const side of ['bull', 'bear']) {
       const s = e.sc.sides[side].setup; if (!s) continue; if (px == null || Math.abs(px - s.pb) > 3 * e.sc.atr) continue; const nr = DVC.near(L, s.pb, e.sc.atr, 1); if (!nr.length) continue;
       live.push({ c, tf, side, state: s.state, pb: s.pb, bt: s.bt, lvl: nr[0].name, lp: nr[0].p, px });
-      const key = s.state === 'trig' || s.state === 'trig_live' ? c + '|' + tf + '|' + side + '|' + s.tb + '|T' : c + '|' + tf + '|' + side + '|' + s.ta + '|F'; // one forming ping per leg
-      if (s.state === 'set' || s.state === 'trig' || SENT[key]) continue;
+      const key = c + '|' + tf + '|' + side + '|' + s.ta + '|F'; // one regular ping per div; its close pings above
+      if (SENT[key] || !DVC.regFresh(s, px, T0)) continue;
+      const bull = side === 'bull', open = s.state === 'forming', cl = mins(s.closeAt - T0), beat = `${bull ? 'above' : 'below'} ${fmt(c, s.bt)}`;
+      const stage = open ? `Candle still open, closes in ${cl}: the div can still vanish` : s.state === 'trig_live' ? `Becomes a close if it holds ${beat} (in ${cl})` : `Waiting for a close ${beat}`;
       if (INDEX.has(c)) {
-        if (s.state !== 'trig_live' || DVC.FAST.has(tf)) continue; SENT[key] = T0; const bull = side === 'bull';
-        msgs.push(idxMsg(c, tf, side, 'about to trigger', nr[0], `Now ${fmt(c, px)} · Triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)}) · ${bull ? 'Low' : 'High'} ${fmt(c, s.pb)}`)); continue;
+        if (DVC.FAST.has(tf)) continue; SENT[key] = T0;
+        msgs.push(idxMsg(c, tf, side, 'REGULAR', nr[0], `Now ${fmt(c, px)} · ${bull ? 'Low' : 'High'} ${fmt(c, s.pb)}\n${stage}`)); continue;
       }
-      const bull = side === 'bull', t = { side, entry: s.state === 'trig_live' ? px : s.bt, pb: s.pb, atr: e.sc.atr }, tg = DVC.target(lvOf(c, false), t);
+      const t = { side, entry: px, pb: s.pb, atr: e.sc.atr }, tg = DVC.target(lvOf(c, false), t);
       if (!worth(tf, t, tg)) continue;
       let fo = null; try { fo = await DVC.flow(J, HO, c, Object.assign({}, s, { tt: T0 }), e.cs, syms(c)) } catch (er) { }
       if (!DVC.isA(true, fo && fo.verdict)) continue; SENT[key] = T0;
-      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence ${s.state === 'forming' ? 'forming' : 'about to trigger'}** (A setup) at ${nr[0].name} **${fmt(c, nr[0].p)}**\nPrice ${fmt(c, px)} · ${bull ? 'low' : 'high'} ${fmt(c, s.pb)} · ${s.state === 'forming' ? 'candle closes in ' + mins(s.closeAt - T0) : `triggers if it closes ${bull ? 'above' : 'below'} ${fmt(c, s.bt)} (in ${mins(s.closeAt - T0)})`}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}\n${DVC.VERDICT.backs}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ')}${against(c, side)}`);
+      msgs.push(`${bull ? '🟢' : '🔴'} **${c} ${tf} ${bull ? 'bullish' : 'bearish'} divergence, REGULAR** (A setup) at ${nr[0].name} **${fmt(c, nr[0].p)}**\nPrice ${fmt(c, px)} · ${bull ? 'low' : 'high'} ${fmt(c, s.pb)}${tg ? ` · Target ${fmt(c, tg.p)}${rrTxt(c, t, tg)}` : ''}\n${stage}\n${DVC.VERDICT.backs}: ${fo.c.filter(x => x.v).map(x => x.t).join('; ')}${against(c, side)}`);
     }
   }
 }
@@ -255,6 +270,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: LOG.slice(-3000), rlog: RLOG.slice(-2000), rseen: T0, seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
 console.log('sources', JSON.stringify(SRC));
-console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
+console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged closes, ${RLOG.length} logged regulars, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
