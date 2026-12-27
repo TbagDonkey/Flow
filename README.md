@@ -62,3 +62,7 @@ One card per coin; open it for every pattern with its levels. Coins breaking or 
 `.github/workflows/patterns.yml` runs `scripts/patterns.mjs` every 15 minutes (GitHub often runs it later) and saves to the `patterns` branch: `patterns.json` for the page, and `log/YYYY-MM.csv` with one row per finished pattern. Nothing in the log is deleted. The first run of each chart replays its last 1000 candles so the log starts with history. Discord gets watchlist breaks, confirmations and fakeouts on 4h and up: add a webhook as the repo secret `DISCORD_PATTERNS_WEBHOOK`, or it uses `DISCORD_WEBHOOK`.
 
 The pattern code lives once, in the `PTCORE` block of `index.html`, and the script reads it from there. It is the TradingView script converted line by line, so change both together.
+
+## In the background
+
+On a phone or tablet the page closes its feeds and stops its timers 10 seconds after it leaves the screen. When it comes back it reconnects, loads only the time it missed, and shows a small note at the bottom until that is done. On a computer it keeps running in a background tab, so browser alerts still arrive. A feed that goes silent without closing is reconnected on its own.
