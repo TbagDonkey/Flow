@@ -224,6 +224,23 @@ for (const c of shown) {
   }
 }
 
+/* 3 drives for the page's 3 drives tab: the watchlist and indexes on every timeframe, then the rest of the Top 500 with $5M+ volume on
+   4h and up, each chart again once its candle has closed. The page reads the lower timeframes of those live. rt = when it was read */
+const D3 = [], d3of = (c, tf, cs, w) => { for (const s of DVC.drives(cs, tf)) D3.push(Object.assign({ c, px: cs[cs.length - 1].c, rt: Date.now() }, w ? { w: 1 } : {}, s, s.k === 'conf' || s.k === 'third' ? { ln: DVC.driveLine(cs, s) } : {})) };
+for (const c of shown) for (const tf of DVC.TFS) { const e = CS.get(c + '|' + tf); if (e) d3of(c, tf, e.cs) }
+let wide = old.wide || { t: 0, a: [], at: {} };
+if (T0 - wide.t > DAY) try {
+  const a = []; for (const p of [1, 2]) { a.push(...await J(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${p}`, CGH)); await sleep(1500) }
+  wide = { t: T0, at: wide.at, a: [...new Set(a.filter(x => x.total_volume >= 5e6 && !DERIV(x) && !/restak|tokeni[sz]ed|xstock/i.test(x.name) && !(/USD|EUR/i.test(x.symbol) && x.current_price > .95 && x.current_price < 1.05)).map(x => String(x.symbol).toUpperCase()))].filter(s => !SKIP.has(s) && !DVC.STK.has(s)) };
+} catch (e) { console.log('wide list', e.message) }
+const more = wide.a.filter(c => !shown.includes(c) && prim(c)), wj = [], wdone = new Set();
+for (const tf of ['4h', '12h', '1d', '1w', '1M']) for (const c of more) if (!(wide.at[c + '|' + tf] > T0)) wj.push([c, tf]);
+await pool(wj, 6, async ([c, tf]) => { if (Date.now() - T0 > 5 * MIN) return; const k = c + '|' + tf, have = CS.get(k), p = prim(c), cs = have ? have.cs : await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m); if (!cs.length) return;
+  d3of(c, tf, cs, 1); wdone.add(k); wide.at[k] = DVC.tfEnd(cs[cs.length - 1].t, tf) });
+for (const x of old.d3 || []) if (x.w && more.includes(x.c) && !wdone.has(x.c + '|' + x.tf)) D3.push(x);
+for (const k in wide.at) if (!more.includes(k.split('|')[0])) delete wide.at[k];
+console.log(`3 drives: ${D3.length} on the list, ${more.length} more coins, ${wdone.size} of ${wj.length} of their charts read`);
+
 /* Discord */
 const HOOK = process.env.DISCORD_WEBHOOK;
 /* no webhook here: leave the pings for the pattern-scanner repo to post with the ones it has (flow_relay.py there) */
@@ -238,6 +255,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: LOG.slice(-3000), seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged triggers, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);

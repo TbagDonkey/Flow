@@ -34,6 +34,10 @@ RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watch
 
 `.github/workflows/scan.yml` runs `scripts/scan.mjs` every 5 minutes (GitHub often runs it later), saving to the `scan` branch, and posts to Discord when a coin has an A setup on 30m or up with reward at least equal to risk. Add a Discord webhook URL as the repo secret `DISCORD_WEBHOOK` to turn that on. The divergence, POC and flow code lives once, in the `DVCORE` block of `index.html`, and the script reads it from there.
 
+## 3 drives tab
+
+Three pushes to a new price high on three lower RSI peaks (lows and rising RSI for bullish), with no RSI close through 50 from the first to the third, on every timeframe from 5m to 1M. **Regular** fires as soon as the third peak shows, **Close** when a candle close confirms it. Shows both, with the stop past the third peak, coins with two in, and recently finished ones. Covers the watchlist, the Top 500 with $5M+ volume, stocks and indexes. Coins and indexes are read live; stocks come from the GitHub scanner, which saves them as `d3` in `scan.json`, with the other coins on 4h and up so the list fills quickly. The code is `drives` in the `DVCORE` block, with its settings in `D3`.
+
 ## Patterns tab
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
