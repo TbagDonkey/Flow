@@ -91,7 +91,8 @@ await pool(jobs, 6, async ([c, tf]) => {
   const p = prim(c), k = c + '|' + tf, first = !hist[k], cs = await DVC.candles(J, HO, p.v, p.s, tf, null, first ? 1000 : 500, p.m); if (!cs.length) return;
   const now = Date.now(), s = PTC.scan(cs.slice(-500), tf, now), E = C[c] || (C[c] = { tf: {} }), o = E.tf[tf]; nCh++;
   for (const q of s.p) {
-    const was = o && o.p.find(x => x.id === q.id); if (!was) { if (o && !first && !q.st) { form(q.n).seen++; say(c, tf, q, 'FORMING', 0) } continue }
+    const was = o && o.p.find(x => x.id === q.id); if (!was) { if (o && !first && !q.st) { form(q.n).seen++; if (q.nr) say(c, tf, q, 'FORMING', 0) } continue }
+    if (!q.st && q.nr && was.nr === 0) say(c, tf, q, 'FORMING', 0); /* it has come within reach of its level */
     if (!was.st && q.st) form(q.n).conf++;
     if (was.br && o.ce !== s.ce) { const b = BR.find(x => x.id === c + '|' + q.id && x.out === 'open'); if (b) b.out = q.st && q.d === was.br.d ? 'conf' : 'fake'; if (!q.st) { q.fk = was.br; say(c, tf, q, 'FAKEOUT', was.br.d) } } else if (was.fk) q.fk = was.fk;
   }

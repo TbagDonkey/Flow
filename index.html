@@ -2401,7 +2401,7 @@ const drSet=()=>{for(const [id,a,v] of [['drUni','u',drTop()],['drSide','m',DV.o
    Pattern: st 0 forming, 1 confirmed (own candle closed past the level), 2 half target, 3 target, 4 failed, 5 expired.
    dir 1 bullish, -1 bearish, 0 either way. Levels on a slope: level at bar k = upY + upS * (k - upX). */
 const PTC=/*PTCORE:BEGIN*/(()=>{
-const RULES=2,MIN=6e4,HR=36e5,DAY=864e5;
+const RULES=3,MIN=6e4,HR=36e5,DAY=864e5;
 /* pattern timeframes, and the lower timeframe whose close counts as a BREAK */
 const TF={'2h':{ms:2*HR,lo:'30m'},'4h':{ms:4*HR,lo:'1h'},'12h':{ms:12*HR,lo:'2h'},'1d':{ms:DAY,lo:'4h'},'1w':{ms:7*DAY,lo:'1d'}},TFS=Object.keys(TF),LOMS={'30m':30*MIN,'1h':HR,'2h':2*HR,'4h':4*HR,'1d':DAY};
 const TYPES=['Double Top','Double Bottom','Triple Top','Triple Bottom','Head & Shoulders','Inverse Head & Shoulders','Bull Flag','Bear Flag','Bull Pennant','Bear Pennant','Rising Wedge','Falling Wedge','Ascending Triangle','Descending Triangle','Symmetrical Triangle','Rectangle Top','Rectangle Bottom','Cup with Handle','Inverted Cup with Handle'];
@@ -2580,6 +2580,14 @@ function engine(cs,lo){
    }
    if(p.failLo===p.failLo){
     bad=bad||l<p.failLo;
+   }
+   /* flags and pennants: a close out of the wrong side means it broke the other way */
+   if(p.grp===4&&p.ua===p.ua&&p.la===p.la){
+    bad=bad||(p.dir===-1?c>p.ua+p.us*((k-p.x0)):c<p.la+p.ls*((k-p.x0)));
+   }
+   /* head & shoulders: price past the right shoulder before the break means that shoulder no longer holds */
+   if(p.grp===2){
+    bad=bad||(p.dir===-1&&h>p.stopDn)||(p.dir===1&&l<p.stopUp);
    }
    if(bad){
     p.st=4;
@@ -3347,14 +3355,16 @@ const ceil=(t,tf)=>t+TF[tf].ms;
 function scan(cs,tf,now,geo){now=now||Date.now();let n=cs.length;while(n&&ceil(cs[n-1].t,tf)>now)n--;
  const c=cs.slice(0,n);if(n<60)return {ce:n?ceil(c[n-1].t,tf):0,atr:null,p:[]};
  const {pats,atr,arm}=engine(c),K=n,best=new Map();
- for(const p of pats)if(p.st<=2){const q=best.get(p.name);if(!q||p.x0>=q.x0)best.set(p.name,p)}
+ /* a forming pattern far from its level does not hide another of its type */
+ const far=p=>!p.st&&![[p.upY,p.upS,p.upX],[p.dnY,p.dnS,p.dnX]].some(([y,sl,x])=>y===y&&Math.abs(c[n-1].c-y-sl*(n-1-x))<=NEAR*atr);
+ for(const p of pats)if(p.st<=2){const q=best.get(p.name),a=far(p),b=q&&far(q);if(!q||(a===b?p.x0>=q.x0:b))best.set(p.name,p)}
  const T=i=>c[Math.max(0,Math.min(n-1,i))].t,r=v=>v===v&&v!=null?+v.toPrecision(7):null,out=[];
  for(const p of best.values()){
   const o={n:p.name,sub:p.sub||'',g:p.grade,st:p.st,d:p.st?p.bdir:p.dir,t0:T(p.x0),t1:T(p.x1),kt:ceil(T(Math.max(p.born,p.bx)),tf)};
   if(p.st){Object.assign(o,{bt:ceil(T(p.bx),tf),brk:r(p.brk),stop:r(p.stop),half:r(p.half),tgt:r(p.tgt),en:r(c[Math.max(p.born,p.bx)].c)});const x=entryOf(c,p,tf);if(x)o.e=x}
   else{o.s=[];for(const up of [true,false]){const y=up?p.upY:p.dnY;if(y!==y||(p.dir&&p.dir!==(up?1:-1)))continue;const sl=up?p.upS:p.dnS,q={...p};arm(q,up,y+sl*(K-(up?p.upX:p.dnX)),K);
     if(!(q.brk>0)||!(q.stop>0)||(up?q.stop>=q.brk:q.stop<=q.brk))continue;o.s.push({d:up?1:-1,lv:r(q.brk),sl:r(sl),stop:r(q.stop),half:r(q.half),tgt:r(q.tgt)})}
-   if(!o.s.length)continue;o.hi=r(p.failHi);o.lo=r(p.failLo);o.k0=p.born}
+   if(!o.s.length)continue;o.nr=far(p)?0:1;o.hi=r(p.failHi);o.lo=r(p.failLo);o.k0=p.born}
   if(geo){const G={dr:p.draw,pts:p.px.map((x,i)=>[T(x),r(p.py[i]),p.pt[i]||'']).sort((a,b)=>a[0]-b[0]),tch:p.tx.map((x,i)=>[T(x),r(p.ty[i])])};
    if(p.ua>0&&p.la>0){const w=p.x1-p.x0;G.ch=[[T(p.x0),r(p.ua),T(p.x1),r(p.ua+(p.us||0)*w)],[T(p.x0),r(p.la),T(p.x1),r(p.la+(p.ls||0)*w)]]}o.geo=G}
   o.id=tf+'|'+p.name+'|'+o.t0;out.push(o)}
@@ -3368,6 +3378,8 @@ function lowState(p,tf,ce,los,now){const lm=LOMS[TF[tf].lo],ms=TF[tf].ms,R={brk:
 /* where a forming pattern stands against the price now: the side closest to breaking, how far, and whether it is dead */
 function stand(p,px){if(p.st||px==null)return null;if((p.hi!=null&&px>p.hi)||(p.lo!=null&&px<p.lo))return {dead:true};
  let b=null;for(const s of p.s){const gap=s.d*(s.lv-px)/px;if(!b||gap<b.gap)b={s,gap}}return b}
+/* forming patterns are shown and alerted once price is within this many ATR of the level */
+const NEAR=2,close=(p,px,atr)=>{if(p.st||px==null||!atr)return true;const s=stand(p,px);return !s||s.dead||s.gap*px<=NEAR*atr};
 /* is a confirmed pattern still in play at this price? */
 const alive=(p,px)=>px==null||(p.d*(px-p.stop)>0&&p.d*(p.tgt-px)>0);
 /* does a pattern still count as a signal on a coin's card? For 20 of its own candles after it confirmed; after that it is only listed as older */
@@ -3481,7 +3493,7 @@ function flowCall(k,r){if(!r||r.n<100||r.w<4||r.ar==null)return {k:'early',t:'To
  if(r.e==null)return ok(r.a,r.ar)?{k:'good',t:'Works so far'}:no(r.a,r.ar)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Not proven'};
  return ok(r.a,r.ar)&&ok(r.e,r.er)?{k:'good',t:'Works'}:ok(r.e,r.er)?{k:'mid',t:'Useful, not enough alone'}:no(r.e,r.er)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Adds nothing yet'}}
 
-return {RULES,TF,TFS,LOMS,TYPES,ON,isOn,engine,scan,lowState,stand,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
+return {RULES,TF,TFS,LOMS,TYPES,ON,isOn,engine,scan,lowState,stand,close,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
 })()/*PTCORE:END*/;
 
 /* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
@@ -3519,7 +3531,7 @@ function ptRows(list,lite){const out=[],gr={A:3,B:2,C:1};
   for(const c of list||ptCoins()){const C=PAT.c[c];if(!C)continue;const px=isIdx(c)?dvPx(c):ptPx(c),L=[];
     for(const tf of PTC.TFS){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(!PAT.o.ty[p.n]||(p.st&&!PTC.alive(p,px)))continue;L.push({c,tf,e,p,px})}}
     for(const r of L){const p=r.p;if(!PAT.o.tf[r.tf]||gr[p.g]<gr[PAT.o.g])continue;
-      if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
+      if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
       r.N=lite?[]:PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
   return out}
 /* flow behind a break: the scanner's reading, or read here for rows on screen (3 at a time, kept 5 minutes) */
@@ -3587,7 +3599,7 @@ function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))retu
   for(const k of ['new','play','form']){const L=G[k],lim=PAT.o.n[k]||40,m=$('#ptM_'+k);tot+=L.length;$('#pt_'+k).hidden=!L.length;$('#ptN_'+k).textContent=L.length;dvStack($('#ptC_'+k),L.slice(0,lim).map(ptCard),PAT.op);
     m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60}
   const load=!Object.keys(PAT.c).length,one=ptTfOne();$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?'Loading patterns…':`No ${one==='all'?'':ptTf(one)+' '}patterns with these settings.`;
-  const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Breaking or just confirmed means within the last ${PT_NEW} candles, highest timeframe first. The long and short counts are patterns that broke or confirmed within their last 20 candles; older and forming ones are listed but not counted. Patterns that hit their target or stop drop off. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
+  const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Breaking or just confirmed means within the last ${PT_NEW} candles, highest timeframe first. The long and short counts are patterns that broke or confirmed within their last 20 candles; older and forming ones are listed but not counted. Forming ones show once price is within 2 ATR of the level. Patterns that hit their target or stop drop off. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
   const al=R.filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
 function ptAlerts(S){if(!PAT.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;let ch=0;const W=r=>WSET.has(r.c);
   for(const r of S.brk.concat(S.conf.filter(x=>now()-x.p.bt<72e5)).filter(W)){const k=r.key+'|'+r.k;if(PAT.sent[k])continue;PAT.sent[k]=now();ch=1;try{new Notification(`${r.c} ${ptTf(r.tf)} ${r.p.n} ${r.k==='brk'?'BREAK':'CONFIRMED'}`,{body:`${r.d>0?'Long':'Short'} past ${fmtPx(r.p.st?r.p.brk:r.v.lv)}. Stop ${fmtPx(r.v.stop)}, half ${fmtPx(r.v.half)}, target ${fmtPx(r.v.tgt)}.`,tag:k})}catch(e){}}
@@ -3652,7 +3664,7 @@ function shOther(c,tf){const out=[];for(const t of DVC.TFS){if(t===tf)continue;c
   return out}
 function shPtRows(c,tf,e,px){const S=e&&(e.pt||e);if(!S||!S.p)return [];const L=[],out=[];
   for(const p of S.p){if(!PAT.o.ty[p.n]||(p.st&&!PTC.alive(p,px)))continue;L.push({c,tf,e:S,p,px})}
-  for(const r of L){const p=r.p;if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
+  for(const r of L){const p=r.p;if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
     r.N=PTC.links(r,L);r.key=c+'|'+p.id;r.fl=r.k!=='form';out.push(r)}
   const o={brk:0,conf:1,form:2};return out.sort((a,b)=>o[a.k]-o[b.k]||(a.s&&b.s?a.s.gap-b.s.gap:(b.p.bt||0)-(a.p.bt||0)))}
 const SHK={new:'#38bdf8',naked:'#e2b55c',tapped:'#8d96a0',mon:'#c084fc',open:'#fb923c'};
