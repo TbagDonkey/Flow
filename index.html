@@ -253,7 +253,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
     <details class="help" style="margin-top:8px" id="ptLogD"><summary>Results log: which setups pay and which keep failing</summary>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center"><div class="seg" role="group" aria-label="Log coins" id="ptLu"><button data-u="watch">Watchlist</button><button data-u="top">Top 500</button></div><div class="seg" role="group" aria-label="Log period" id="ptLs"><button data-m="all">With history</button><button data-m="live">Live only</button></div></div>
       <div id="ptLog"></div></details>
-    <div class="about"><h2>About this tab</h2><p>The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. One card per coin: tap it for every pattern with its levels.</p><p id="ptNote"></p></div>
+    <div class="about"><h2>About this tab</h2><p>The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. A forming head and shoulders also gets an <b>early warning</b> the first time price pokes through the neckline, before any candle has closed past it. It is a heads-up, not a break. One card per coin: tap it for every pattern with its levels.</p><p id="ptNote"></p></div>
   </section>
 </main>
 <main id="vIdx" hidden>
@@ -3388,6 +3388,14 @@ function lowState(p,tf,ce,los,now){const lm=LOMS[TF[tf].lo],ms=TF[tf].ms,R={brk:
  for(const k of los){const e=k.t+lm;if(e>now||e<=ce-3*ms||e<p.kt)continue;const back=e>ce?0:Math.ceil((ce-e+1)/ms);
   for(const s of p.s){const lv=s.lv-s.sl*back;if(s.d*(k.c-lv)>0){if(!back){if(!R.brk)R.brk={d:s.d,t:e,c:k.c}}else R.fake={d:s.d,t:e,c:k.c}}}}
  return R}
+/* early warning, head and shoulders only: the first time price pokes through the neckline of one that is still forming, before any close
+   past it. los = 15m candles. t = when (the end of that 15m candle, or now while it is open), d = side, closed = the lower timeframe has
+   closed past the level since the pattern was known, so it is no longer an early warning */
+const early=n=>n==='Head & Shoulders'||n==='Inverse Head & Shoulders';
+function poke(p,tf,ce,los,now){if(p.st||!early(p.n))return null;const ms=TF[tf].ms,lm=LOMS[TF[tf].lo];let R=null;
+ for(const k of los){if(k.t<p.kt||k.t>=now)continue;const e=k.t+15*MIN,back=k.t>=ce?0:Math.floor((ce-1-k.t)/ms)+1;
+  for(const s of p.s){const lv=s.lv-s.sl*back;if(!R&&s.d*((s.d>0?k.h:k.l)-lv)>0)R={t:Math.min(e,now),d:s.d};if(R&&e<=now&&e%lm===0&&s.d*(k.c-lv)>0)R.closed=1}}
+ return R}
 /* where a forming pattern stands against the price now: the side closest to breaking, how far, and whether it is dead */
 function stand(p,px){if(p.st||px==null)return null;if((p.hi!=null&&px>p.hi)||(p.lo!=null&&px<p.lo))return {dead:true};
  let b=null;for(const s of p.s){const gap=s.d*(s.lv-px)/px;if(!b||gap<b.gap)b={s,gap}}return b}
@@ -3506,7 +3514,7 @@ function flowCall(k,r){if(!r||r.n<100||r.w<4||r.ar==null)return {k:'early',t:'To
  if(r.e==null)return ok(r.a,r.ar)?{k:'good',t:'Works so far'}:no(r.a,r.ar)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Not proven'};
  return ok(r.a,r.ar)&&ok(r.e,r.er)?{k:'good',t:'Works'}:ok(r.e,r.er)?{k:'mid',t:'Useful, not enough alone'}:no(r.e,r.er)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Adds nothing yet'}}
 
-return {RULES,TF,TFS,LOMS,TYPES,ON,isOn,engine,scan,lowState,stand,close,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
+return {RULES,TF,TFS,LOMS,TYPES,ON,isOn,engine,scan,lowState,early,poke,stand,close,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
 })()/*PTCORE:END*/;
 
 /* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
@@ -3518,7 +3526,7 @@ PTC.TFS.forEach(t=>{if(PAT.o.tf[t]==null)PAT.o.tf[t]=true});
 if(PAT.o.tv!==PTC.ON.join()){PAT.o.tv=PTC.ON.join();PAT.o.ty={}}PTC.TYPES.forEach(t=>{if(PAT.o.ty[t]==null)PAT.o.ty[t]=PTC.isOn(t)});
 const ptSave=()=>LS.set('pt.o',PAT.o),ptTf=t=>t==='1d'?'1D':t==='1w'?'1W':t;
 async function ptRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/patterns/patterns.json?t='+Math.floor(now()/60000));if(!j||!j.t)return;PAT.rec=j;SRC['Pattern scanner']='ran '+durS(now()-j.t)+' ago';
-  for(const c in j.c)for(const tf in j.c[c].tf){const e=j.c[c].tf[tf],h=PAT.c[c]&&PAT.c[c][tf];if(!h||e.ce>=h.ce)(PAT.c[c]||(PAT.c[c]={}))[tf]=Object.assign({},e,{rt:j.t})}
+  for(const c in j.c)for(const tf in j.c[c].tf){const e=j.c[c].tf[tf],h=PAT.c[c]&&PAT.c[c][tf];if(h)for(const q of e.p){const o=!q.st&&!q.pk&&h.p.find(x=>x.id===q.id);if(o&&o.pk)q.pk=o.pk}if(!h||e.ce>=h.ce)(PAT.c[c]||(PAT.c[c]={}))[tf]=Object.assign({},e,{rt:j.t})}
   ptRender(true);if(st.view!=='pat')dvRender(true)}catch(e){SRC['Pattern scanner']='not saved yet'}}
 function ptCoins(){const u=PAT.o.uni,cw=WATCH.filter(c=>!isStk(c));if(u==='stocks')return STOCKS.slice();if(u!=='top')return cw;const s=new Set((SC.cg?SC.cg.filter(x=>x.v>=5e6).map(x=>x.s):Object.keys((PAT.rec&&PAT.rec.c)||{})).filter(c=>!isStk(c)));cw.forEach(c=>s.add(c));return [...s]}
 async function ptPrices(){if(now()-PAT.pxT<15000)return;PAT.pxT=now();try{const m={};(await getJ(DVHO.bn+'/api/v3/ticker/price')).forEach(x=>{m[x.symbol]=+x.price});PAT.px=m}catch(e){}}
@@ -3531,20 +3539,24 @@ async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=s
     const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
     let i=0,n=0;const t0=now();
     await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view===view&&!WK.off){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
-      try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
+      try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.pk)q.pk=o.pk;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
       if(++n%20===0)ptRender(true);await sleep(60)}}));
     await ptLows();if(!WK.off&&wn===WK.n)PAT.fin=now();
   }finally{PAT.busy=false;ptRender(true);if(view!=='pat')dvRender(true);renderSrc();if(st.view==='hi'&&view!=='hi')setTimeout(ptRun,50)}}
 /* price is through a level before the pattern's own candle has closed: has the lower timeframe closed past it yet? */
 async function ptLows(){const L=ptRows(ptScope(),st.view!=='pat').filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
   for(const r of L){const p=dvPrim(r.c);if(!p)continue;PAT.lo.set(r.c+'|'+r.tf,now());try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,PTC.TF[r.tf].lo,null,40,p.m),R=PTC.lowState(r.p,r.tf,r.e.ce,cs,now());if(R.brk)r.p.br=R.brk;if(R.fake)r.p.fk=R.fake}catch(e){}await sleep(60)}}
+/* price is through the neckline of a forming head and shoulders right now: note the first time (the scanner notes pokes the page missed) */
+const ptPoke=r=>{if(r.k==='form'&&!r.p.pk&&PTC.early(r.p.n)&&r.s.gap<0)r.p.pk={t:now(),d:r.d}};
+/* the early warning still stands: poked, and the lower timeframe has not closed past the level since */
+const ptEarly=r=>r.k==='form'&&r.p.pk&&!r.p.pk.closed&&!(r.p.fk&&r.p.fk.t>=r.p.pk.t);
 /* every live pattern as a row. stage: conf (own candle closed past it), brk (lower timeframe closed past it, own candle still open), form */
 /* list = other coins than the tab's (the Scanner's cards), lite = no target notes */
 function ptRows(list,lite){const out=[],gr={A:3,B:2,C:1};
   for(const c of list||ptCoins()){const C=PAT.c[c];if(!C)continue;const px=isIdx(c)?dvPx(c):ptPx(c),L=[];
     for(const tf of PTC.TFS){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(!PAT.o.ty[p.n]||(p.st&&!PTC.alive(p,px)))continue;L.push({c,tf,e,p,px})}}
     for(const r of L){const p=r.p;if(!PAT.o.tf[r.tf]||gr[p.g]<gr[PAT.o.g])continue;
-      if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
+      if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0];ptPoke(r)}
       r.N=lite?[]:PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
   return out}
 /* flow behind a break: the scanner's reading, or read here for rows on screen (3 at a time, kept 5 minutes) */
@@ -3573,7 +3585,7 @@ function ptBits(r){const p=r.p,v=r.v,ms=PTC.TF[r.tf].ms,cl=mins(r.e.ce+ms-now())
     hf=p.st===2||(p.st&&r.px!=null&&r.d*(r.px-v.half)>=0),cal=ptCall(p.n,r.tf),word=r.d>0?'above':'below',pc=x=>r.px?`<div class="mute small">${Math.abs(x/r.px-1)<.0005?'0.0%':pct((x/r.px-1)*100,1)}</div>`:'';let s;
   if(r.k==='conf')s=`${hf?'<span class="up">half target reached</span>, ':''}confirmed on the ${tf} close ${mins(now()-p.bt)} ago`;
   else if(r.k==='brk')s=`<span class="warn">BREAK: ${ptTf(PTC.TF[r.tf].lo)} closed ${word}</span> at ${fmtPx(p.br.c)}, ${tf} closes in ${cl}`;
-  else{const g=r.s.gap*100;s=g<=0?`<span class="warn">price is through it</span>, no ${ptTf(PTC.TF[r.tf].lo)} close yet`:`${g.toFixed(1)}% away`;if(p.fk&&p.fk.t>r.e.ce-3*ms)s+=` · <span class="warn">FAKEOUT ${p.fk.d>0?'above':'below'}</span>`}
+  else{const g=r.s.gap*100;s=ptEarly(r)?`<span class="warn">EARLY WARNING: price poked ${word} the neckline</span> ${mins(now()-p.pk.t)} ago, ${g<=0?`no ${ptTf(PTC.TF[r.tf].lo)} close past it yet`:`now back inside, ${g.toFixed(1)}% away`}`:g<=0?`<span class="warn">price is through it</span>, no ${ptTf(PTC.TF[r.tf].lo)} close yet`:`${g.toFixed(1)}% away`;if(p.fk&&p.fk.t>r.e.ce-3*ms)s+=` · <span class="warn">FAKEOUT ${p.fk.d>0?'above':'below'}</span>`}
   const both=!p.st&&p.s.length>1&&r.k==='form'?(o=>`<div class="mute small">or ${o.d>0?'above':'below'} ${fmtPx(o.lv)}: stop ${fmtPx(o.stop)}, half ${fmtPx(o.half)}, target ${fmtPx(o.tgt)}</div>`)(p.s.find(x=>x.d!==r.d)||p.s[0]):'';
   return {s,both,hf,pc,lv,rr:p.st?rr:rr0,ll:p.st?'Confirmed at':r.k==='brk'?'Break level':'Confirms '+word,call:cal&&cal.k!=='early'&&cal.k!=='mid'?` <span class="small ${cal.k==='good'?'up':'dn'}" title="Average ${cal.r.a}R over ${cal.r.f} finished trades">${cal.t.toLowerCase()}</span>`:''}}
 const ptGrade=p=>`<span class="mute small" title="A = clean and tall, C = only just qualifies">grade ${p.g}</span>`;
@@ -3602,7 +3614,7 @@ function ptStacks(rows){const M=new Map();for(const r of rows){r.q=ptStep(r);(M.
 function ptCard(x){const {c,L,b}=x,op=PAT.op.has(c),px=b.px,rr=t=>t.rr==null?'':`<span class="mute small">R:R</span> <b class="${t.rr<1?'warn':''}">${t.rr.toFixed(1)}</b>`,B=ptBits(b),split=x.up&&x.dn;
   const cnt=[x.up&&`<span class="up">${x.up} long</span>`,x.dn&&`<span class="dn">${x.dn} short</span>`].filter(Boolean).join(', '),rest=[x.old&&x.old+' older',x.form&&x.form+' forming'].filter(Boolean).join(', ');
   const warn=split?'<span class="warn">points both ways</span>':x.other.length?`<span class="warn">${x.other.map(ptTf).join(', ')} ${b.d>0?'short':'long'} too</span>`:x.up+x.dn>1?'all agree':'';
-  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${px==null?'…':fmtPx(px)}</span></span><span class="ckb">${ptTag(b)} <b>${esc(b.p.n)}</b> <span class="small">${B.s}</span></span><span class="ckr">${rr(B)}</span><span class="ckn">${cnt}${warn?`<div class="small">${warn}</div>`:''}${rest?`<div class="mute small">${rest}</div>`:''}</span>`;
+  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${px==null?'…':fmtPx(px)}</span></span><span class="ckb">${ptTag(b)} <b>${esc(b.p.n)}</b> <span class="small">${B.s}</span></span><span class="ckr">${rr(B)}</span><span class="ckn">${cnt}${warn?`<div class="small">${warn}</div>`:''}${L.slice(1).some(ptEarly)?'<div class="small warn">neckline early warning</div>':''}${rest?`<div class="mute small">${rest}</div>`:''}</span>`;
   const lv=(t,v,cls,d)=>`<div><span>${t}</span><span class="${cls}">${fmtPx(v)}</span>${d}</div>`;
   const body=op?`<ul>${L.map(r=>{const t=ptBits(r),v=r.v;return `<li class="pti"><span class="ckb">${ptTag(r)} <b>${esc(r.p.n)}</b> ${ptGrade(r.p)}<div class="small">${t.s}</div><div class="ptl">${lv(t.ll,t.lv,'',t.pc(t.lv))}${lv('Stop',v.stop,'dn',t.pc(v.stop))}${lv('Half target',v.half,'',t.hf?'<div class="up small">✓ reached</div>':t.pc(v.half))}${lv('Full target',v.tgt,'up',t.pc(v.tgt))}</div>${t.both}${ptNotes(r)}</span><span class="ckr">${rr(t)}</span><span class="ckn">${r.k==='form'?'<span class="mute small">flow read at the break</span>':ptFlTxt(ptFlow(r,true))+ptColour(r)}</span></li>`}).join('')}</ul><button class="more" data-go="${c}">Open ${c}'s live flow</button>`:'';
   return {k:c,cls:'ck',head,body}}
@@ -3613,9 +3625,9 @@ function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))retu
     m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60}
   const load=!Object.keys(PAT.c).length,one=ptTfOne();$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?'Loading patterns…':`No ${one==='all'?'':ptTf(one)+' '}patterns with these settings.`;
   const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Breaking or just confirmed means within the last ${PT_NEW} candles, highest timeframe first. The long and short counts are patterns that broke or confirmed within their last 20 candles; older and forming ones are listed but not counted. Forming ones show once price is within 2 ATR of the level. Patterns that hit their target or stop drop off. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
-  const al=R.filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
+  const al=R.filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({early:al.filter(r=>ptEarly(r)&&now()-r.p.pk.t<36e5),brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
 function ptAlerts(S){if(!PAT.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;let ch=0;const W=r=>WSET.has(r.c);
-  for(const r of S.brk.concat(S.conf.filter(x=>now()-x.p.bt<72e5)).filter(W)){const k=r.key+'|'+r.k;if(PAT.sent[k])continue;PAT.sent[k]=now();ch=1;try{new Notification(`${r.c} ${ptTf(r.tf)} ${r.p.n} ${r.k==='brk'?'BREAK':'CONFIRMED'}`,{body:`${r.d>0?'Long':'Short'} past ${fmtPx(r.p.st?r.p.brk:r.v.lv)}. Stop ${fmtPx(r.v.stop)}, half ${fmtPx(r.v.half)}, target ${fmtPx(r.v.tgt)}.`,tag:k})}catch(e){}}
+  for(const r of S.early.concat(S.brk,S.conf.filter(x=>now()-x.p.bt<72e5)).filter(W)){const k=r.key+'|'+r.k;if(PAT.sent[k])continue;PAT.sent[k]=now();ch=1;try{new Notification(`${r.c} ${ptTf(r.tf)} ${r.p.n} ${r.k==='form'?'EARLY WARNING':r.k==='brk'?'BREAK':'CONFIRMED'}`,{body:`${r.k==='form'?`Price poked through the neckline, not a break yet. ${r.d>0?'Long above':'Short below'}`:`${r.d>0?'Long':'Short'} past`} ${fmtPx(r.p.st?r.p.brk:r.v.lv)}. Stop ${fmtPx(r.v.stop)}, half ${fmtPx(r.v.half)}, target ${fmtPx(r.v.tgt)}.`,tag:k})}catch(e){}}
   if(ch){const cut=now()-30*864e5;for(const k in PAT.sent)if(PAT.sent[k]<cut)delete PAT.sent[k];LS.set('pt.sent',PAT.sent)}}
 /* results log */
 function ptLog(force){const box=$('#ptLog');if(!box||!$('#ptLogD').open)return;PAT.st.tf=ptTfOne();const J=PAT.rec,key=JSON.stringify([PAT.st,PAT.o.ty])+(J&&J.t);if(!force&&box.dataset.k===key)return;box.dataset.k=key;
@@ -3652,7 +3664,7 @@ async function shLoad(c,tf){const p=dvPrim(c),key=c+'|'+tf;
   const dc=cs.slice(-300),sc=dc.length>20?DVC.divScan(dc,tf):null,e={t:now(),cs,dc,sc,v:p.v,tf};
   if(DVC.TF[tf])DV.cs.set(key,{t:now(),cs:dc,v:p.v,sc});
   if(PTC.TF[tf]){const s=PTC.scan(cs,tf,now(),1),C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];
-    if(old&&old.p)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.br)q.br=o.br;if(o.fk)q.fk=o.fk}
+    if(old&&old.p)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.pk)q.pk=o.pk;if(!q.st&&o.br)q.br=o.br;if(o.fk)q.fk=o.fk}
     e.pt=s;C[tf]=Object.assign({},s,{tryT:now()})}
   SH.k.set(key,e)}
 /* forming patterns price is already through: has the lower timeframe closed past the level? */
@@ -3677,7 +3689,7 @@ function shOther(c,tf){const out=[];for(const t of DVC.TFS){if(t===tf)continue;c
   return out}
 function shPtRows(c,tf,e,px){const S=e&&(e.pt||e);if(!S||!S.p)return [];const L=[],out=[];
   for(const p of S.p){if(!PAT.o.ty[p.n]||(p.st&&!PTC.alive(p,px)))continue;L.push({c,tf,e:S,p,px})}
-  for(const r of L){const p=r.p;if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0]}
+  for(const r of L){const p=r.p;if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0];ptPoke(r)}
     r.N=PTC.links(r,L);r.key=c+'|'+p.id;r.fl=r.k!=='form';out.push(r)}
   const o={brk:0,conf:1,form:2};return out.sort((a,b)=>o[a.k]-o[b.k]||(a.s&&b.s?a.s.gap-b.s.gap:(b.p.bt||0)-(a.p.bt||0)))}
 const SHK={new:'#38bdf8',naked:'#e2b55c',tapped:'#8d96a0',mon:'#c084fc',open:'#fb923c'};

@@ -5,7 +5,7 @@
      flow/YYYY-MM.csv    one row per finished pattern whose flow was re-read after it confirmed: when each flow colour fired and what came next
      watch.json          the flow colours of open trades, with every reading so far
    It scans the watchlist and the Top 500 coins with $5M+ volume on 2h to 1w. The first time it sees a chart it replays the past 1000
-   candles through the same engine, so the log starts with history. Discord gets every watchlist pattern event of the types in PTC.ON (forming, break,
+   candles through the same engine, so the log starts with history. Discord gets every watchlist pattern event of the types in PTC.ON (forming, early neckline warning, break,
    confirmed, fakeout, half target, target, stop): posted from here if the repo has a DISCORD_PATTERNS_WEBHOOK (or DISCORD_WEBHOOK) secret, otherwise left in `outbox` in
    patterns.json, which the pattern-scanner repo posts with the webhooks it already has (flow_relay.py there).
    The pattern code is read straight out of index.html (the PTCORE and DVCORE blocks), so page and scanner agree. */
@@ -93,6 +93,7 @@ await pool(jobs, 6, async ([c, tf]) => {
   for (const q of s.p) {
     const was = o && o.p.find(x => x.id === q.id); if (!was) { if (o && !first && !q.st) { form(q.n).seen++; if (q.nr) say(c, tf, q, 'FORMING', 0) } continue }
     if (!q.st && q.nr && was.nr === 0) say(c, tf, q, 'FORMING', 0); /* it has come within reach of its level */
+    if (!q.st && was.pk) q.pk = was.pk;
     if (!was.st && q.st) form(q.n).conf++;
     if (was.br && o.ce !== s.ce) { const b = BR.find(x => x.id === c + '|' + q.id && x.out === 'open'); if (b) b.out = q.st && q.d === was.br.d ? 'conf' : 'fake'; if (!q.st) { q.fk = was.br; say(c, tf, q, 'FAKEOUT', was.br.d) } } else if (was.fk) q.fk = was.fk;
   }
@@ -110,6 +111,15 @@ const near = []; for (const c in C) for (const tf of PTC.TFS) { const e = C[c].t
 await pool(near, 5, async ([c, tf, e, p]) => {
   const v = prim(c), cs = await DVC.candles(J, HO, v.v, v.s, PTC.TF[tf].lo, null, 40, v.m), R = PTC.lowState(p, tf, e.ce, cs, Date.now()); if (!R.brk) return;
   p.br = R.brk; BR.push({ id: c + '|' + p.id, c, tf, n: p.n, d: R.brk.d, t: R.brk.t, px: R.brk.c, out: 'open' }); fresh.push({ c, tf, q: p, d: R.brk.d, from: e.ce }); say(c, tf, p, 'BREAK', R.brk.d);
+});
+
+/* early warning: the first poke through the neckline of a forming head and shoulders, wicks included. Once per pattern, only for a poke
+   since the last run (3 hours at most), and not when the lower timeframe has closed past the level: that is a BREAK */
+const pokes = []; for (const c in C) for (const tf of PTC.TFS) { const e = C[c].tf[tf]; if (!e || T0 > e.ce + PTC.TF[tf].ms + 5000) continue; for (const p of e.p) if (!p.st && p.nr && !p.pk && PTC.early(p.n)) pokes.push([c, tf, e, p]) }
+await pool(pokes, 5, async ([c, tf, e, p]) => {
+  const v = prim(c), cs = await DVC.candles(J, HO, v.v, v.s, '15m', null, 100, v.m), now = Date.now(), k = PTC.poke(p, tf, e.ce, cs, now); if (!k) return;
+  p.pk = k; if (k.closed || p.fk || (p.br && p.br.t > e.ce) || k.t < Math.max(old.t || T0, now - 3 * 60 * MIN)) return;
+  p.pk.px = cs[cs.length - 1].c; say(c, tf, p, 'EARLY', k.d);
 });
 
 /* patterns on a coin's other timeframes that matter to a new one, and the flow behind it (shown types and the watchlist first, 60 a run) */
@@ -193,6 +203,11 @@ for (const m of msgs) {
     const x = m.x, t = x ? `${m.what === 'TARGET HIT' ? '🎯' : m.what === 'HALF TARGET' ? '✅' : '❌'} **${m.c} ${tfT(m.tf)} ${x.n} ${m.what}** (${m.d > 0 ? 'long' : 'short'})\nBreak ${fmt(x.brk)} · Stop ${fmt(x.stop)} · Half ${fmt(x.half)} · Target ${fmt(x.tgt)}` :
       `⚪ **${m.c} ${tfT(m.tf)} ${m.p.n} FORMING** (grade ${m.p.g})\n${m.p.s.map(s => `${s.d > 0 ? 'Long above' : 'Short below'} **${fmt(s.lv)}** · Stop ${fmt(s.stop)} · Half ${fmt(s.half)} · Target ${fmt(s.tgt)}`).join('\n')}`;
     texts.push(t); if (!HOOK) OUTBOX.push({ t: T0, k: m.k, ch: x ? 'confirmed' : 'forming', text: t }); continue;
+  }
+  if (m.what === 'EARLY') {
+    const s = m.p.s.find(s => s.d === m.d), w = m.d > 0 ? 'above' : 'below', px = m.p.pk.px, thru = m.d * (px - s.lv) > 0;
+    const t = `👀 **${m.c} ${tfT(m.tf)} ${m.p.n} EARLY WARNING** (${m.d > 0 ? 'long' : 'short'} if it breaks, grade ${m.p.g})\nPrice poked ${w} the neckline at **${fmt(s.lv)}** <t:${Math.floor(m.p.pk.t / 1000)}:R>. ${thru ? `Still through it at ${fmt(px)}, no ${tfT(PTC.TF[m.tf].lo)} close past it yet` : `Now back inside at ${fmt(px)}`}. Not a break.\nStop ${fmt(s.stop)} · Half ${fmt(s.half)} · Target ${fmt(s.tgt)}`;
+    texts.push(t); if (!HOOK) OUTBOX.push({ t: T0, k: m.k, ch: 'forming', text: t }); continue;
   }
   const v = m.p.st ? m.p : m.p.s.find(s => s.d === m.d) || m.p.s[0], f = FL[m.c + '|' + m.p.id], hd = `${m.what === 'FAKEOUT' ? '🟠' : m.d > 0 ? '🟢' : '🔴'} **${m.c} ${tfT(m.tf)} ${m.p.n} ${m.what}** (${m.d > 0 ? 'long' : 'short'}, grade ${m.p.g})`;
   const text = m.what === 'FAKEOUT' ? `${hd}\n${tfT(PTC.TF[m.tf].lo)} closed ${m.d > 0 ? 'above' : 'below'} ${fmt(v.lv)}, but the ${tfT(m.tf)} candle closed back inside` :
