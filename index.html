@@ -1540,7 +1540,8 @@ function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(c
    Shared by this page and scripts/scan.mjs (the GitHub recorder reads this block straight out of index.html, so keep it
    free of page globals). Everything that touches the network goes through J(url, opt), which the caller supplies.
    Divergences: RSI 14 on candle closes. A leg starts when RSI closes at 30 or lower (70 or higher for bearish). A div is a
-   new price low (wick) with RSI more than 1 point above the leg's RSI low, after RSI bounced 4+ points and 5+ candles on.
+   new price low (wick) 5+ candles after the leg's previous low, with RSI more than 1 point above that same low's RSI and a bounce
+   of 4+ points between them. Price and RSI are always compared at the same two lows.
    It triggers when a later candle closes above the div candle's body (below it for bearish). Fail: a close beyond the div
    low. Win: price reaches the next POC on the other side. RSI closing through 50 resets the leg.
    POCs: dashboard settings. Profiles of 24 rows built from 1D candles (1D periods use 1h candles, as one daily candle has no
@@ -1616,20 +1617,28 @@ function atr(cs,n=14){const a=new Array(cs.length).fill(null);let s=0;
 function scanSide(cs,R,nC,sd){
   const P=i=>sd>0?cs[i].l:-cs[i].h,C=i=>sd*cs[i].c,BT=i=>Math.max(sd*cs[i].o,sd*cs[i].c),RV=i=>R[i]==null?null:sd>0?R[i]:100-R[i];
   const S={A:null,B:null},trig=[],reg=[];
+  /* one peak: price and RSI from the same place. Its RSI is the lowest within the last WIN candles, so a wick a candle or two late still belongs to it.
+     lo = lowest price of the leg so far, mx = highest RSI since the peak, os = it reached RSI 30 */
+  const WIN=2,GAP=5,low=i=>{let r=RV(i),ri=i;for(let j=Math.max(0,i-WIN);j<i;j++){const v=RV(j);if(v!=null&&v<r){r=v;ri=j}}return {r,ri}};
+  const peak=(i,A)=>{const q=low(i),p=P(i);return {p,pi:i,lo:A?Math.min(A.lo,p):p,r:q.r,ri:q.ri,mx:RV(i),os:q.r<=30||!!A&&A.os&&i-A.pi<GAP,done:false}};
   const step=(S,i,closed)=>{const r=RV(i);if(r==null)return null;const p=P(i),c=C(i);
-    if(!S.A){if(r<=30&&closed)S.A={p,pi:i,r,ri:i,mx:r,done:false};return r<=30?'arm':null}
+    if(!S.A){if(r<=30&&closed)S.A=peak(i);return r<=30?'arm':null}
     const A=S.A;if(r>=50){if(closed){S.A=null;S.B=null}return 'reset'}
     if(S.B){const B=S.B;
-      if(p<B.p){if(r>A.r+1){S.B=Object.assign({},B,{i,p,r,bt:BT(i)});return 'div'}
-        A.p=p;A.pi=i;if(r<A.r){A.r=r;A.ri=i;A.mx=r}S.B=null;return 'broken'}
-      if(i>B.i&&c>B.bt){S.T={ia:B.ai,pa:B.ap,ra:B.ar,ib:B.i,pb:B.p,rb:B.r,bt:B.bt,it:i};A.done=true;A.p=B.p;A.pi=B.i;S.B=null;return 'trig'}
-      if(i-B.i>20){S.B=null;return 'stale'}
+      if(p<B.p){if(low(i).r>A.r+1){S.B=Object.assign({},B,{i,p,r,bt:BT(i)});return 'div'}
+        S.A=peak(i,Object.assign({},A,{lo:B.p}));S.B=null;return 'broken'}
+      /* RSI fell to the first peak's within the second peak: no divergence after all */
+      if(i-B.i<=WIN&&r<=A.r+1){S.A=Object.assign(peak(B.i,Object.assign({},A,{lo:B.p})),{r,ri:i,mx:r,os:r<=30});S.B=null;return 'stale'}
+      if(i>B.i&&c>B.bt){S.T={ia:B.ai,pa:B.ap,ra:B.ar,ib:B.i,pb:B.p,rb:B.r,bt:B.bt,it:i};S.A=Object.assign(peak(B.i,A),{mx:r,done:true});S.B=null;return 'trig'}
+      if(i-B.i>20){S.A=Object.assign({},A,{lo:B.p});S.B=null;return 'stale'}
       return 'set'}
-    if(r>A.mx)A.mx=r;
-    if(p<A.p){if(!A.done&&r>A.r+1&&A.mx>=A.r+4&&i-A.ri>=5){S.B={i,p,r,bt:BT(i),ai:A.pi,ap:A.p,ar:A.r};return 'div'}
-      if(A.done){A.done=false;A.mx=r}A.p=p;A.pi=i}
-    if(r<A.r){A.r=r;A.ri=i;A.mx=r}
-    return 'armed'};
+    const mx=Math.max(A.mx,r);
+    /* a new low is a divergence when it is its own peak, GAP or more candles after the first and with an RSI bounce between them. Otherwise it is
+       the first peak itself, still being made, or a new one to compare the next low with */
+    if(p<A.lo){if(!A.done&&A.os&&low(i).r>A.r+1&&mx>=A.r+4&&i-A.pi>=GAP){S.A=Object.assign({},A,{mx});S.B={i,p,r,bt:BT(i),ai:A.pi,ap:A.p,ar:A.r};return 'div'}
+      S.A=peak(i,A);return 'armed'}
+    if(r<A.r){S.A=i-A.pi<=WIN?Object.assign({},A,{r,ri:i,mx:r,os:A.os||r<=30}):peak(i,A);return 'armed'}
+    S.A=Object.assign({},A,{mx});return 'armed'};
   /* S.last = the newest divergence in the leg still running (RSI not back through 50): set, or triggered and not failed */
   for(let i=15;i<nC;i++){S.T=null;const ev=step(S,i,true);if(ev==='trig')trig.push(S.T);
     /* S.X = the last divergence that broke: price made a new low before it triggered, or closed below its low after. S.D = newest div candle */
