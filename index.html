@@ -2394,11 +2394,12 @@ const drSet=()=>{for(const [id,a,v] of [['drUni','u',drTop()],['drSide','m',DV.o
 /* ---------- chart pattern core ----------
    Shared by this page and scripts/patterns.mjs, which reads this block straight out of index.html, so keep it free of page
    globals. It is the TradingView script "All Chart Patterns" (all-chart-patterns.pine) converted line by line: same rules, same
-   swings (4, 8 and 16 candles; flags use 2), closed candles only. If the rules change there, change them here too.
+   swings (4, 8 and 16 candles; flags use 2), closed candles only, plus the shape checks in realTop and drawn, which the script does not have. When what
+   counts as a pattern changes, raise RULES: the scanner then replays every chart and starts a new results log.
    Pattern: st 0 forming, 1 confirmed (own candle closed past the level), 2 half target, 3 target, 4 failed, 5 expired.
    dir 1 bullish, -1 bearish, 0 either way. Levels on a slope: level at bar k = upY + upS * (k - upX). */
 const PTC=/*PTCORE:BEGIN*/(()=>{
-const MIN=6e4,HR=36e5,DAY=864e5;
+const RULES=2,MIN=6e4,HR=36e5,DAY=864e5;
 /* pattern timeframes, and the lower timeframe whose close counts as a BREAK */
 const TF={'2h':{ms:2*HR,lo:'30m'},'4h':{ms:4*HR,lo:'1h'},'12h':{ms:12*HR,lo:'2h'},'1d':{ms:DAY,lo:'4h'},'1w':{ms:7*DAY,lo:'1d'}},TFS=Object.keys(TF),LOMS={'30m':30*MIN,'1h':HR,'2h':2*HR,'4h':4*HR,'1d':DAY};
 const TYPES=['Double Top','Double Bottom','Triple Top','Triple Bottom','Head & Shoulders','Inverse Head & Shoulders','Bull Flag','Bear Flag','Bull Pennant','Bear Pennant','Rising Wedge','Falling Wedge','Ascending Triangle','Descending Triangle','Symmetrical Triangle','Rectangle Top','Rectangle Bottom','Cup with Handle','Inverted Cup with Handle'];
@@ -2669,10 +2670,12 @@ function engine(cs,lo){
   }
   return ok;
  }
- /* every swing of the shape on a candle of its own? One tall candle can be both a swing high and a swing low */
- function apart(z,m){
-  for(let j=0;j<m;j++)if(zx(z,j)===zx(z,j+1))return false;
-  return true;
+ /* does the shape stand up on the candles? pts = swings newest first, [bar, price]. Every swing on its own candle, a real top
+    (nothing just before it, or inside it, went higher) and no swing squeezed against its neighbour */
+ function realTop(z,m,hi,neck,h,s){
+  const x0=zx(z,0),xa=zx(z,m),w=x0-xa;
+  for(let j=0;j<m;j++)if(zx(z,j)-zx(z,j+1)<Math.max(2,0.12*w))return false;
+  return highest(xa,x0,s)<=hi+0.02*h&&lowest(xa,x0,s)>=neck-0.05*h&&(xa<1||highest(xa-Math.max(20,w),xa-1,s)<=hi+0.1*h);
  }
  /* double / triple tops, Big M, H&S (and their mirror images) */
  function tops(z,s){
@@ -2747,7 +2750,7 @@ function engine(cs,lo){
     const wr=x0-zx(z,2);
     const nkL=nl+sl*((zx(z,4)-xl));
     const nkR=nl+sl*((x0-xl));
-    if(h>=minAtr*at&&(head-Math.max(lsh,y0))>=0.15*h&&(lsh-nkL)>=0.2*h&&(y0-nkR)>=0.2*h&&Math.abs((lsh-y0))<=0.3*h&&Math.abs(sl)*((wl+wr))<=0.6*h&&wl<=2.5*wr&&wr<=2.5*wl&&apart(z,4)&&leadIn(zx(z,4),lsh,(wl+wr),(lsh-nkL),s)){
+    if(h>=minAtr*at&&(head-Math.max(lsh,y0))>=0.15*h&&(lsh-nkL)>=0.2*h&&(y0-nkR)>=0.2*h&&Math.abs((lsh-y0))<=0.3*h&&Math.abs(sl)*((wl+wr))<=0.6*h&&wl<=2.5*wr&&wr<=2.5*wl&&leadIn(zx(z,4),lsh,(wl+wr),(lsh-nkL),s)&&realTop(z,4,head,-Infinity,h,s)){
      const p=mk(("HS"+String(s)),(s===1?"Head & Shoulders":"Inverse Head & Shoulders"),2,90,(-s),0,zx(z,4),x0,h);
      for(const j of rg(4,0)){
       pnt(p,zx(z,j),zy(z,j,1),(j===4?"LS":(j===2?"Head":(j===0?"RS":""))));
@@ -2774,7 +2777,7 @@ function engine(cs,lo){
     let w=x0-zx(z,4);
     const a1=zx(z,2)-zx(z,4);
     const a2=x0-zx(z,2);
-    if(h>=minAtr*at&&(hi-lo)<=Math.min(1.2*eqTol*h,hi*s*eqPct/100*1.2)&&a1<=3*a2&&a2<=3*a1&&apart(z,4)&&leadIn(zx(z,4),t1,w,h,s)){
+    if(h>=minAtr*at&&(hi-lo)<=Math.min(1.2*eqTol*h,hi*s*eqPct/100*1.2)&&a1<=3*a2&&a2<=3*a1&&leadIn(zx(z,4),t1,w,h,s)&&Math.abs(zy(z,3,s)-zy(z,1,s))<=0.4*h&&realTop(z,4,hi,neck,h,s)){
      const p=mk(("T"+String(s)),(s===1?"Triple Top":"Triple Bottom"),1,80,(-s),0,zx(z,4),x0,h);
      for(const j of rg(4,0)){
       pnt(p,zx(z,j),zy(z,j,1),(j===4?"1":(j===2?"2":(j===0?"3":""))));
@@ -2798,7 +2801,7 @@ function engine(cs,lo){
     if(false){
      big=leadIn(xa,ya,Math.trunc(sep*0.75),2.2*h,s);
     }
-    if(sep>=8&&h>=minAtr*at&&Math.abs((y0-ya))<=Math.min(eqTol*h,Math.abs(hi)*eqPct/100)&&apart(z,2)&&leadIn(xa,ya,sep,h,s)){
+    if(sep>=8&&h>=minAtr*at&&Math.abs((y0-ya))<=Math.min(eqTol*h,Math.abs(hi)*eqPct/100)&&leadIn(xa,ya,sep,h,s)&&realTop(z,2,hi,neck,h,s)){
      let nm=s===1?"Double Top":"Double Bottom";
      let sb=((isEve(xa,ya,neck,sep,s)?"Eve":"Adam"))+" & "+((isEve(x0,y0,neck,sep,s)?"Eve":"Adam"));
      if(big){
@@ -3038,6 +3041,20 @@ function engine(cs,lo){
   }
   return [bv,bt,be];
  }
+ /* would a person draw these two lines? qa/qs = upper line at xs and its slope, pa/ps = lower. Price has to travel between them:
+    4 or more turns from one line to the other, 5 or more separate touches, both lines touched early and late, no long stretch
+    without a touch, candles (wicks too) inside, and the break still ahead of the point where the lines meet */
+ function drawn(z,m,xs,x1,qa,qs,pa,ps,tol){
+  const span=x1-xs,T=[];
+  for(const j of rg(m-1,0)){const x=zx(z,j),up=zk(z,j,1)===1,g=zy(z,j,1)-(up?qa+qs*(x-xs):pa+ps*(x-xs));if(Math.abs(g)<=tol)T.push([x,up])}
+  let turns=0,sep=0,gap=0;const last={},seen={};
+  T.forEach(([x,up],i)=>{if(!i||T[i-1][1]!==up)turns++;if(i)gap=Math.max(gap,x-T[i-1][0]);if(last[up]==null||x-last[up]>=0.1*span){sep++;last[up]=x}(seen[up]||(seen[up]=[x,x]))[1]=x});
+  if(turns<4||sep<5||gap>0.33*span||T[0][0]-xs>0.1*span)return false;
+  for(const k of [true,false])if(!seen[k]||seen[k][0]-xs>0.33*span||x1-seen[k][1]>0.33*span)return false;
+  const ws=qa-pa,we=ws+(qs-ps)*span;if(we<0.15*ws)return false;
+  let out=0;for(const k of rg(xs,x1)){const u=qa+qs*(k-xs),l=pa+ps*(k-xs);if(H[k]>u+tol||L[k]<l-tol)out++}
+  return out<=1+0.02*span;
+ }
  function channels(z){
   const n=z.x.length;
   if(n>=6){
@@ -3125,6 +3142,8 @@ function engine(cs,lo){
       }
      }
     }else if(r<=0.75){
+     /* the flat side of a triangle has to look flat */
+     const fu=Math.abs(nu)<0.12,fl=Math.abs(nl)<0.12;
      if(fu&&nl>0){
       nm="Ascending Triangle";
       dir=1;
@@ -3153,7 +3172,7 @@ function engine(cs,lo){
       nm="Descending Broadening Wedge";
      }
     }
-    if(nm!==""){
+    if(nm!==""&&drawn(z,m,xs,x1,qa,qs,pa,ps,tol)){
      done=true;
      const hiP=highest(xs,x1,1);
      const loP=lowest(xs,x1,1);
@@ -3458,7 +3477,7 @@ function flowCall(k,r){if(!r||r.n<100||r.w<4||r.ar==null)return {k:'early',t:'To
  if(r.e==null)return ok(r.a,r.ar)?{k:'good',t:'Works so far'}:no(r.a,r.ar)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Not proven'};
  return ok(r.a,r.ar)&&ok(r.e,r.er)?{k:'good',t:'Works'}:ok(r.e,r.er)?{k:'mid',t:'Useful, not enough alone'}:no(r.e,r.er)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Adds nothing yet'}}
 
-return {TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
+return {RULES,TF,TFS,LOMS,TYPES,engine,scan,lowState,stand,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
 })()/*PTCORE:END*/;
 
 /* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------

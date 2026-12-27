@@ -52,6 +52,8 @@ A one-page brief that updates itself while open, with an Hour or Day switch: the
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
 
+A shape has to stand up on the candles. Triangles, wedges and rectangles need price to travel between both lines (at least 4 turns and 5 separate touches, both lines touched early and late, no long stretch without a touch, wicks inside). Tops need evenly spaced swings and nothing higher just before them, and bottoms the same the other way up. When these rules change, the results log starts again from a replay, and the old one stays under `log/rules-N`.
+
 One card per coin; open it for every pattern with its levels. Coins breaking or confirmed within their last 2 candles come first (highest timeframe, then most patterns agreeing), then the rest still in play (most agreeing first), then coins with only forming patterns, nearest to breaking first. The card says when a coin's patterns point both ways, including on a timeframe or side the filters hide. The timeframe picker works here (see Timeframes).
 
 - **Break**: a lower-timeframe candle closes past the level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W). **Confirmed**: the pattern's own candle closes past it. **Fakeout**: the lower timeframe closed past it but the pattern's own candle closed back inside.
