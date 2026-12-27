@@ -74,9 +74,10 @@ td.n,th.n{text-align:right}
 th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}th[aria-sort=ascending],th[aria-sort=descending]{color:var(--ink)}
 .pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;background:#22272d}
 .cks{display:grid;gap:6px}.ck{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}.ck.a{border-color:#6b5a26}
-.ck summary,.ck li{display:grid;grid-template-columns:130px minmax(0,1fr) 170px 215px;gap:4px 14px;align-items:center;padding:9px 0}.ck summary{cursor:pointer;list-style:none}.ck summary::-webkit-details-marker{display:none}
+.ck summary,.ck li{display:grid;grid-template-columns:150px minmax(0,1fr) 170px 215px;gap:4px 14px;align-items:center;padding:9px 0}.ck summary{cursor:pointer;list-style:none}.ck summary::-webkit-details-marker{display:none}
 .ck ul{list-style:none;margin:0;padding:0;font-size:14px}.ck li{border-top:1px solid #1e2226;padding:7px 0}.ck .ckr{text-align:right}.ck .sts{color:var(--ink);font-weight:600}.ck .cki{text-align:right;font-weight:700}.ck .ckd .more{margin:4px 0 12px}.ck .ckd p{margin:6px 0}
-@media(max-width:760px){.ck summary{grid-template-columns:minmax(0,1fr) auto}.ck summary .ckb,.ck summary .ckr{grid-column:1/-1}.ck summary .ckn{grid-column:2;grid-row:1;text-align:right}.ck .ckr{text-align:left}.ck .ckr:empty{display:none}.ck li{grid-template-columns:18px minmax(0,1fr) auto}.ck li .ckb{grid-column:2/-1}.ck li .ckr{grid-column:2}}
+.trp{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}.trp summary{cursor:pointer}.trp p{margin:8px 0 0}.trr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 14px;padding:6px 0;border-top:1px solid #1e2226}.trp summary+.trr{margin-top:8px}.tri{display:inline-block;margin-right:16px}.trb{white-space:nowrap}
+@media(max-width:760px){.trr{grid-template-columns:1fr}.ck summary{grid-template-columns:minmax(0,1fr) auto}.ck summary .ckb,.ck summary .ckr{grid-column:1/-1}.ck summary .ckn{grid-column:2;grid-row:1;text-align:right}.ck .ckr{text-align:left}.ck .ckr:empty{display:none}.ck li{grid-template-columns:18px minmax(0,1fr) auto}.ck li .ckb{grid-column:2/-1}.ck li .ckr{grid-column:2}}
 .pill.up{background:#0f3a2b}.pill.dn{background:#43182a}
 details.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.help summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -204,6 +205,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
   <section class="band">
     <div class="chead"><div><h1 class="flat" style="font-size:clamp(28px,4vw,40px)">Divergence scanner</h1><p class="small" style="margin:0;max-width:95ch">One card per coin, with its RSI divergences and chart patterns stacked and marked with or against flow. <b>A setups</b> (a divergence at a level with flow backing it) come first and are the only ones that alert, then the coins with the most signals flow agrees with. <b>Mixed</b> means flow backs strong signals both ways. Tap a coin for the rest.</p><p class="small" id="dvWk" style="margin:8px 0 0"></p></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button></div><div class="seg" role="group" aria-label="List" id="dvMode"><button data-m="list" title="One card per coin, with its divergences and patterns stacked">By coin</button><button data-m="active" title="Every coin in a divergence off a level that RSI has not yet reset through 50">Active divs</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
+    <details id="dvTr" class="trp" open hidden></details>
     <div id="dvCards" class="cks" style="margin-top:12px"></div><details class="mini" id="dvQuiet"></details><div class="scroll" id="dvAct" style="margin-top:12px" hidden><table id="dvT" class="sc"></table></div>
     <p class="note" id="dvNote"></p>
     <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="dvSetB"></div></details>
@@ -241,6 +243,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px) 40px;font-size:
   </section>
   <section class="band" style="padding-top:0">
     <h2>Signals per index</h2>
+    <details id="ixTr" class="trp" open hidden></details>
     <div id="ixDv" class="cks"></div>
     <p class="note" id="ixDvNote"></p>
   </section>
@@ -1896,6 +1899,32 @@ function dvLv(c){const d=DV.cs.get(c+'|1d'),w=DV.cs.get(c+'|1w'),m=DV.cs.get(c+'
   return DVC.levels(DV.lv[c],live,px,{d:d&&d.cs,w:w&&w.cs,m:m&&m.cs},{ven:DV.o.ven,new:DV.o.new,naked:DV.o.naked,tapped:DV.o.tapped,mon:DV.o.mon,wo:DV.o.wo,mo:DV.o.mo,yo:DV.o.yo})}
 function dvAllPoc(c){const d=DV.cs.get(c+'|1d');return DVC.levels(DV.lv[c],d&&d.cs[d.cs.length-1],dvPx(c),null,null)}
 function dvPx(c){for(const tf of ['5m','15m','30m','4h','1d']){const e=DV.cs.get(c+'|'+tf);if(e&&e.cs.length)return e.cs[e.cs.length-1].c}return null}
+/* daily trend colour from closed daily candles: 1 green, -1 red when the Hull average (against two days earlier), EMA 13/34 and Supertrend
+   10 x 2.5 all agree, 0 yellow when they do not. Returns the colour now, the candle it changed on and the colour before */
+const TRC={1:['up','green'],0:['warn','yellow'],'-1':['dn','red']};
+function trendRead(cs){const n=cs.length;if(n<60)return null;const c=cs.map(x=>x.c);
+  const wma=(x,m)=>x.map((_,i)=>{if(i<m-1)return NaN;let s=0;for(let k=0;k<m;k++)s+=x[i-k]*(m-k);return s/(m*(m+1)/2)});
+  const ema=m=>{let e=NaN,s=0;return c.map((v,i)=>{if(i<m){s+=v;return i===m-1?e=s/m:NaN}return e+=2/(m+1)*(v-e)})};
+  const w1=wma(c,17),w2=wma(c,34),h=wma(w1.map((v,i)=>2*v-w2[i]),5),f=ema(13),l=ema(34);
+  let a=0,up,lo,d=-1;const K=cs.map((x,i)=>{const p=cs[i-1],tr=p?Math.max(x.h-x.l,Math.abs(x.h-p.c),Math.abs(x.l-p.c)):x.h-x.l;
+    if(i<9){a+=tr;return 0}a=i===9?(a+tr)/10:(a*9+tr)/10;let U=(x.h+x.l)/2+2.5*a,L=(x.h+x.l)/2-2.5*a;
+    if(up!==undefined){if(U>=up&&p.c<=up)U=up;if(L<=lo&&p.c>=lo)L=lo;if(d<0&&x.c>U)d=1;else if(d>0&&x.c<L)d=-1}up=U;lo=L;
+    const v=[h[i]-h[i-2],f[i]-l[i],d];return v.every(q=>q>0)?1:v.every(q=>q<0)?-1:0});
+  let i=n-1;while(i>59&&K[i-1]===K[n-1])i--;return {k:K[n-1],t:cs[i].t,was:i>59?K[i-1]:null}}
+/* kept with the candles it came from, so it is worked out once per refresh */
+function trendOf(c){const e=DV.cs.get(c+'|1d');if(!e)return null;const day=Math.floor(now()/864e5)*864e5;if(e.trD!==day){e.trD=day;e.tr=trendRead(e.cs.filter(x=>x.t<day))}return e.tr}
+const trDay=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',timeZone:'UTC'});
+const trMean=(c,k)=>k&&DVC.IDXN[c]?DVC.IDXN[c][k>0?0:1]:'';
+function trBadge(c){const t=trendOf(c);if(!t)return '';const q=TRC[t.k],m=trMean(c,t.k);return `<div class="small trb" title="Daily trend, from closed daily candles"><span class="${q[0]}">● ${q[1][0].toUpperCase()+q[1].slice(1)}</span> <span class="mute">since ${trDay(t.t)}</span></div>${m?`<div class="mute small">${m}</div>`:''}`}
+const trTag=(c,d)=>{const t=trendOf(c);return !t||!t.k?'':t.k===d?' <span class="small" style="color:var(--up)">with daily trend</span>':' <span class="small" style="color:#d9b44a">against daily trend</span>'};
+/* the list above the cards: colour changes on the last 7 closed days, newest first */
+function trRender(box,list){const cut=Math.floor(now()/864e5)*864e5-7*864e5,G=[['Turned green',[],'up'],['Turned red',[],'dn'],['Lost green',[],'warn'],['Left red',[],'warn']],g=[];let n=0;
+  for(const c of list){const t=trendOf(c);if(!t)continue;n++;if(t.k>0)g.push(c);if(t.was==null||t.t<cut)continue;G[t.k>0?0:t.k<0?1:t.was>0?2:3][1].push([c,t])}
+  if(!n){box.hidden=true;return}if(box.hidden){box.hidden=false;if(innerWidth<=760)box.open=false}
+  const one=([c,t])=>`<span class="tri"><b>${c}</b> <span class="mute">${trDay(t.t)}${trMean(c,t.k)?`, ${trMean(c,t.k)}`:''}</span></span>`;
+  const h=`<summary><b>Daily trend flips, last 7 days</b>: <span class="up">${G[0][1].length} turned green</span>, <span class="dn">${G[1][1].length} turned red</span>. <span class="mute">${g.length} of ${n} green now</span></summary>`+G.map(([w,a,k])=>{a.sort((x,y)=>y[1].t-x[1].t||x[0].localeCompare(y[0]));const m=k==='warn'?12:40;return `<div class="trr"><span class="${k}">${w} (${a.length})</span><span>${a.slice(0,m).map(one).join('')||'<span class="mute">none</span>'}${a.length>m?`<span class="mute">and ${a.length-m} more</span>`:''}</span></div>`}).join('')+
+    `<p class="mute small">Read once a day when the daily candle closes (00:00 UTC). Green or red needs the Hull, EMAs and Supertrend to agree, otherwise yellow. It is slow, so use it as background${list.some(isIdx)?'. Green means the index itself is rising, so green on USDT.D or USDC.D is against longs':': green backs longs, red is against them'}.</p>`;
+  if(box._h!==h){box._h=h;const s=box.querySelector('summary');if(s){const t=document.createElement('template');t.innerHTML=h;s.innerHTML=t.content.firstChild.innerHTML;while(s.nextSibling)s.nextSibling.remove();t.content.firstChild.remove();box.append(t.content)}else box.innerHTML=h}}
 const ST_RANK={trig_live:4,trig:4,forming:3,set:2};
 function dvRow(c){const L=dvLv(c),px=dvPx(c),S=[],armed=[],br=[];
   for(const tf of DVC.TFS){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
@@ -1959,8 +1988,10 @@ function dvRender(force){
   const IXV=st.view==='idx';if((st.view!=='div'&&!IXV)||(!force&&now()-DV.rlast<1500))return;DV.rlast=now();
   if(!IXV)dvWkRender();
   const act=!IXV&&DV.o.mode==='active';if(!IXV){$('#dvAct').hidden=!act;$('#dvCards').hidden=$('#dvQuiet').hidden=act}
+  if(!IXV)trRender($('#dvTr'),dvCoins().shown);
   if(act){const {shown}=dvCoins();dvRenderActive(shown);dvLogRender();return}
   const {shown}=dvCoins(),list=IXV?DVC.IDX.concat(IDXS):shown,rows=list.map(dvRow).filter(r=>r.px!=null||(!isIdx(r.c)&&(!DV.uni.bn||dvPrim(r.c))));
+  if(IXV)trRender($('#ixTr'),list);
   if(!IXV)for(const r of rows)for(const s of r.S){if(!s.A||s.state==='set')continue;const x=s.lv[0];DV.cur=r.c;dvAlert(s.state==='trig'||s.state==='trig_live'?s.key+'|T':r.c+'|'+s.tf+'|'+s.side+'|'+s.ta+'|F',`A setup: ${r.c} ${s.tf} ${SIDE(s.side).toLowerCase()} divergence at ${x.name}`,`Level ${dvP(x.p)}. Price ${dvP(r.px)}. ${dvState(s)}.`)}
   const PR=new Map();ptRows(list,true).forEach(p=>(PR.get(p.c)||PR.set(p.c,[]).get(p.c)).push(p));
   for(const r of rows){r.sig=dvSigs(r,PR.get(r.c)||[]);r.form=(PR.get(r.c)||[]).filter(p=>p.k==='form').sort((a,b)=>a.s.gap-b.s.gap);r.old=(PR.get(r.c)||[]).filter(p=>p.k!=='form'&&!PTC.fresh(p.p,p.tf)).sort((a,b)=>b.p.bt-a.p.bt);r.k=DVC.stackOf(r.sig);r.A=r.sig.some(x=>x.A);r.As=r.sig.some(x=>x.A&&!x.fast)}
@@ -1968,8 +1999,8 @@ function dvRender(force){
   /* A setups first (30m and up before 5m and 15m), then most signals with flow, then fewest against. Indexes keep their usual order */
   if(!IXV)busy.sort((a,b)=>(b.A-a.A)||(b.As-a.As)||(!!b.sig.length-!!a.sig.length)||(b.k.w-a.k.w)||(a.k.a-b.k.a)||(b.sig.length?sigRank(b.sig[0]):-1)-(a.sig.length?sigRank(a.sig[0]):-1)||a.c.localeCompare(b.c));
   dvStack($(IXV?'#ixDv':'#dvCards'),(IXV?rows:busy).map(r=>dvCard(r,IXV)));
-  const qt=r=>{DV.cur=r.c;return `<b>${r.c}</b> ${r.px==null?'…':dvP(r.px)}${r.armed.length?` <span class="warn">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`:r.nl?` nearest ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}`};
-  if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction. Discord gets a ping when an index div at a level is about to trigger or has triggered, on 30m and up. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, and DXY from the euro, yen and pound (83% of it), so their wicks and patterns are approximate.';renderIdx();return}
+  const qt=r=>{DV.cur=r.c;const t=trendOf(r.c);return `<b>${r.c}</b>${t?` <span class="${TRC[t.k][0]}" title="Daily trend ${TRC[t.k][1]} since ${trDay(t.t)}">●</span>`:''} ${r.px==null?'…':dvP(r.px)}${r.armed.length?` <span class="warn">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`:r.nl?` nearest ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}`};
+  if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction. Discord gets a ping when an index div at a level is about to trigger or has triggered, on 30m and up. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, and DXY from the euro, yen and pound (83% of it), so their wicks, patterns and daily trend are approximate.';renderIdx();return}
   $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} coin${quiet.length===1?'':'s'} with no signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
   const nS=busy.filter(r=>r.sig.length).length,nA=rows.filter(r=>r.A).length,nM=busy.filter(r=>r.k.clash).length,rec=DV.rec&&DV.rec.t,pr=PAT.rec&&PAT.rec.t;
   $('#dvNote').textContent=`${nS} coins with signals: ${nA} with an A setup, ${nM} mixed. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Forming or older patterns and broken divs are listed but not counted. Any div drops off once RSI closes back through 50 on its timeframe. A broken one also goes when a new div forms there, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
@@ -2003,7 +2034,7 @@ function dvCard(r,ixv){DV.cur=r.c;const c=r.c,S=r.sig,k=r.k,b=S[0],idx=isIdx(c)|
     cnt+=`<div class="small">${k.lean?`flow leans ${k.lean>0?'buying':'selling'}`:'no clear flow'}</div>`}
   if(b&&r.br.length)cnt+=`<div class="mute small">${r.br.length} div${r.br.length>1?'s':''} broke</div>`;
   const inv=DVC.IDXN[c]?`<div class="mute small">up: ${DVC.IDXN[c][0]}</div>`:'';
-  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${r.px==null?'…':dvP(r.px)}</span>${inv}</span><span class="ckb">${b?`${b.A?A_PILL:''}${tag}${sigPill(b)} ${sigTxt(b)}${idx?'':dvWkTag({c,side:b.side})}`:r.br.length?`<span class="mute">No live signals.</span> <span class="pill">${r.br[0].tf} ${SIDE(r.br[0].side)}</span> ${brkTxt(r.br[0])}`:`<span class="mute">No signals.${r.nl?` Nearest level ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}</span>`}</span><span class="ckr">${b&&!isIdx(c)?rr(b):''}</span><span class="ckn">${cnt}</span>`;
+  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${r.px==null?'…':dvP(r.px)}</span>${trBadge(c)}${trMean(c,(trendOf(c)||{}).k)?'':inv}</span><span class="ckb">${b?`${b.A?A_PILL:''}${tag}${sigPill(b)} ${sigTxt(b)}${idx?'':dvWkTag({c,side:b.side})}${trTag(c,b.d)}`:r.br.length?`<span class="mute">No live signals.</span> <span class="pill">${r.br[0].tf} ${SIDE(r.br[0].side)}</span> ${brkTxt(r.br[0])}`:`<span class="mute">No signals.${r.nl?` Nearest level ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}</span>`}</span><span class="ckr">${b&&!isIdx(c)?rr(b):''}</span><span class="ckn">${cnt}</span>`;
   let body='';if(DV.op.has(c)){
     body=S.map(x=>`<li><span class="cki ${(SIGF[x.f]||['mute'])[0]}" aria-hidden="true">${idx?(x.d>0?'▲':'▼'):(SIGF[x.f]||['','…'])[1]}</span><span class="ckb">${x.A?A_PILL:''}${sigPill(x)} ${sigTxt(x)}</span><span class="ckr">${isIdx(c)?'':rr(x)}</span><span class="ckn">${idx?'':sigFl(x)}</span></li>`).join('');
     body+=r.br.map(q=>`<li class="brk"><span class="cki dn" aria-hidden="true">✕</span><span class="ckb"><span class="pill">${q.tf} ${SIDE(q.side)}</span> ${brkTxt(q)}</span><span class="ckr"></span><span class="ckn mute small">not counted, clears in ${q.left} candle${q.left===1?'':'s'}</span></li>`).join('');
