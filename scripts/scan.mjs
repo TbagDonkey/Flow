@@ -171,7 +171,8 @@ async function stackAt(c, t) {
 }
 
 /* triggers since the last run, logged with flow; results of open trades */
-const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
+const keep = x => (x.res === 'run' && x.u || x.tt) > T0 - 90 * DAY;
+const LOG = (old.log || []).filter(keep), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
 for (const k in SENT) if (SENT[k] < T0 - (k.startsWith('3d|') ? 90 : 7) * DAY) delete SENT[k];
 const shown = [...new Set(WATCH.concat(DVC.IDX))];
 /* indexes (crypto and the S&P 500 / XYZ100 perps) have no flow, so they cannot be A setups. They ping by their own rule: a divergence
@@ -187,7 +188,7 @@ for (const c of shown) for (const tf of DVC.TFS) {
     const L = lvOf(c), lv = DVC.near(L, t.pb, t.atr, 1), tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t);
     let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
     let sk = null; if (!isIdx(c)) try { sk = await stackAt(c, t) } catch (er) { }
-    LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), sk, res: 'open', src: 'gh' });
+    LOG.push({ id, c, tf, side: t.side, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0] ? lv[0].name : null, lp: lv[0] ? lv[0].p : null, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), sk, res: 'run', src: 'gh' });
     if (INDEX.has(c)) {
       if (!t.rs && T0 - t.tt < 6 * H && lv[0] && !DVC.FAST.has(tf) && !SENT[id + '|T']) {
         SENT[id + '|T'] = T0; const bull = t.side === 'bull';
@@ -201,17 +202,25 @@ for (const c of shown) for (const tf of DVC.TFS) {
   const last = e.cs[e.sc.nC - 1]; if (last) SEEN[k] = DVC.tfEnd(last.t, tf);
 }
 /* forming divergences at a level, logged apart from the confirmed ones: from the div candle's close, or from the price now when seen while its candle is open (o) */
-const RLOG = (old.rlog || []).filter(x => x.tt > T0 - 90 * DAY), RID = new Set(RLOG.map(x => x.id)), rkey = (c, tf, side, ta) => [c, tf, side, ta].join('|'), RSEEN = old.rseen || T0 - 2 * H;
+const RLOG = (old.rlog || []).filter(keep), RID = new Set(RLOG.map(x => x.id)), rkey = (c, tf, side, ta) => [c, tf, side, ta].join('|'), RSEEN = old.rseen || T0 - 2 * H;
 for (const c of shown) { let L = null; for (const tf of DVC.TFS) {
   const e = CS.get(c + '|' + tf); if (!e) continue; const R = e.sc.reg.filter(t => t.tt > RSEEN && t.tt <= T0);
   for (const side of ['bull', 'bear']) { const s = e.sc.sides[side].setup; if (s && s.state === 'forming') R.push(Object.assign({}, s, { tt: T0, entry: e.cs[e.cs.length - 1].c, atr: e.sc.atr, o: 1 })) }
   for (const t of R) {
     const id = rkey(c, tf, t.side, t.ta) + '|R'; if (RID.has(id)) continue; L = L || lvOf(c); const lv = DVC.near(L, t.pb, t.atr, 1); if (!lv.length) continue; RID.add(id);
     const tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t); let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
-    RLOG.push({ id, c, tf, side: t.side, reg: 1, o: t.o, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0].name, lp: lv[0].p, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'open' });
+    RLOG.push({ id, c, tf, side: t.side, reg: 1, o: t.o, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0].name, lp: lv[0].p, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'run' });
   }
 } }
-for (const x of LOG.concat(RLOG)) { if (x.res !== 'open') continue; const e = CS.get(x.c + '|' + x.tf); if (!e) continue; Object.assign(x, DVC.outcome(e.cs, x, x.tg)) }
+/* entries logged before results were scored by RSI are scored from the start when the scan still finds the same divergence, and dropped when it does not */
+const redo = (x, e) => { if (!x.reg && !e.sc.trig.some(t => t.side === x.side && t.tb === x.tb && t.tt === x.tt)) return false; delete x.mfe; delete x.at; x.res = 'run'; return true };
+for (const L of [LOG, RLOG]) for (let i = L.length - 1; i >= 0; i--) {
+  const x = L[i], e = CS.get(x.c + '|' + x.tf); if (!e) continue;
+  if (!DVC.SCORED.has(x.res) && !redo(x, e)) { L.splice(i, 1); continue }
+  if (x.res === 'run') Object.assign(x, DVC.score(e.cs, x, x));
+}
+/* over the size limit the oldest finished ones go, 5m and 15m first, so slower ones stay until they finish */
+const trim = (L, n) => { for (const f of [x => DVC.FAST.has(x.tf), () => true]) { let d = L.length - n; L = L.filter(x => !(d > 0 && x.res !== 'run' && f(x) && d--)) } return L };
 
 /* divergences at a level right now: the page's top rows, and a Discord ping the first time each forming one is seen as an A setup worth a ping (indexes: see INDEX) */
 const live = [];
@@ -282,6 +291,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: LOG.slice(-3000), rlog: RLOG.slice(-2000), rseen: T0, seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: trim(LOG, 3000), rlog: trim(RLOG, 2000), rseen: T0, seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged confirmed, ${RLOG.length} logged forming, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
