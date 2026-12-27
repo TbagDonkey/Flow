@@ -172,7 +172,7 @@ async function stackAt(c, t) {
 
 /* triggers since the last run, logged with flow; results of open trades */
 const LOG = (old.log || []).filter(x => x.tt > T0 - 90 * DAY), SEEN = old.seen || {}, SENT = old.sent || {}, msgs = [];
-for (const k in SENT) if (SENT[k] < T0 - 7 * DAY) delete SENT[k];
+for (const k in SENT) if (SENT[k] < T0 - (k.startsWith('3d|') ? 90 : 7) * DAY) delete SENT[k];
 const shown = [...new Set(WATCH.concat(DVC.IDX))];
 /* indexes (crypto and the S&P 500 / XYZ100 perps) have no flow, so they cannot be A setups. They ping by their own rule: a divergence
    at a level on 30m and up, once when it fires as regular and once when a close triggers it (in the last 6 hours) */
@@ -255,6 +255,18 @@ await pool(wj, 6, async ([c, tf]) => { if (Date.now() - T0 > 5 * MIN) return; co
 for (const x of old.d3 || []) if (x.w && more.includes(x.c) && !wdone.has(x.c + '|' + x.tf)) D3.push(x);
 for (const k in wide.at) if (!more.includes(k.split('|')[0])) delete wide.at[k];
 console.log(`3 drives: ${D3.length} on the list, ${more.length} more coins, ${wdone.size} of ${wj.length} of their charts read`);
+
+/* 3 drive pings for the watchlist and indexes on every timeframe: regular while the third peak is new, close when a candle has confirmed it, once each */
+let n3 = 0;
+for (const x of D3) {
+  const cl = x.k === 'conf'; if (x.w || (!cl && x.k !== 'third')) continue; const ms = DVC.TF[x.tf].ms, bull = x.side === 'bull', rk = ['3d', x.c, x.tf, x.side, x.d[1].t, 'R'].join('|'), key = cl ? '3d|' + x.c + '|' + x.id : rk;
+  if (SENT[key] || (cl ? T0 - x.at > 3 * H : T0 - DVC.tfEnd(x.d[2].pt, x.tf) > 3 * ms)) continue; SENT[key] = T0; n3++;
+  const far = Math.abs(x.stop / x.px - 1) * 100, rsi = `RSI ${x.d.map(d => Math.round(d.r)).join(', ')}`, w = bull ? 'below' : 'above';
+  msgs.push(`${bull ? '🟢' : '🔴'} **${INDEX.has(x.c) ? 'INDEX ' : ''}${x.c} ${x.tf} ${bull ? 'bullish' : 'bearish'} 3 DRIVE, ${cl ? 'CLOSE' : 'REGULAR'}**\n` + (cl
+    ? `${SENT[rk] ? 'Pinged earlier as regular. ' : ''}Third peak confirmed at ${fmt(x.c, x.entry)}, ${mins(T0 - x.at)} ago\nPrice ${fmt(x.c, x.px)} · Stop ${w} ${fmt(x.c, x.stop)} (${far.toFixed(1)}% away) · ${rsi}`
+    : `Third ${bull ? 'low' : 'high'} at ${fmt(x.c, x.stop)}, no close yet, so it can still vanish\nPrice ${fmt(x.c, x.px)} · Candle closes in ${mins(x.closeAt - T0)} · ${rsi}`));
+}
+console.log(`3 drive pings: ${n3}`);
 
 /* Discord */
 const HOOK = process.env.DISCORD_WEBHOOK;
