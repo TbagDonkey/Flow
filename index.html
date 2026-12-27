@@ -2151,7 +2151,9 @@ async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;const wn=WK.n;
   const hi=st.view==='hi',lim=hi&&!DV.o.alert&&!DV.o.drAl;
   try{await dvUni();const ix=ixOn();if((st.view==='dr'?drTop():DV.o.uni)==='top'||ix)await scCG();if(ix)await dvGlobal();
     const {all}=dvCoins(),big=all.length>120,one=OWNTF[st.view]&&st.view!=='idx'?tfOne(st.view):'all';let jobs=[];
-    for(const tf of DVC.TFS)for(const c of all){const k=c+'|'+tf;if(dvDue(c,tf,DV.cs.get(k),big))jobs.push([c,tf])}
+    for(const tf of DVC.TFS)for(const c of all){const k=c+'|'+tf;const e=DV.cs.get(k);
+      /* the market read on Highlights shows the price now, so its 5m candles are re-read every minute */
+      if(dvDue(c,tf,e,big)||(hi&&tf==='5m'&&hiNeeds(c,tf)&&now()-e.t>6e4))jobs.push([c,tf])}
     /* 5m comes first: once those are in, the Indexes windows need not wait for the rest. A timeframe picked on Scanner or 3 drives goes before it */
     if(one!=='all')jobs=jobs.filter(j=>j[1]===one).concat(jobs.filter(j=>j[1]!==one));
     if(hi){const N=j=>hiNeeds(j[0],j[1]);jobs=jobs.filter(N).concat(lim?[]:jobs.filter(j=>!N(j)))}
@@ -3774,10 +3776,10 @@ const hiHave=tf=>{const L=hiCoins().filter(c=>dvPrim(c));if(!DV.uni.bn||!L.lengt
   const dv=c=>{const e=DV.cs.get(c+'|'+tf),l=e&&e.cs[e.cs.length-1];return l&&DVC.tfEnd(l.t,tf)>now()-3e5};
   return L.filter(dv).length/L.length};
 function hiMarket(){const w=HIP[HI.per].w,o={bits:[]};
-  const e=DV.cs.get('BTC|5m'),p=e&&e.cs.length&&csAgo(e,3e5,w*36e5);if(p>0&&now()-e.t<9e5){const c=e.cs[e.cs.length-1].c;o.bits.push(['Bitcoin','$'+Math.round(c).toLocaleString('en-US'),hiPct((c/p-1)*100),hiTn((c/p-1)*100)])}
-  if(IX.c&&now()-IX.t<12e5){IX.w=w;ixShort();const r=ixRead(w);if(r.ok){o.head=r.short;o.cls=r.cls;const z=(k,n)=>{const c=ixCh(k,w);if(c)o.bits.push([n,'',hiPct(c.p),hiTn(c.p)])};z('TOTAL','Whole market');z('TOTAL3','Alts');
+  const e=DV.cs.get('BTC|5m'),p=e&&e.cs.length&&csAgo(e,3e5,w*36e5);if(p>0&&now()-e.t<18e4){const c=e.cs[e.cs.length-1].c;o.bits.push(['Bitcoin','$'+Math.round(c).toLocaleString('en-US'),hiPct((c/p-1)*100),hiTn((c/p-1)*100)])}
+  if(o.bits.length&&IX.c&&now()-IX.t<12e5){IX.w=w;ixShort();const r=ixRead(w);if(r.ok){o.head=r.short;o.cls=r.cls;const z=(k,n)=>{const c=ixCh(k,w);if(c)o.bits.push([n,'',hiPct(c.p),hiTn(c.p)])};z('TOTAL','Whole market');z('TOTAL3','Alts');
     const d=ixCh('BTC.D',w);if(d)o.bits.push(['BTC dominance','',(d.a>0?'+':'')+d.a.toFixed(2)+' pts',''])}}
-  o.ready=!!o.head;return o}
+  o.ready=!!o.head&&o.bits.some(b=>b[0]==='Bitcoin');return o}
 function hiSpot(){const w=HIP[HI.per].sp,W=SCW[w],d=SC.C[w],o={buy:[],sell:[],by:new Map(),E:d&&d.E,ready:false};if(SC.win!==w||!d||now()-d.E>(W.st||W.h*60)*6e4+6e5)return o;
   o.ready=!(SC.L&&SC.L.w===w&&SC.L.E===d.E);
   for(const x of scUniverse()){if(SC_SKIP.has(x.s)||/^(EUR|TRY|GBP|BRL|AEUR|EURI|XUSD)$/.test(x.s))continue;const q=d.M.get(x.s);if(!q||q.st!=='ok'||q.buy==null)continue;/* a stablecoin the name filter missed */if(Math.abs(q.c-1)<.03&&Math.abs(q.c/q.o-1)<.002)continue;const v={c:x.s,buy:q.buy,net:q.net,x:q.v>0&&q.norm>0?q.v/q.norm:null};o.by.set(x.s,v);if(q.tot<150e3*Math.sqrt(W.h))continue;
