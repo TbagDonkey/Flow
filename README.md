@@ -6,7 +6,7 @@ Open `index.html` in a browser. No API keys needed.
 
 ## Timeframes
 
-The timeframe picker at the top drives the whole Coin tab, the Watchlist and the Top 500 windows. On Scanner, 3 drives, Patterns and Indexes (the signals per index) it shows All or one timeframe, offers only the ones that tab reads, and each tab keeps its own choice. It filters what is shown; scans, logs and alerts always cover every timeframe. Columns that do not follow the picker show 30m, 4h, 12h, 24h and 7d.
+The timeframe picker at the top drives the whole Coin tab, the Watchlist and the Top 500 windows. On Scanner, 3 drives, Patterns (with its results log) and Indexes it shows All or one timeframe, offers only the ones that tab reads, and each tab keeps its own choice. On Indexes it also sets the window of the risk on / off read: All reads 24h, 1d 24h, 1w 7d and 1M 30d. It filters what is shown; scans, logs and alerts always cover every timeframe. Columns that do not follow the picker show 30m, 4h, 12h, 24h and 7d.
 
 ## Coin sheet
 
