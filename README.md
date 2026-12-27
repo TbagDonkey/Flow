@@ -44,6 +44,10 @@ RSI divergences (5m to 1M) into POCs and key levels, as a live list of the watch
 
 Three pushes to a new price high on three lower RSI peaks (lows and rising RSI for bullish), with no RSI close through 50 from the first to the third, on every timeframe from 5m to 1M. **Forming** fires as soon as the third peak shows, **Confirmed** when a candle close confirms it. Shows both as a list, one row per setup with its stop past the third peak and a chart that opens on tap, coins with two in, and recently finished ones. Covers the watchlist, the Top 500 with $5M+ volume, stocks and indexes. Coins and indexes are read live; stocks come from the GitHub scanner, which saves them as `d3` in `scan.json`, with the other coins on 4h and up so the list fills quickly. The scanner also posts watchlist coins and indexes to Discord, every timeframe, once as forming and once as confirmed. The code is `drives` in the `DVCORE` block, with its settings in `D3`.
 
+## Highlights tab
+
+A one-page brief that updates itself while open, with an Hour or Day switch: the market read from Indexes, most bought and most sold on spot, setups to watch, and daily trend flips. Share draws it as an image with the UTC time on it and opens the device's share menu; where pictures cannot be shared it offers save and copy. Sections still loading or out of date are left out of the image. The page and the image are both made from one object (`hiModel`). It reads only the candles it shows (`hiNeeds`), unless browser alerts are on.
+
 ## Patterns tab
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
