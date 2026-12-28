@@ -54,6 +54,8 @@ A one-page brief that updates itself while open, for the timeframe picked (15m, 
 
 Share on the Coin tab (or on a Scanner card) draws the coin as one image on the picked timeframe: flow, chart, signals, levels, divergences, patterns and positioning, numbers and short labels only. It waits for the coin's other timeframes and levels to load, and names anything it had to leave out (`ovWait`, `ovModel`, `ovDraw`).
 
+The Watchlist, Top 500, Scanner, 3 drives, Patterns and Indexes tabs each have a Share button that draws the list on screen, with its filters, sort and timeframe, as one image in the same look (`SRB` holds a builder per list, `srDraw` draws them all). Long lists stop at 15 to 25 rows and say how many more there are. If candles are still loading after 30 seconds the image says so. All shared images leave out stops, targets and results.
+
 ## Patterns tab
 
 Chart patterns on 2h, 4h, 12h, 1D and 1W for the watchlist or the Top 500 ($5M+ volume), from the TradingView script "All Chart Patterns": breaking now, confirmed and forming, each with its break level, stop, half target, full target and reward for risk.
