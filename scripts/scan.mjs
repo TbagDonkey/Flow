@@ -270,6 +270,7 @@ console.log(`3 drives: ${D3.length} on the list, ${more.length} more coins, ${wd
 /* log of divergences on stretched coins with each turning sign at that moment, to learn which signs are worth anything. No pings.
    f = forming (else confirmed), x = the leg's most extreme RSI, s = sign: 1 showing, 0 not; signs without data are left out,
    oi = the biggest open interest drop in %, v = version of the sign rules (older entries are dropped).
+   s.near = at a level (lvl, lp), watchlist only, as POCs are kept for the watchlist.
    Watchlist: every timeframe, stretched as the page reads it. Other coins: 4h and up, when that chart itself is past 80 / 20 */
 const TLOG = (old.tlog || []).filter(x => x.v === 2 && keep(x)), TID = new Set(TLOG.map(x => x.id)), FUND = new Map(), tq = [];
 try { const [m, cx] = await J('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'flow-scanner' }, body: JSON.stringify({ type: 'metaAndAssetCtxs' }) }); m.universe.forEach((u, i) => { const f = cx[i] && +cx[i].funding; if (Number.isFinite(f)) FUND.set(u.name, f * 800) }) } catch (e) { }
@@ -285,8 +286,9 @@ let tDone = 0;
 await pool(tq, 4, async ({ id, c, tf, side, e, t, f, n, w, x }) => {
   if (Date.now() - T0 > 6 * MIN) return;
   const y = syms(c), X = await DVC.turnData(J, HO, c, e.cs, n, tf, y), pocs = !w && !!LV[c] && Object.keys(LV[c]).length > 0;
-  const s = {}; let oi; for (const g of DVC.turnSigns(e.cs, n, tf, side, { L: w ? [] : lvOf(c), pocs, f8: await fundOf(y), X })) { if (g.v != null) s[g.k] = g.v; if (g.k === 'flush') oi = g.x }
-  TLOG.push({ v: 2, id, c, tf, side, oi, f: f || undefined, w, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, x: +(side === 'bull' ? 100 - x : x).toFixed(1), s, res: 'run' }); tDone++;
+  const L = w ? [] : lvOf(c), at = DVC.atLevel(L, t.pb, t.atr || e.sc.atr, 1, pocs), s = {}; if (at.v != null) s.near = at.v;
+  let oi; for (const g of DVC.turnSigns(e.cs, n, tf, side, { L, pocs, f8: await fundOf(y), X })) { if (g.v != null) s[g.k] = g.v; if (g.k === 'flush') oi = g.x }
+  TLOG.push({ v: 2, id, c, tf, side, oi, lvl: at.l ? at.l.name : undefined, lp: at.l ? at.l.p : undefined, f: f || undefined, w, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, x: +(side === 'bull' ? 100 - x : x).toFixed(1), s, res: 'run' }); tDone++;
 });
 for (const x of TLOG) { if (x.res !== 'run') continue; const k = x.c + '|' + x.tf, e = CS.get(k) || WC.get(k); if (e) Object.assign(x, DVC.score(e.cs, x, x)) }
 console.log(`stretched log: ${tDone} of ${tq.length} new, ${TLOG.length} in all`);
