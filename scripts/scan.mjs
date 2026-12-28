@@ -259,11 +259,36 @@ if (T0 - wide.t > DAY) try {
 } catch (e) { console.log('wide list', e.message) }
 const more = wide.a.filter(c => !shown.includes(c) && prim(c)), wj = [], wdone = new Set();
 for (const tf of ['4h', '12h', '1d', '1w', '1M']) for (const c of more) if (!(wide.at[c + '|' + tf] > T0)) wj.push([c, tf]);
+/* their charts read this run, for the stretched log below */
+const WC = new Map();
 await pool(wj, 6, async ([c, tf]) => { if (Date.now() - T0 > 5 * MIN) return; const k = c + '|' + tf, have = CS.get(k), p = prim(c), cs = have ? have.cs : await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m); if (!cs.length) return;
-  d3of(c, tf, cs, 1); wdone.add(k); wide.at[k] = DVC.tfEnd(cs[cs.length - 1].t, tf) });
+  d3of(c, tf, cs, 1); if (!have && cs.length > 20) WC.set(k, { cs, v: p.v, sc: DVC.divScan(cs, tf) }); wdone.add(k); wide.at[k] = DVC.tfEnd(cs[cs.length - 1].t, tf) });
 for (const x of old.d3 || []) if (x.w && more.includes(x.c) && !wdone.has(x.c + '|' + x.tf)) D3.push(x);
 for (const k in wide.at) if (!more.includes(k.split('|')[0])) delete wide.at[k];
 console.log(`3 drives: ${D3.length} on the list, ${more.length} more coins, ${wdone.size} of ${wj.length} of their charts read`);
+
+/* log of divergences on stretched coins with each turning sign at that moment, to learn which signs are worth anything. No pings.
+   f = forming (else confirmed), x = the leg's most extreme RSI, s = sign: 1 showing, 0 not; signs without data are left out.
+   Watchlist: every timeframe, stretched as the page reads it. Other coins: 4h and up, when that chart itself is past 80 / 20 */
+const TLOG = (old.tlog || []).filter(keep), TID = new Set(TLOG.map(x => x.id)), FUND = new Map(), tq = [];
+try { const [m, cx] = await J('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'flow-scanner' }, body: JSON.stringify({ type: 'metaAndAssetCtxs' }) }); m.universe.forEach((u, i) => { const f = cx[i] && +cx[i].funding; if (Number.isFinite(f)) FUND.set(u.name, f * 800) }) } catch (e) { }
+const fundOf = async y => { if (y.hl && FUND.has(y.hl)) return FUND.get(y.hl); if (!y.okx) return null; try { const r = await J('https://www.okx.com/api/v5/public/funding-rate?instId=' + y.okx), d = r.data[0], hrs = (+d.nextFundingTime - +d.fundingTime) / H; return Number.isFinite(+d.fundingRate) && d.fundingRate !== '' ? +d.fundingRate * 100 * 8 / (hrs > 0 ? hrs : 8) : null } catch (e) { return null } };
+const tScan = (c, tf, e, side, w) => {
+  const R = e.sc.trig.filter(t => !t.rs).map(t => [t, 0, t.it + 1]).concat(e.sc.reg.map(t => [t, 1, t.ib + 1])).filter(([t]) => t.side === side && t.tt <= T0 && T0 - t.tt < 2 * H), s = e.sc.sides[side].setup, x = e.sc.ext[side];
+  if (s && s.state === 'forming') R.push([Object.assign({}, s, { tt: T0, entry: e.cs[e.cs.length - 1].c }), 1, e.sc.nC]);
+  if (x) for (const [t, f, n] of R) { const id = [c, tf, side, e.cs[t.ia].t, f ? 'F' : 'C'].join('|'); if (!TID.has(id)) { TID.add(id); tq.push({ id, c, tf, side, e, t, f, n, w, x: x.x }) } }
+};
+for (const c of WATCH) { if (INDEX.has(c) || DVC.STK.has(c)) continue; for (const side of ['bull', 'bear']) if (DVC.stretchOf(DVC.TFS.map(tf => { const e = CS.get(c + '|' + tf); return [tf, e && e.sc] }), side)) for (const tf of DVC.TFS) { const e = CS.get(c + '|' + tf); if (e) tScan(c, tf, e, side) } }
+for (const [k, e] of WC) { const [c, tf] = k.split('|'); for (const side of ['bull', 'bear']) { const x = e.sc.ext[side]; if (x && x.x >= DVC.ST.hot) tScan(c, tf, e, side, 1) } }
+let tDone = 0;
+await pool(tq, 4, async ({ id, c, tf, side, e, t, f, n, w, x }) => {
+  if (Date.now() - T0 > 6 * MIN) return;
+  const y = syms(c), X = await DVC.turnData(J, HO, c, e.cs, n, tf, y), pocs = !w && !!LV[c] && Object.keys(LV[c]).length > 0;
+  const s = {}; for (const g of DVC.turnSigns(e.cs, n, tf, side, { L: w ? [] : lvOf(c), pocs, f8: await fundOf(y), X })) if (g.v != null) s[g.k] = g.v;
+  TLOG.push({ id, c, tf, side, f: f || undefined, w, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, x: +(side === 'bull' ? 100 - x : x).toFixed(1), s, res: 'run' }); tDone++;
+});
+for (const x of TLOG) { if (x.res !== 'run') continue; const k = x.c + '|' + x.tf, e = CS.get(k) || WC.get(k); if (e) Object.assign(x, DVC.score(e.cs, x, x)) }
+console.log(`stretched log: ${tDone} of ${tq.length} new, ${TLOG.length} in all`);
 
 /* 3 drive pings for the watchlist and indexes on every timeframe: forming while the third peak is new, confirmed on a candle close, once each */
 let n3 = 0;
@@ -291,6 +316,6 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
-fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: trim(LOG, 3000), rlog: trim(RLOG, 2000), rseen: T0, seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
+fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: trim(LOG, 3000), rlog: trim(RLOG, 2000), rseen: T0, tlog: trim(TLOG, 2000), seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged confirmed, ${RLOG.length} logged forming, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
