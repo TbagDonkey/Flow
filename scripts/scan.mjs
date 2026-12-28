@@ -211,7 +211,7 @@ for (const c of shown) { let L = null; for (const tf of DVC.TFS) {
   for (const t of R) {
     const id = rkey(c, tf, t.side, t.ta) + '|R'; if (RID.has(id)) continue; L = L || lvOf(c); const lv = DVC.near(L, t.pb, t.atr, 1); if (!lv.length) continue; RID.add(id);
     const tg = DVC.target(isIdx(c) ? L : lvOf(c, false), t); let fo = null; if (!isIdx(c)) try { fo = await DVC.flow(J, HO, c, t, e.cs, syms(c)) } catch (er) { }
-    RLOG.push({ id, c, tf, side: t.side, reg: 1, o: t.o, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0].name, lp: lv[0].p, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'run' });
+    RLOG.push({ id, c, tf, side: t.side, reg: 1, o: t.o, tb: t.tb, tt: t.tt, pb: t.pb, entry: t.entry, atr: t.atr, lvl: lv[0].name, lp: lv[0].p, tg: tg ? tg.p : null, tgn: tg ? tg.name : null, fv: fo ? fo.verdict : 'unknown', fc: fo ? fo.c.map(x => [x.k, x.v]) : [], cvd: fo ? !!fo.cvd : false, wk: DVC.wkFit(wk, c, t.side), res: 'run' });
   }
 } }
 /* entries logged before results were scored by RSI are scored from the start when the scan still finds the same divergence, and dropped when it does not */
