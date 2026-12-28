@@ -1,5 +1,6 @@
 /* Divergence scanner for the Scanner tab, run by .github/workflows/scan.yml every 5 minutes (GitHub often runs it less often).
    Usage: node scripts/scan.mjs <dir>. Reads and writes <dir>/scan.json (the `scan` branch), which index.html loads.
+   The full stretched and 3 drives logs are in <dir>/logs.json, which the page does not load.
    It scans the watchlist and the indexes on 5m to 1M for RSI divergences, keeps POCs per exchange for the watchlist
    (built once from 2023-09-01, then topped up each day), logs every trigger with its flow reading and result, and posts to
    Discord when a coin has an A setup (a divergence at a level with flow backing it), if the repo has a DISCORD_WEBHOOK secret.
@@ -16,6 +17,7 @@ const WATCH = (html.match(/const WATCH='([^']+)'/) || [, ''])[1].split(' ').filt
 const SRC = {}, sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
 let old = {}; try { old = JSON.parse(fs.readFileSync(path.join(OUT, 'scan.json'), 'utf8')) } catch (e) { }
+let logs = {}; try { logs = JSON.parse(fs.readFileSync(path.join(OUT, 'logs.json'), 'utf8')) } catch (e) { }
 
 /* fetch with a timeout, one retry on 429 / timeout; failures are noted per host for the page's footer */
 const hostOf = u => { try { return new URL(u).host } catch (e) { return '?' } };
@@ -273,7 +275,7 @@ console.log(`3 drives: ${D3.length} on the list, ${more.length} more coins, ${wd
    s.near = at a level (lvl, lp), watchlist only, as POCs are kept for the watchlist.
    rs = strength vs BTC (rank r of n, k = 1 strong / -1 weak), s.str = strong and oversold, or weak and overbought.
    Watchlist: every timeframe, stretched as the page reads it. Other coins: 4h and up, when that chart itself is past 80 / 20 */
-const TLOG = (old.tlog || []).filter(x => x.v === 2 && keep(x)), TID = new Set(TLOG.map(x => x.id)), FUND = new Map(), tq = [];
+const TLOG = (logs.tlog || old.tlog || []).filter(x => x.v === 2 && keep(x)), TID = new Set(TLOG.map(x => x.id)), FUND = new Map(), tq = [];
 try { const [m, cx] = await J('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'flow-scanner' }, body: JSON.stringify({ type: 'metaAndAssetCtxs' }) }); m.universe.forEach((u, i) => { const f = cx[i] && +cx[i].funding; if (Number.isFinite(f)) FUND.set(u.name, f * 800) }) } catch (e) { }
 const fundOf = async y => { if (y.hl && FUND.has(y.hl)) return FUND.get(y.hl); if (!y.okx) return null; try { const r = await J('https://www.okx.com/api/v5/public/funding-rate?instId=' + y.okx), d = r.data[0], hrs = (+d.nextFundingTime - +d.fundingTime) / H; return Number.isFinite(+d.fundingRate) && d.fundingRate !== '' ? +d.fundingRate * 100 * 8 / (hrs > 0 ? hrs : 8) : null } catch (e) { return null } };
 const tScan = (c, tf, e, side, w) => {
@@ -296,6 +298,18 @@ await pool(tq, 4, async ({ id, c, tf, side, e, t, f, n, w, x }) => {
 });
 for (const x of TLOG) { if (x.res !== 'run') continue; const k = x.c + '|' + x.tf, e = CS.get(k) || WC.get(k); if (e) Object.assign(x, DVC.score(e.cs, x, x)) }
 console.log(`stretched log: ${tDone} of ${tq.length} new, ${TLOG.length} in all`);
+
+/* log of 3 drives and how each did, scored like the divergences: from the confirming close, or for forming ones (f) from the price when
+   first seen, against a stop past the third peak. Finished ones still on the list are added too, so those that came and went between two
+   runs are not missed. n = drives in the run, w = not on the watchlist, tb = the third peak. Lists carried over from an earlier run are left out */
+const DLOG = (logs.dlog || []).filter(keep), DID = new Set(DLOG.map(x => x.id)); let dNew = 0;
+for (const x of D3) {
+  if (x.k === 'two' || x.rt < T0) continue; const f = x.k === 'third', tt = f ? x.rt : x.at, id = [x.c, x.tf, x.side, f ? x.d[1].t : x.t0, f ? 'F' : x.d[2].t + '|C'].join('|');
+  if (DID.has(id) || tt < T0 - 90 * DAY) continue; DID.add(id); dNew++;
+  DLOG.push({ id, c: x.c, tf: x.tf, side: x.side, f: f ? 1 : undefined, w: x.w, n: x.n, tb: x.d[2].pt, tt, pb: x.stop, entry: f ? x.px : x.entry, res: 'run' });
+}
+for (const x of DLOG) { if (x.res !== 'run') continue; const k = x.c + '|' + x.tf, e = CS.get(k) || WC.get(k); if (e) Object.assign(x, DVC.score(e.cs, x, x)) }
+console.log(`3 drives log: ${dNew} new, ${DLOG.length} in all`);
 
 /* 3 drive pings for the watchlist and indexes on every timeframe: forming while the third peak is new, confirmed on a candle close, once each */
 let n3 = 0;
@@ -323,6 +337,7 @@ if (HOOK && msgs.length) {
   }
 } else SRC.Discord = HOOK ? 'nothing to send' : 'left for pattern-scanner to post';
 
+fs.writeFileSync(path.join(OUT, 'logs.json'), JSON.stringify({ v: 1, t: T0, tlog: trim(TLOG, 20000), dlog: trim(DLOG, 20000) }));
 fs.writeFileSync(path.join(OUT, 'scan.json'), JSON.stringify({ v: 1, t: T0, src: SRC, g, cg, wk, fx, stab, lv: LV, log: trim(LOG, 3000), rlog: trim(RLOG, 2000), rseen: T0, tlog: trim(TLOG, 2000), seen: SEEN, sent: SENT, outbox: OUTBOX, live, d3: D3, wide }));
 console.log('sources', JSON.stringify(SRC));
 console.log(`scan.json ${(fs.statSync(path.join(OUT, 'scan.json')).size / 1024).toFixed(0)} KB: ${live.length} at a level, ${LOG.length} logged confirmed, ${RLOG.length} logged forming, ${msgs.length} Discord messages, ${((Date.now() - T0) / 1000).toFixed(0)}s`);
