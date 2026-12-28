@@ -271,7 +271,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
     <div>
       <div class="vl"><b>Market regime</b><span id="ixAge" class="small"></span></div>
       <h1 id="ixHead" class="flat">Loading market indexes…</h1>
-      <p id="ixSub">Where money is moving across crypto: into Bitcoin, into alts, or out to stablecoins.</p>
+      <p id="ixSub"></p>
     </div>
     <ul class="why" id="ixWhy"></ul>
   </section>
@@ -283,7 +283,6 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
     <p class="small" id="ixTfN" style="margin:0 0 10px"></p>
     <details id="ixTr" class="trp" open hidden></details>
     <div id="ixDv" class="cks"></div>
-    <div class="about"><h2>About this tab</h2><p>Change columns: market caps and ratios in %, dominance in percentage points (hover for the % move). The Reading column follows the timeframe picker at the top; All reads the last 24h.</p><p id="ixNote"></p><p id="ixDvNote"></p><p><b>Daily trend.</b> Read once a day when the daily candle closes (00:00 UTC). Green or red needs the Hull, EMAs and Supertrend to agree, otherwise yellow. It is slow, so use it as background. Green means the index itself is rising, so green on USDT.D or USDC.D is against longs.</p></div>
   </section>
 </main>
 <main id="vHi" hidden>
@@ -1520,23 +1519,23 @@ function renderLog(all){
 const IX={c:null,t:0,last:0,busy:false,err:null,sup:null,supT:0,w:24,s:null,r:LS.get('ixr',24),sel:LS.get('ixs','USDT.D+USDC.D'),H:LS.get('ixh',[]),hv:null};
 const IXD=[
   {g:'Market caps'},
-  {k:'TOTAL',n:'Total crypto market cap',u:'usd',f:c=>c.T,m:['Money coming into crypto','Money leaving crypto']},
-  {k:'TOTAL2',n:'Total excluding BTC',u:'usd',f:c=>c.T-c.btc,m:['Alts plus ETH being bid','Alts plus ETH being sold']},
-  {k:'TOTAL3',n:'Total excluding BTC and ETH',u:'usd',f:c=>c.T-c.btc-c.eth,m:['Alts being bid','Alts being sold']},
-  {k:'OTHERS',n:'Total excluding the top 10',u:'usd',f:c=>c.T-c.top10,m:['Small caps being bid','Small caps being sold']},
-  {g:'Dominance (share of total)'},
-  {k:'BTC.D',n:'Bitcoin dominance',u:'d',f:c=>c.btc/c.T*100,m:['Money crowding into Bitcoin','Money rotating out of Bitcoin']},
-  {k:'ETH.D',n:'Ether dominance',u:'d',f:c=>c.eth/c.T*100,m:['ETH outpacing the market','ETH lagging the market']},
-  {k:'SOL.D',n:'Solana dominance',u:'d',f:c=>c.sol/c.T*100,m:['SOL outpacing the market','SOL lagging the market']},
-  {k:'OTHERS.D',n:'Share outside the top 10',u:'d',f:c=>(c.T-c.top10)/c.T*100,m:['Small caps outperforming: alt appetite','Small caps underperforming']},
+  {k:'TOTAL',u:'usd',f:c=>c.T,m:['Money coming into crypto','Money leaving crypto']},
+  {k:'TOTAL2',u:'usd',f:c=>c.T-c.btc,m:['Alts plus ETH being bid','Alts plus ETH being sold']},
+  {k:'TOTAL3',u:'usd',f:c=>c.T-c.btc-c.eth,m:['Alts being bid','Alts being sold']},
+  {k:'OTHERS',u:'usd',f:c=>c.T-c.top10,m:['Small caps being bid','Small caps being sold']},
+  {g:'Dominance'},
+  {k:'BTC.D',u:'d',f:c=>c.btc/c.T*100,m:['Money crowding into Bitcoin','Money rotating out of Bitcoin']},
+  {k:'ETH.D',u:'d',f:c=>c.eth/c.T*100,m:['ETH outpacing the market','ETH lagging the market']},
+  {k:'SOL.D',u:'d',f:c=>c.sol/c.T*100,m:['SOL outpacing the market','SOL lagging the market']},
+  {k:'OTHERS.D',u:'d',f:c=>(c.T-c.top10)/c.T*100,m:['Small caps outperforming: alt appetite','Small caps underperforming']},
   {g:'Stablecoins (rising = risk off)'},
-  {k:'USDT.D',n:'Tether dominance',u:'d',inv:1,f:c=>c.usdt/c.T*100,m:['Money parking in USDT: risk off','USDT being spent: risk on']},
-  {k:'USDC.D',n:'USDC dominance',u:'d',inv:1,f:c=>c.usdc/c.T*100,m:['Money parking in USDC: risk off','USDC being spent: risk on']},
-  {k:'USDT.D+USDC.D',n:'Stablecoin share',u:'d',inv:1,f:c=>(c.usdt+c.usdc)/c.T*100,m:['Money hiding in stables: risk off','Stables being deployed: risk on']},
+  {k:'USDT.D',u:'d',inv:1,f:c=>c.usdt/c.T*100,m:['Money parking in USDT: risk off','USDT being spent: risk on']},
+  {k:'USDC.D',u:'d',inv:1,f:c=>c.usdc/c.T*100,m:['Money parking in USDC: risk off','USDC being spent: risk on']},
+  {k:'USDT.D+USDC.D',u:'d',inv:1,f:c=>(c.usdt+c.usdc)/c.T*100,m:['Money hiding in stables: risk off','Stables being deployed: risk on']},
   {g:'Ratios'},
-  {k:'OTHERS/BTC',n:'Small caps priced in BTC',u:'btc',f:c=>c.bp?(c.T-c.top10)/c.bp:null,m:['Small caps beating Bitcoin','Small caps losing to Bitcoin']},
-  {k:'ETH/BTC',n:'Ether priced in BTC',u:'r',f:c=>c.bp&&c.ep?c.ep/c.bp:null,m:['ETH beating Bitcoin','ETH losing to Bitcoin']},
-  {k:'BTC/GOLD',n:'Bitcoin in ounces of gold (PAXG)',u:'oz',f:c=>c.bp&&c.gp?c.bp/c.gp:null,m:['Bitcoin beating gold','Gold beating Bitcoin']}
+  {k:'OTHERS/BTC',u:'btc',f:c=>c.bp?(c.T-c.top10)/c.bp:null,m:['Small caps beating Bitcoin','Small caps losing to Bitcoin']},
+  {k:'ETH/BTC',u:'r',f:c=>c.bp&&c.ep?c.ep/c.bp:null,m:['ETH beating Bitcoin','ETH losing to Bitcoin']},
+  {k:'BTC/GOLD',u:'oz',f:c=>c.bp&&c.gp?c.bp/c.gp:null,m:['Bitcoin beating gold','Gold beating Bitcoin']}
 ];
 const IXK=IXD.filter(d=>d.k),IXM=Object.fromEntries(IXK.map(d=>[d.k,d])),IXW=[.5,4,12,24,168],IXL={.5:'30m',4:'4h',12:'12h',24:'24h',168:'7d',[1/12]:'5m',.25:'15m',1:'1h',2:'2h',720:'30d'};
 /* the window the read covers for each choice of the timeframe picker, in hours. TH = moves that count as real over that window, d in points, p in % */
@@ -1638,12 +1637,11 @@ function renderIdx(){
     return d.u==='d'?`<td class="n ${tn(c.a)}" style="${hl}" title="${pct(c.p,2)} over ${IXL[h]}">${(c.a>0?'+':'')+c.a.toFixed(Math.abs(c.a)<.1?3:2)}</td>`:`<td class="n ${tn(c.p)}" style="${hl}" title="${d.u==='usd'?sUsd(c.a)+' ':''}over ${IXL[h]}">${pct(c.p,2)}</td>`};
   const read=d=>{const c=ixCh(d.k,w);if(!c)return '<td></td>';const big=d.u==='d'?Math.abs(c.a)>=(d.k==='BTC.D'||d.inv?TH.d:TH.d/3):Math.abs(c.p)>=TH.p/2;if(!big)return '<td class="small mute">Flat</td>';const upish=c.a>0,good=d.inv?!upish:upish;return `<td class="small" style="white-space:normal;min-width:200px"><span class="${good?'up':'dn'}">${d.m[upish?0:1]}</span></td>`};
   $('#ixT').innerHTML='<thead><tr><th>Index</th><th class="n">Value</th>'+cols.map(h=>`<th class="n">${IXL[h]}</th>`).join('')+'<th>Reading ('+wl+')</th></tr></thead><tbody>'+
-    IXD.map(d=>d.g?`<tr style="cursor:default"><td colspan="${cols.length+3}" class="small mute" style="padding-top:14px">${d.g}</td></tr>`:`<tr data-ix="${d.k}" style="cursor:default"><td><b>${d.k}</b> <span class="mute small">${d.n}</span></td><td class="n">${fIx(d,IX.c.V[0][d.k])}</td>${cols.map(h=>cc(d,h)).join('')}${read(d)}</tr>`).join('')+
-    `<tr style="cursor:default"><td colspan="${cols.length+3}" class="small mute" style="padding-top:14px">Stock market (Hyperliquid index perps)</td></tr>`+
-    [['SP500','S&amp;P 500'],['XYZ100','Top 100 US non-financial stocks']].map(([k,n])=>{const s=stkIx(k);if(!s)return `<tr style="cursor:default"><td><b>${k}</b> <span class="mute small">${n}</span></td><td class="n mute">…</td><td colspan="${cols.length+1}" class="small mute">loading</td></tr>`;
+    IXD.map(d=>d.g?`<tr style="cursor:default"><td colspan="${cols.length+3}" class="small mute" style="padding-top:14px">${d.g}</td></tr>`:`<tr data-ix="${d.k}" style="cursor:default"><td><b>${d.k}</b></td><td class="n">${fIx(d,IX.c.V[0][d.k])}</td>${cols.map(h=>cc(d,h)).join('')}${read(d)}</tr>`).join('')+
+    `<tr style="cursor:default"><td colspan="${cols.length+3}" class="small mute" style="padding-top:14px">Stock market</td></tr>`+
+    ['SP500','XYZ100'].map(k=>{const s=stkIx(k);if(!s)return `<tr style="cursor:default"><td><b>${k}</b></td><td class="n mute">…</td><td colspan="${cols.length+1}" class="small mute">loading</td></tr>`;
       const c=h=>s.ch[h]==null?null:(s.px/s.ch[h]-1)*100,r=c(w),big=r!=null&&Math.abs(r)>=TH.p/3;
-      return `<tr style="cursor:default"><td><b>${k}</b> <span class="mute small">${n}</span></td><td class="n">${fmtPx(s.px)}</td>${cols.map(h=>{const v=c(h);return v==null?'<td class="n mute">–</td>':`<td class="n ${tn(v)}"${h===w?' style="font-weight:600"':''}>${pct(v,2)}</td>`}).join('')}<td class="small">${r==null?'':big?`<span class="${r>0?'up':'dn'}">${r>0?'US stocks being bid':'US stocks being sold'}</span>`:'<span class="mute">Flat</span>'}</td></tr>`}).join('')+'</tbody>';
-  $('#ixNote').textContent=`TOTAL is CoinGecko's total crypto market cap, which counts more coins than TradingView, so TOTAL and OTHERS read higher there while dominance figures land close. OTHERS is everything outside today's top 10 (${IX.c.top10.join(', ')}). BTC/GOLD uses ${IX.c.gold||'PAXG (not available right now)'} as the gold price. 30m, 4h, 12h and 24h changes are built from the 5 minute Binance candles of the top 30 coins, so a coin being added to or dropped from CoinGecko's total does not show up as a move. 7d and 30d are rebuilt from each coin's price change (supply assumed flat, except USDT and USDC whose real supply then is used).`;
+      return `<tr style="cursor:default"><td><b>${k}</b></td><td class="n">${fmtPx(s.px)}</td>${cols.map(h=>{const v=c(h);return v==null?'<td class="n mute">–</td>':`<td class="n ${tn(v)}"${h===w?' style="font-weight:600"':''}>${pct(v,2)}</td>`}).join('')}<td class="small">${r==null?'':big?`<span class="${r>0?'up':'dn'}">${r>0?'US stocks being bid':'US stocks being sold'}</span>`:'<span class="mute">Flat</span>'}</td></tr>`}).join('')+'</tbody>';
 }
 /* S&P 500 / XYZ100 from the scanner's Hyperliquid candles: price now and at each window's start */
 function stkIx(c){const px=dvPx(c);if(px==null)return null;const a=DV.cs.get(c+'|5m'),b=DV.cs.get(c+'|4h');
@@ -2419,7 +2417,7 @@ function dvRender(force){
   const Q=sigEp('dv'+DV.o.uni,one,dvReady(one)),held=IXV?rows:calm('dv',busy,x=>x.c,Q.ep,Q.up(x=>x.A?2:x.sig.length?1:0));
   dvStack($(IXV?'#ixDv':'#dvCards'),held.map(r=>dvCard(r,IXV)),DV.op,rows.some(r=>r.px!=null)&&tfReady(one)?`No ${one==='all'?'':ptTf(one)+' '}signals right now.`:'');
   const qt=r=>{DV.cur=r.c;const t=trendOf(r.c);return `<b>${r.c}</b>${t?` <span class="${TRC[t.k][0]}" title="Daily trend ${TRC[t.k][1]} since ${trDay(t.t)}">●</span>`:''} ${r.px==null?'…':dvP(r.px)}${r.armed.length?` <span class="warn">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`:r.nl?` nearest ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}`};
-  if(IXV){$('#ixDvNote').textContent='Divergences and chart patterns stacked per index, for direction. Discord gets a ping when an index div at a level fires, forming or confirmed, on 30m and up. There is no flow data for indexes, so a card says whether its signals agree with each other. S&P 500 and XYZ100 are Hyperliquid\'s index perps. The crypto indexes are rebuilt from the top 30 coins, and DXY from the euro, yen and pound (83% of it), so their wicks, patterns and daily trend are approximate.';renderIdx();return}
+  if(IXV){renderIdx();return}
   $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} coin${quiet.length===1?'':'s'} with no ${one==='all'?'':ptTf(one)+' '}signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
   const nS=busy.filter(r=>r.sig.length).length,nA=rows.filter(r=>r.A).length,nM=busy.filter(r=>r.k.clash).length,rec=DV.rec&&DV.rec.t,pr=PAT.rec&&PAT.rec.t;
   $('#dvNote').textContent=`${nS} coins with ${one==='all'?'':ptTf(one)+' '}signals: ${nA} with an A setup, ${nM} mixed. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Patterns still forming or older, and broken divs, are listed but not counted. Any div drops off once RSI closes back through 50 on its timeframe. A broken one also goes when a new div forms there, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
