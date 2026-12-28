@@ -293,7 +293,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
       <p class="small" id="hiN" role="status" style="margin:0 0 10px;min-height:20px"></p>
       <div id="hiCard"></div>
       <div id="hiOut" hidden><p class="small" id="hiMsg" role="status"></p><button class="more" id="hiCopy">Copy image</button><img id="hiPic" alt="The highlights image, ready to share"></div>
-      <div class="about"><h2>About this tab</h2><p>A one-page brief that updates itself while it is open. Share turns it into an image with the time on it. Anything still loading is left out of the image. Times are UTC.</p><p><b>Spot.</b> The coins from the Top 500 with the most net dollars bought or sold by takers on spot. 15m, 30m and 1h read the last closed candle. 4h, 12h, 1d and 1w read the hours up to the last full hour; 1w is Binance only. Coins that barely traded are left out.</p><p><b>Setups to watch.</b> Watchlist coins with a confirmed divergence or a confirmed 3 drives that is still in play. Each timeframe looks at its own setups and slower ones: 15m at 15m and 30m confirmed in the last 2 hours, 30m and 1h at 30m and 4h in the last 4 hours, 4h at 4h and 12h, 12h at 4h to 1d and 1d at 4h to 1w in the last 24 hours, 1w at 1d and 1w in the last 7 days. Coins with setups both ways, or with spot flow going the other way, are left out. Those spot flow agrees with come first.</p><p><b>Daily trend flips.</b> Watchlist coins whose daily trend turned green or red at one of the last 3 daily closes, or the last 7 on 1w.</p></div>
+      <div class="about"><h2>About this tab</h2><p>A one-page brief that updates itself while it is open. Share turns it into an image. Anything still loading is left out of it. Times are UTC.</p><p><b>Spot.</b> The coins from the Top 500 with the most net dollars bought or sold by takers on spot. 15m, 30m and 1h read the last closed candle. 4h, 12h, 1d and 1w read the hours up to the last full hour; 1w is Binance only. Coins that barely traded are left out.</p><p><b>Setups to watch.</b> Watchlist coins with a confirmed divergence or a confirmed 3 drives that is still in play. Each timeframe looks at its own setups and slower ones: 15m at 15m and 30m confirmed in the last 2 hours, 30m and 1h at 30m and 4h in the last 4 hours, 4h at 4h and 12h, 12h at 4h to 1d and 1d at 4h to 1w in the last 24 hours, 1w at 1d and 1w in the last 7 days. Coins with setups both ways, or with spot flow going the other way, are left out. Those spot flow agrees with come first.</p><p><b>Daily trend flips.</b> Watchlist coins whose daily trend turned green or red at one of the last 3 daily closes, or the last 7 on 1w.</p></div>
     </div>
   </section>
 </main>
@@ -4040,23 +4040,24 @@ function hiDraw(m){const cv=document.createElement('canvas'),g=cv.getContext('2d
   const fit=(s,max,z,w)=>{do{g.font=`${w} ${z}px "IBM Plex Sans",system-ui,sans-serif`}while(g.measureText(s).width>max&&--z>22);return z};
   const wrap=(s,max,z,w)=>{g.font=`${w} ${z}px "IBM Plex Sans",system-ui,sans-serif`;const out=[''];for(const q of s.split(' ')){const n=out[out.length-1],t=n?n+' '+q:q;if(n&&g.measureText(t).width>max)out.push(q);else out[out.length-1]=t}return out};
   const pill=(s,x,y,c)=>{g.font='600 30px "IBM Plex Sans",system-ui,sans-serif';const w=g.measureText(s).width+28;g.fillStyle=c==='up'?'#0f3a2b':c==='dn'?'#43182a':'#262b31';g.beginPath();g.roundRect(x,y-34,w,46,10);g.fill();T(s,x+14,y,30,600,c);return w};
-  const line=y=>{g.fillStyle=C.line;g.fillRect(P,y,W-2*P,2)};
-  const paint=H=>{g.fillStyle='#0f1113';g.fillRect(0,0,W,H);let y=104;
+  /* a rule between two sections, drawn once the next one starts */
+  let ln=0;const line=y=>{ln=y},sec=()=>{if(ln){g.fillStyle=C.line;g.fillRect(P,ln,W-2*P,2)}ln=0};
+  const paint=H=>{ln=0;g.fillStyle='#0f1113';g.fillRect(0,0,W,H);let y=104;
     T('Crypto highlights',P,y,60,700);g.font='600 30px "IBM Plex Sans",system-ui,sans-serif';pill(m.per,W-P-g.measureText(m.per).width-28,y-6);
-    y+=52;T(`${hiDay(m.t)} ${new Date(m.t).getUTCFullYear()}, ${hiUtc(m.t)} UTC`,P,y,32,400,'mute');y+=36;line(y);
-    if(m.mk.bits.length){if(m.mk.head){y+=68;T(m.mk.head,P,y,fit(m.mk.head,W-2*P,48,700),700,m.mk.cls)}y+=14;
+    y+=36;line(y);
+    if(m.mk.bits.length){sec();if(m.mk.head){y+=68;T(m.mk.head,P,y,fit(m.mk.head,W-2*P,48,700),700,m.mk.cls)}y+=14;
       m.mk.bits.forEach((b,i)=>{if(i%2===0)y+=46;const x=P+(i%2)*(W-2*P+30)/2;let q=x+T(b[0],x,y,31,400,'mute')+12;if(b[1])q+=T(b[1],q,y,31,400)+12;T(b[2],q,y,31,600,b[3])});y+=34;line(y)}
-    {const cw=(W-2*P-50)/2,y0=y+58;let yy=y0;[['Most bought on spot',m.sp.buy],['Most sold on spot',m.sp.sell]].forEach(([t,L],i)=>{const x=P+i*(cw+50);let q=y0;T(t,x,q,36,600);if(!L.length){q+=52;T('None stand out',x,q,31,400,'mute')}
+    {sec();const cw=(W-2*P-50)/2,y0=y+58;let yy=y0;[['Most bought on spot',m.sp.buy],['Most sold on spot',m.sp.sell]].forEach(([t,L],i)=>{const x=P+i*(cw+50);let q=y0;T(t,x,q,36,600);if(!L.length){q+=52;T('None stand out',x,q,31,400,'mute')}
       for(const r of L){q+=56;const v=hiUsd(r.net);g.font='700 36px "IBM Plex Sans",system-ui,sans-serif';const vw=g.measureText(v).width;T(r.c,x,q,fit(r.c,cw-vw-20,38,700),700);T(v,x+cw,q,36,700,tn(r.net),'right');q+=38;T(flowTxt(r.buy),x,q,29,400,flowCls(r.buy));if(r.x>=2)T(hiX(r.x),x+cw,q,29,400,'mute','right')}yy=Math.max(yy,q)});
-      y=yy+50;T('Net dollars, '+hiSpan(m.sp),P,y,28,400,'mute');y+=34;line(y)}
-    if(m.st.ready){y+=58;T('Setups to watch',P,y,36,600);if(!m.st.L.length){y+=52;T(m.none,P,y,31,400,'mute')}
+      y=yy+50;T('Net dollars',P,y,28,400,'mute');y+=34;line(y)}
+    if(m.st.ready){sec();y+=58;T('Setups to watch',P,y,36,600);if(!m.st.L.length){y+=52;T(m.none,P,y,31,400,'mute')}
       for(const r of m.st.L){y+=60;const w=T(r.c,P,y,38,700);pill(ptTf(r.tf)+(r.d>0?' Bullish':' Bearish'),P+w+18,y,r.d>0?'up':'dn');if(r.f)T('spot '+flowTxt(r.f.buy),W-P,y,31,400,flowCls(r.f.buy)||'mute','right');y+=42;const s=hiWhat(r);T(s,P,y,fit(s,W-2*P,30,400),400,'mute')}y+=36;line(y)}
-    if(m.fl.ready&&m.fl.up.length+m.fl.dn.length){y+=58;T(m.flt,P,y,36,600);y+=6;
+    if(m.fl.ready&&m.fl.up.length+m.fl.dn.length){sec();y+=58;T(m.flt,P,y,36,600);y+=6;
       for(const [k,t] of [['up','Turned green: '],['dn','Turned red: ']])if(m.fl[k].length){y+=48;const w=T(t,P,y,31,600,k),A=wrap(hiMore(m.fl[k],8),W-2*P-w-6,31,400);A.forEach((s,i)=>{if(i)y+=42;T(s,P+w+6,y,31,400)})}y+=36;line(y)}
-    y+=56;T('Setups to watch, not financial advice.',P,y,29,400,'mute');T('by T-Bag',W-P,y,34,700,'ink','right');return y+50};
+    return y+16};
   cv.width=W;cv.height=10;const H=Math.ceil(paint(10));cv.height=H;paint(H);return cv}
 async function hiImg(){const m=hiModel();if(!m.can)return null;try{await Promise.race([Promise.all([400,600,700].map(w=>document.fonts.load(w+' 36px "IBM Plex Sans"'))),sleep(1500)])}catch(e){}
-  const b=await new Promise(r=>hiDraw(m).toBlob(r,'image/png'));if(!b)return null;return {b,n:`crypto-highlights-${HI.per}-${new Date(m.t).toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`}}
+  const b=await new Promise(r=>hiDraw(m).toBlob(r,'image/png'));if(!b)return null;return {b,n:`crypto-highlights-${HI.per}.png`}}
 /* the picture under the buttons, for browsers that cannot share files and to check it before sending */
 function hiShow(x,msg){if(HI.url)URL.revokeObjectURL(HI.url);HI.url=URL.createObjectURL(x.b);HI.blob=x.b;$('#hiPic').src=HI.url;$('#hiOut').hidden=false;$('#hiMsg').textContent=msg}
 function hiDown(x){const a=document.createElement('a');a.href=URL.createObjectURL(x.b);a.download=x.n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
@@ -4115,13 +4116,10 @@ function imgKit(){const cv=document.createElement('canvas'),g=cv.getContext('2d'
   const ft=(z,w,f)=>g.font=`${w} ${z}px ${F[f||'t']}`,wd=(s,z,w,f)=>{ft(z,w,f);return g.measureText(s).width};
   const T=(s,x,y,z,w,c,al,f)=>{ft(z,w,f);g.fillStyle=C[c]||c||C.ink;g.textAlign=al||'left';g.fillText(s,x,y);const n=g.measureText(s).width;g.textAlign='left';return n};
   const fit=(s,max,z,w,f)=>{while(wd(s,z,w,f)>max&&z>18)z--;return z},rect=(x,y,w,h,c)=>{g.fillStyle=C[c]||c;g.fillRect(x,y,w,h)},dot=(x,y,c,r=8)=>{g.fillStyle=C[c]||c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
-  /* name and time along the top, name and disclaimer at the foot; both return where they end */
-  const top=t=>{const y=42;g.strokeStyle=C.ink;g.lineWidth=3;g.strokeRect(P+1.5,y+1.5,49,49);T('TB',P+26,y+35,26,800,'ink','center','d');T('T-Bag Research',P+68,y+38,34,700,'ink','left','d');T(`${hiDay(t)} ${new Date(t).getUTCFullYear()}  ·  ${hiUtc(t)} UTC`,R,y+37,28,400,'ink','right');rect(P,y+72,R-P,2,'#2c4259');return y+72};
-  const foot=y=>{y+=30;rect(P,y,R-P,2,'#2c4259');y+=44;T('T-Bag Research',P,y,27,400,'mute');T('Not financial advice',R,y,27,400,'mute','right');return y+36};
   /* drawn twice, the first time only to measure */
   const run=paint=>{cv.width=W;cv.height=10;const H=Math.ceil(paint(10));cv.width=W*Z;cv.height=H*Z;g.scale(Z,Z);paint(H);return cv};
-  return {g,W,P,R,C,LC,wd,T,fit,rect,dot,top,foot,run}}
-function ovDraw(m){const {g,W,P,R,C,LC,wd,T,fit,rect,dot,top,foot,run}=imgKit();
+  return {g,W,P,R,C,LC,wd,T,fit,rect,dot,run}}
+function ovDraw(m){const {g,W,P,R,C,LC,wd,T,fit,rect,dot,run}=imgKit();
   const head=(t,r,x=P,x2=R)=>{y+=56;T(t,x,y,36,700,'ink','left','d');if(r)T(r,x2,y,26,400,'mute','right');y+=14;rect(x,y,x2-x,2,'rule')};
   let y=0;
   const chart=(x0,y0,w,h)=>{const rw=132,iw=w-rw,s=(m.dv.find(q=>q.tf===shTf())||{}).s,all=m.e.cs,ia=s?all.findIndex(k=>k.t>=s.ta-0||k.t>=(m.e.dc[s.ia]||{}).t):-1,n=Math.min(all.length,150,Math.max(84,ia>=0?all.length-ia+6:0)),V=all.slice(-n),ms=ovMs(shTf()),t0=V[0].t,sl=iw/n,X=t=>x0+((t-t0)/ms+.5)*sl;
@@ -4138,7 +4136,7 @@ function ovDraw(m){const {g,W,P,R,C,LC,wd,T,fit,rect,dot,top,foot,run}=imgKit();
     if(hasC){rect(x0,cy[0]-11,w,2,'#2c4259');let a=0,b=0;const A=cd.map(k=>[k.t,a+=k.ds,b+=k.dp]),hs=m.cvd[0],hp=m.cvd[1],v=A.flatMap(k=>[hs?k[1]:0,hp?k[2]:0]),l=Math.min(0,...v),u=Math.max(0,...v),G=q=>cy[1]-6-(q-l)/((u-l)||1)*(cy[1]-cy[0]-12);g.globalAlpha=.6;rect(x0,G(0),iw,1,'mute');g.globalAlpha=1;
       if(hp)pl(A.map(k=>[X(k[0]),G(k[2])]),C.perp,3);if(hs)pl(A.map(k=>[X(k[0]),G(k[1])]),C.spot,4);let ys=G(a),yp=G(b);if(hs&&hp&&Math.abs(ys-yp)<52){const c=Math.max(cy[0]+42,Math.min(cy[1]-38,(ys+yp)/2)),s=ys<=yp?-1:1;ys=c+26*s;yp=c-26*s}
       const tag=(t,q,yy,c)=>{yy=Math.max(cy[0]+16,Math.min(cy[1]-12,yy));T(t,lx,yy-2,22,500,c);T(sUsd(q),lx,yy+20,fit(sUsd(q),rw-10,22,600),600,c)};if(hs)tag('Spot CVD',a,ys,'spot');if(hp)tag('Perp CVD',b,yp,'perp')}};
-  const paint=H=>{rect(0,0,W,H,'bg');y=top(m.t);
+  const paint=H=>{rect(0,0,W,H,'bg');y=16;
     /* coin, price, timeframe */
     y+=88;const cz=fit(m.c,430,80,800,'d');let x=P+T(m.c,P,y,cz,800,'ink','left','d')+26;const pz=fmtPx(m.px);x+=T('$'+pz,x,y,46,600,'ink','left','d')+18;if(m.pc!=null)T(pct(m.pc,Math.abs(m.pc)<1?2:1),x,y,36,600,tn(m.pc));
     {const w=wd(m.tf,46,800,'d')+44;rect(R-w,y-58,w,70,'pat');T(m.tf,R-w/2,y-6,46,800,'bg','center','d')}
@@ -4156,7 +4154,7 @@ function ovDraw(m){const {g,W,P,R,C,LC,wd,T,fit,rect,dot,top,foot,run}=imgKit();
     if(m.dvOk){head('Divs');if(m.dv.length){m.dv.slice(0,8).forEach(r=>line(r));y+=13}else none()}
     if(m.ptOk){head('Patterns');if(m.pt.length){m.pt.slice(0,8).forEach(r=>line(r,r.n,'pat'));y+=13}else none()}
     if(m.S.length){head('Positioning',`Over ${WLAB[m.W]}`);two(m.S,(s,a,b)=>{const w=T(s[1],b,y,28,600,s[2],'right');T(s[0],a,y,fit(s[0],b-a-w-16,27,400),400,'#dbe6ef')})}
-    return foot(y)};
+    return y+30};
   return run(paint)}
 /* the image's typeface, fetched the first time it is needed */
 let ovF=null;const ovFont=()=>ovF||(ovF=new Promise(r=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap';l.onload=()=>r(Promise.all(['600','700','800'].map(w=>document.fonts.load(w+' 36px "Red Hat Display"')).concat(['400','500','600','700'].map(w=>document.fonts.load(w+' 28px "Red Hat Text"')))).catch(()=>{}));l.onerror=()=>{ovF=null;l.remove();r()};document.head.append(l)}));
@@ -4169,7 +4167,7 @@ async function ovGo(){if(OV.busy)return;OV.busy=1;const b=$('#ovGo'),k=ovKey(),c
     if(k!==ovKey()||st.view!=='coin')return;
     await Promise.race([fo,sleep(3000)]);renderCoin();draw();const m=ovModel();OV.key=k;$('#ovOut').hidden=false;
     if(!m){$('#ovPic').hidden=$('#ovBtns').hidden=true;msg.textContent=`Could not load: ${w.join(', ')||'live price'}. Try again shortly.`;return}
-    const x={b:await new Promise(r=>ovDraw(m).toBlob(r,'image/png')),n:`${c.toLowerCase()}-overview-${m.tf}-${new Date(m.t).toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`};
+    const x={b:await new Promise(r=>ovDraw(m).toBlob(r,'image/png')),n:`${c.toLowerCase()}-overview-${m.tf}.png`};
     if(!x.b){$('#ovPic').hidden=$('#ovBtns').hidden=true;msg.textContent='Could not make the image. Try again.';return}
     if(k!==ovKey())return;
     if(OV.url)URL.revokeObjectURL(OV.url);OV.x=x;OV.url=URL.createObjectURL(x.b);$('#ovPic').src=OV.url;$('#ovPic').hidden=$('#ovBtns').hidden=false;msg.textContent=[w.length&&`Left out, not loaded: ${w.join(', ')}.`,m.off.size&&`Kept off the image: ${[...m.off].join(', ')}.`].filter(Boolean).join(' ');$('#ovSend').hidden=!navigator.canShare;
@@ -4183,7 +4181,6 @@ const SR_MAX=25;
 /* a coin's buyers over the last closed candle of tf */
 function srFlow(c,tf){const e=DV.cs.get(c+'|'+tf),nC=e&&e.sc?e.sc.nC:0,f=nC?DVC.spotOver(e.cs,nC-1,nC-1,tf,(STX.m.get(c+'|'+tf)||{}).x):null;return f&&f.b+f.s>0?srF(f.b/(f.b+f.s),f.b-f.s):null}
 const srF=(b,net,x)=>({t:flowTxt(b),k:flowCls(b),s:sUsd(net)+(x!=null?` · ${x.toFixed(1)}x`:'')});
-const srUtc=E=>(now()-E>12*36e5?hiDay(E)+' ':'')+hiUtc(E)+' UTC';
 const srPill=(tf,d)=>[`${ptTf(tf)} ${d>0?'Bullish':'Bearish'}`,d>0?'up':'dn',1];
 const srDiv=s=>s.state==='trig'?`Confirmed ${hiAgo(s.tt)} ago`:`Forming, confirms ${s.side==='bull'?'above':'below'} ${dvP(s.bt)}`;
 /* how many signals point each way, the lead's side first */
@@ -4203,11 +4200,11 @@ const SRB={
       return {ok:L.filter(c=>WD[c]&&WD[c].vk).length>=L.length*.8,m:{title:'Pre-move',tf:'4h',secs:[Object.assign({h:'Loading up',cols},srCut(SR.pre[1]||[],f)),Object.assign({h:'Loading down',cols},srCut(SR.pre[-1]||[],f))]}}}
     const {rows,E}=SR.wl,tf=WTF[st.win],L=rows.filter(r=>r.m.loaded),h={all:'All coins',bull:'Most bullish',bear:'Most bearish',stk:'Stocks'}[tab],w=st.ws,by={coin:'name',px:'price',pc:'change',spot:'spot flow',perp:'perp flow',oi:'open interest',fund:'funding',liq:'liquidations',bw:'bid wall',aw:'ask wall',vp:'volume profile',sq:'squeeze',bias:'bias'};
     const so=tab==='bull'||tab==='bear'?'':w&&by[w.k]?`Sorted by ${by[w.k]}`:$('#wlSort').selectedOptions[0].textContent;
-    return {ok:!!E&&L.length>=rows.length*.8,m:{title:'Watchlist',tf,sub:E?`${tf} candle closed ${srUtc(E)}`:'',secs:[Object.assign({h,r:so,cols:['Spot flow '+tf,'Bias','Change '+tf]},srCut(L,({c,m,b})=>({c,cs:fmtPx(m.px),f:m.spot&&m.spot.tot>0?srF((m.spot.ratio+1)/2,m.spot.net,m.spot.rv):null,m:[[OV_LAB[b>=3?2:b>=1.5?1:b<=-3?-2:b<=-1.5?-1:0]+' '+(b>0?'+':'')+b.toFixed(1),wlK(b)]],ms:m.perp?`Perps ${flowTxt((m.perp.ratio+1)/2)}`:'',v:[pct(m.pc),tn(m.pc)],vs:m.oi==null?'':`OI ${hiPct(m.oi)}`})))]}}},
+    return {ok:!!E&&L.length>=rows.length*.8,m:{title:'Watchlist',tf,secs:[Object.assign({h,r:so,cols:['Spot flow '+tf,'Bias','Change '+tf]},srCut(L,({c,m,b})=>({c,cs:fmtPx(m.px),f:m.spot&&m.spot.tot>0?srF((m.spot.ratio+1)/2,m.spot.net,m.spot.rv):null,m:[[OV_LAB[b>=3?2:b>=1.5?1:b<=-3?-2:b<=-1.5?-1:0]+' '+(b>0?'+':'')+b.toFixed(1),wlK(b)]],ms:m.perp?`Perps ${flowTxt((m.perp.ratio+1)/2)}`:'',v:[pct(m.pc),tn(m.pc)],vs:m.oi==null?'':`OI ${hiPct(m.oi)}`})))]}}},
   scan(all){renderScan(true);const d=SR.sc,tf=d.wl,f=r=>({c:r.s,cs:r.r?'#'+r.r:'',f:r.fst==='ok'?Object.assign(srF(r.buy,r.net),r.thin?{k:'mute'}:{}):null}),ch=r=>({v:[hiPct(r.wc),tn(r.wc)],vs:r.d1==null?'':`24h ${hiPct(r.d1)}`});
     const a=r=>Object.assign(f(r),{m:[[r.surge==null?'–':r.surge.toFixed(1)+'x normal',r.surge>=2?'up':'']],ms:r.v1==null?'':fmtUsd(r.v1)},ch(r)),q=r=>Object.assign(f(r),{m:[['Funding '+pct(r.f8,3),'dn']],ms:r.oiw==null?'':`OI ${d.ol} ${hiPct(r.oiw)}${r.oiw>1?', shorts adding':r.oiw<-1?', shorts closing':''}`},ch(r));
-    const cols=['Spot flow '+tf,'Spot volume '+tf,'Change '+tf],sub=d.E?`${tf} candle closed ${srUtc(d.E)}`:'';
-    return {ok:d.ok,m:{title:'Top 500',tf,sub,secs:all?[Object.assign({h:SC.q||SC.mine?'Filtered coins':'All coins',r:`Sorted by ${{coin:'name',buy:'spot flow',surge:'spot volume',f8:'funding',oi:'open interest',sig:'signal',wc:'change',c30:'30m change',c4:'4h change',c12:'12h change',d1:'24h change',w1:'7d change',px:'price',r:'rank'}[SC.ws.k]||'rank'}`,cols},srCut(d.rows,a))]:[Object.assign({h:'Spot bidding',cols},srCut(d.A,a)),Object.assign({h:'Spot selling',cols},srCut(d.S,a)),Object.assign({h:'Short squeeze',cols:[cols[0],'Funding 8h',cols[2]]},srCut(d.B,q))]}}},
+    const cols=['Spot flow '+tf,'Spot volume '+tf,'Change '+tf];
+    return {ok:d.ok,m:{title:'Top 500',tf,secs:all?[Object.assign({h:SC.q||SC.mine?'Filtered coins':'All coins',r:`Sorted by ${{coin:'name',buy:'spot flow',surge:'spot volume',f8:'funding',oi:'open interest',sig:'signal',wc:'change',c30:'30m change',c4:'4h change',c12:'12h change',d1:'24h change',w1:'7d change',px:'price',r:'rank'}[SC.ws.k]||'rank'}`,cols},srCut(d.rows,a))]:[Object.assign({h:'Spot bidding',cols},srCut(d.A,a)),Object.assign({h:'Spot selling',cols},srCut(d.S,a)),Object.assign({h:'Short squeeze',cols:[cols[0],'Funding 8h',cols[2]]},srCut(d.B,q))]}}},
   all(){return SRB.scan(true)},
   div(){dvRender(true);const mode=DV.o.mode||'list',ft=mode==='rs'?(DVC.TF[tfOne('div')]?tfOne('div'):'4h'):srFlTf('div'),tf=srBadge('div'),u={watch:'Watchlist',top:'Top 500',stocks:'Stocks'}[DV.o.uni],fl='Spot flow '+ft,F=c=>srFlow(c,ft);
     if(mode==='active')return {ok:srHave(srTfs('div')),m:{title:'Active divs',tf,sub:u,secs:[Object.assign({h:'Divs off a level',cols:[fl,'Div','RSI now']},srCut(SR.act,s=>{DV.cur=s.c;const x=s.lv[0];return {c:s.c,cs:dvP(s.px),f:F(s.c),m:[srPill(s.tf,s.side==='bull'?1:-1)],ms:srDiv(s),n:`Off ${x.name} ${dvP(x.p)}`,v:[s.rsi==null?'–':s.rsi.toFixed(0)]}}))]}};
@@ -4226,9 +4223,9 @@ const SRB={
       for(const k of ['SP500','XYZ100']){const s=stkIx(k);if(s)G.push([k,fmtPx(s.px),cols.map(h=>{const v=s.ch[h]==null?null:(s.px/s.ch[h]-1)*100;return c2(v,hiPct(v))})])}}
     return {ok:!!R.ok&&srTfs('idx').every(t=>t==='1w'||t==='1M'||DV.cs.has('TOTAL|'+t)),m:{title:'Indexes',tf:srBadge('idx'),lead:R.ok?[R.short,R.cls,`Last ${IXL[w]}`]:null,secs:[{h:'Market',r:'Dominance in points',grid:cols.map(h=>IXL[h]),on:cols.indexOf(w),L:G},Object.assign({h:'Signals',cols:['','Lead signal','Signals']},srCut(srCards(SR.dv||[]),x=>x))]}}}
 };
-function srDraw(m){const {g,W,P,R,C,wd,T,fit,rect,top,foot,run}=imgKit(),bg={up:'#12423a',dn:'#4a2630'};
+function srDraw(m){const {g,W,P,R,C,wd,T,fit,rect,run}=imgKit(),bg={up:'#12423a',dn:'#4a2630'};
   const clip=(s,max,z,w)=>{if(wd(s,z,w)<=max)return s;while(s.length>1&&wd(s+'…',z,w)>max)s=s.slice(0,-1);return s.trimEnd()+'…'},put=(s,x,y,max,z,w,c,al)=>{s=String(s);const q=Math.max(fit(s,max,z,w),20);T(clip(s,max,q,w),x,y,q,w,c,al)};
-  const paint=H=>{rect(0,0,W,H,'bg');let y=top(m.t)+84;{const w=wd(m.tf,42,800,'d')+44;rect(R-w,y-52,w,66,'pat');T(m.tf,R-w/2,y-4,42,800,'bg','center','d');T(m.title,P,y,fit(m.title,R-P-w-30,64,800,'d'),800,'ink','left','d')}
+  const paint=H=>{rect(0,0,W,H,'bg');let y=100;{const w=wd(m.tf,42,800,'d')+44;rect(R-w,y-52,w,66,'pat');T(m.tf,R-w/2,y-4,42,800,'bg','center','d');T(m.title,P,y,fit(m.title,R-P-w-30,64,800,'d'),800,'ink','left','d')}
     const sub=[m.sub,m.part&&'some still loading'].filter(Boolean).join('  ·  ');if(sub){y+=46;T(sub,P,y,28,400,m.part?'warn':'mute')}
     if(m.lead){y+=58;T(m.lead[0],P,y,fit(m.lead[0],R-P-180,42,700),700,m.lead[1]);T(m.lead[2],R,y,27,400,'mute','right')}
     for(const s of m.secs){y+=62;T(s.h,P,y,36,700,'ink','left','d');if(s.r)T(s.r,R,y,26,400,'mute','right');y+=14;rect(P,y,R-P,2,'rule');
@@ -4242,14 +4239,14 @@ function srDraw(m){const {g,W,P,R,C,wd,T,fit,rect,top,foot,run}=imgKit(),bg={up:
         y+=32;if(r.cs)put(r.cs,P,y,170,23,400,'mute');if(s.cols[0]&&r.f&&r.f.s)put(r.f.s,fx,y,202,23,400,'mute');let sw=0;if(r.vs){sw=Math.min(240,wd(r.vs,23,400))+18;put(r.vs,R,y,240,23,400,'mute','right')}if(r.ms)put(r.ms,mx,y,R-sw-mx,24,400,'#dbe6ef');
         if(r.n){y+=30;put(r.n,mx,y,R-mx,23,400,'mute')}y+=13;rect(P,y,R-P,2,'line')}
       if(s.more){y+=38;T(`and ${s.more} more`,P,y,25,400,'mute')}}
-    return foot(y+14)};
+    return y+30};
   return run(paint)}
 function srHide(){SR.k=(SR.k||0)+1;SR.x=null;$('#srOut').hidden=true}
 async function srGo(b){if(SR.busy)return;SR.busy=1;srHide();const k=SR.k,B=SRB[b.dataset.sr],t0=now(),box=$('#srOut'),msg=$('#srMsg');b.disabled=true;b.textContent='Loading…';
   try{const fo=ovFont();let q=REF.ready&&B();while(!(q&&q.ok)&&now()-t0<3e4){await sleep(500);if(k!==SR.k)return;q=REF.ready&&B()}
     await Promise.race([fo,sleep(3000)]);if(k!==SR.k)return;(b.closest('.chead')||b).after(box);box.hidden=false;const m=q&&q.m,any=m&&m.secs.some(s=>s.L.length);
     $('#srPic').hidden=$('#srBtns').hidden=true;if(!any){msg.textContent=q&&q.ok?'Nothing on this list to share right now.':'Still loading. Try again shortly.';return}
-    m.t=now();m.part=!q.ok;const x={b:await new Promise(r=>srDraw(m).toBlob(r,'image/png')),n:`${m.title.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${m.tf.toLowerCase().replace(/ /g,'-')}-${new Date(m.t).toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`};
+    m.t=now();m.part=!q.ok;const x={b:await new Promise(r=>srDraw(m).toBlob(r,'image/png')),n:`${m.title.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${m.tf.toLowerCase().replace(/ /g,'-')}.png`};
     if(k!==SR.k)return;if(!x.b){msg.textContent='Could not make the image. Try again.';return}
     if(SR.url)URL.revokeObjectURL(SR.url);SR.x=x;SR.url=URL.createObjectURL(x.b);$('#srPic').src=SR.url;$('#srPic').hidden=$('#srBtns').hidden=false;$('#srSend').hidden=!navigator.canShare;
     msg.textContent=[m.part&&'Some coins are still loading, and the image says so.',m.off&&m.off.length&&`Kept off the image: ${m.off.join(', ')}.`].filter(Boolean).join(' ');
