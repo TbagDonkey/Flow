@@ -2018,30 +2018,34 @@ function target(L,t){const bull=t.side==='bull',gap=(t.atr||0)*.3;let best=null;
    and what drove the turn. Each scores +1 (backs the reversal), 0 or -1. Sources fall back when an exchange is blocked. ---- */
 async function flow(J,HO,c,t,cs,syms){
   const bull=t.side==='bull',sg=bull?1:-1,ta=cs[t.ia]?cs[t.ia].t:null,tb=t.tb,te=t.tt||Date.now(),tf=t.tf,o={c:[],src:[]};
-  const net=(a,b)=>{let n=0,v=0;for(const k of cs){if(k.t>a&&k.t<=b&&k.tb!=null){n+=2*k.tb-k.v;v+=k.v}}return v>0?n/v:null};
+  /* ea, eb = when the two div candles close. The leg runs from ea to eb, the turn from eb to te */
+  const ea=ta!=null?tfEnd(ta,tf):null,eb=tfEnd(tb,tf);
+  const net=(a,b)=>{let n=0,v=0;for(const k of cs){if(k.t>=a&&k.t<b&&k.tb!=null){n+=2*k.tb-k.v;v+=k.v}}return v>0?n/v:null};
   /* spot CVD between the lows: net taker buying while price made the lower low is the CVD divergence */
-  let sp=ta!=null?net(ta,tb):null,okS=null,spSrc='Binance spot';
+  let sp=ta!=null?net(ea,eb):null,okS=null,spSrc='Binance spot';
   /* no Binance spot taker volume: OKX's spot taker buy and sell volume for the coin instead */
-  const okNet=(a,b)=>{let n=0,v=0;okS.forEach(k=>{if(k[0]>a&&k[0]<=b){n+=k[2]-k[1];v+=k[1]+k[2]}});return v>0?n/v:null};
+  const okNet=(a,b)=>{let n=0,v=0;okS.forEach(k=>{if(k[0]>=a&&k[0]<b){n+=k[2]-k[1];v+=k[1]+k[2]}});return v>0?n/v:null};
   if(sp==null&&ta!=null&&syms.okx)try{const per=TF[tf].ms<=5*MIN?'5m':TF[tf].ms<DAY?'1H':'1D',r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume?ccy=${String(c).replace(/^1000+/,'')}&instType=SPOT&period=${per}&begin=${ta}`);
-    okS=((r&&r.data)||[]).map(k=>[+k[0],+k[1],+k[2]]);sp=okNet(ta,tb);if(sp!=null)spSrc='OKX spot'}catch(e){}
+    okS=((r&&r.data)||[]).map(k=>[+k[0],+k[1],+k[2]]);sp=okNet(ea,eb);if(sp!=null)spSrc='OKX spot'}catch(e){}
   o.cvd=sp!=null&&sg*sp>0;
   if(sp!=null){o.src.push(spSrc);o.c.push({k:'spot',v:sg*sp>0?1:sg*sp<-.1?-1:0,x:sp,t:sg*sp>0?`Spot CVD diverged: net ${bull?'buying':'selling'} into the ${bull?'lower low':'higher high'}`:sg*sp<-.1?`Spot ${bull?'sold':'bought'} hard into the ${bull?'low':'high'}`:'Spot flow flat into the '+(bull?'low':'high')})}
   /* absorption at the div candle: takers hitting it, candle closing back in the other half */
   const kb=cs[t.ib];if(kb&&kb.tb!=null&&kb.h>kb.l){const n=(2*kb.tb-kb.v)/kb.v,pos=(kb.c-kb.l)/(kb.h-kb.l),ab=bull?n<=-.08&&pos>=.5:n>=.08&&pos<=.5;
     o.c.push({k:'abs',v:ab?1:0,x:n,t:ab?`${bull?'Selling':'Buying'} absorbed at the ${bull?'low':'high'} (candle closed in the ${bull?'top':'bottom'} half)`:'No clear absorption at the '+(bull?'low':'high')})}
   /* spot on the turn (div candle to now / trigger) */
-  let tr=net(tb,te);if(tr==null&&okS)tr=okNet(tb,te);
+  let tr=net(eb,te);if(tr==null&&okS)tr=okNet(eb,te);
   /* perps: Binance taker flow, else OKX */
   let pp=null;
   try{if(syms.bnp){const a=await J(`https://fapi.binance.com/fapi/v1/klines?symbol=${syms.bnp}&interval=${tf}&startTime=${ta}&endTime=${tb}&limit=500`);let n=0,v=0;a.forEach(k=>{if(+k[0]>ta){n+=2*+k[10]-+k[7];v+=+k[7]}});if(v>0){pp=n/v;o.src.push('Binance perps')}}}catch(e){}
-  if(pp==null&&syms.okx)try{const per=TF[tf].ms<=5*MIN?'5m':TF[tf].ms<DAY?'1H':'1D',r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume-contract?instId=${syms.okx}&period=${per}&unit=2&limit=100`);let n=0,v=0;((r&&r.data)||[]).forEach(k=>{const t0=+k[0];if(t0>ta&&t0<=tb){n+=+k[2]-+k[1];v+=+k[2]+ +k[1]}});if(v>0){pp=n/v;o.src.push('OKX perps')}}catch(e){}
+  /* OKX: steps no longer than the timeframe, and only when they cover the whole leg (it returns 100 at most) */
+  if(pp==null&&syms.okx&&ta!=null)try{const [per,st]={'5m':['5m',5*MIN],'15m':['15m',15*MIN],'30m':['30m',30*MIN],'1h':['1H',H],'2h':['2H',2*H],'4h':['4H',4*H],'12h':['4H',4*H]}[tf]||(tfMs(tf)<5*MIN?['5m',5*MIN]:['1Dutc',DAY]),r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume-contract?instId=${syms.okx}&period=${per}&unit=2&limit=100`),L=((r&&r.data)||[]).map(k=>[+k[0],+k[2],+k[1]]);
+    if(L.length&&Math.min(...L.map(k=>k[0]))<=ea){let n=0,v=0;L.forEach(k=>{if(k[0]>=ea&&k[0]+st<=eb&&k[1]>0&&k[2]>0){n+=k[1]-k[2];v+=k[1]+k[2]}});if(v>0){pp=n/v;o.src.push('OKX perps')}}}catch(e){}
   if(pp!=null)o.c.push({k:'perp',v:sg*pp<-.03?1:sg*pp>.03?-1:0,x:pp,t:sg*pp<-.03?`Perps ${bull?'sold':'bought'} into it: leverage ${bull?'shorting the low':'chasing the high'}, fuel for the turn`:sg*pp>.03?`Perps ${bull?'bought the dip':'sold the rip'} and got trapped, not fuel`:'Perp flow flat'});
-  /* open interest between the lows, and on the turn */
+  /* open interest between the lows, and on the turn, in coins: a dollar figure moves with price even when no position opens or closes */
   let oa=null,ob=null,oe=null;const op={'5m':'5m','15m':'15m','30m':'30m','4h':'4h','12h':'12h','1d':'1d','1w':'1d','1M':'1d'}[tf];
   const at=(a,x)=>{let b=null;for(const p of a)if(p[0]<=x)b=p;return b&&b[1]};
-  try{if(syms.bnp&&ta>Date.now()-29*DAY){const a=(await J(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${syms.bnp}&period=${op}&startTime=${ta}&limit=500`)).map(x=>[+x.timestamp,+x.sumOpenInterestValue]);if(a.length){oa=at(a,ta)||a[0][1];ob=at(a,tb);oe=a[a.length-1][1];o.src.push('Binance OI')}}}catch(e){}
-  if(oa==null&&syms.okx)try{const per={'5m':'5m','15m':'15m','30m':'30m','4h':'4H','12h':'12H','1d':'1D','1w':'1D','1M':'1D'}[tf],r=await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=${syms.okx}&period=${per}&limit=100`),a=((r&&r.data)||[]).map(k=>[+k[0],+k[3]||+k[1]]).sort((x,y)=>x[0]-y[0]);if(a.length&&a[0][0]<=ta){oa=at(a,ta);ob=at(a,tb);oe=a[a.length-1][1];o.src.push('OKX OI')}}catch(e){}
+  try{if(syms.bnp&&ta>Date.now()-29*DAY){const a=(await J(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${syms.bnp}&period=${op}&startTime=${ta}&limit=500`)).map(x=>[+x.timestamp,+x.sumOpenInterest]);if(a.length){oa=at(a,ta)||a[0][1];ob=at(a,tb);oe=at(a,te);o.src.push('Binance OI')}}}catch(e){}
+  if(oa==null&&syms.okx)try{const per={'5m':'5m','15m':'15m','30m':'30m','4h':'4H','12h':'12H','1d':'1D','1w':'1D','1M':'1D'}[tf],r=await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=${syms.okx}&period=${per}&limit=100`),a=((r&&r.data)||[]).map(k=>[+k[0],+k[2]||+k[1]]).sort((x,y)=>x[0]-y[0]);if(a.length&&a[0][0]<=ta){oa=at(a,ta);ob=at(a,tb);oe=at(a,te);o.src.push('OKX OI')}}catch(e){}
   if(oa>0&&ob>0){const ch=(ob/oa-1)*100;o.oi=ch;o.c.push({k:'oi',v:ch>1?1:0,x:ch,t:ch>1?`OI up ${ch.toFixed(1)}% into the ${bull?'low: shorts piling in':'high: longs piling in'}, fuel`:ch<-1?`OI down ${(-ch).toFixed(1)}%: ${bull?'longs':'shorts'} flushed`:'OI flat into it'})}
   /* what is driving the turn: real spot vs just positions closing */
   if(tr!=null||(ob>0&&oe>0)){const och=ob>0&&oe>0?(oe/ob-1)*100:null,spT=tr!=null&&sg*tr>.05,cover=och!=null&&och<-.5;
