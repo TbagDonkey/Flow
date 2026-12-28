@@ -48,13 +48,13 @@ Three pushes to a new price high on three lower RSI peaks (lows and rising RSI f
 
 ## Highlights tab
 
-A one-page brief that updates itself while open, for the timeframe picked (15m, 30m, 1h, 4h, 12h, 1d or 1w, set up in `HIP`): the market read from Indexes, most bought and most sold on spot, setups to watch (confirmed divergences and 3 drives), and daily trend flips. Share draws it as an image with the UTC time on it and opens the device's share menu; where pictures cannot be shared it offers save and copy. Sections still loading or out of date are left out of the image. The page and the image are both made from one object (`hiModel`). It reads only the candles it shows (`hiNeeds`), unless browser alerts are on.
+A one-page brief that updates itself while open, for the timeframe picked (15m, 30m, 1h, 4h, 12h, 1d or 1w, set up in `HIP`): the market read from Indexes, most bought and most sold on spot, setups to watch (confirmed divergences and 3 drives), and daily trend flips. Share draws it as an image and opens the device's share menu; where pictures cannot be shared it offers save and copy. Sections still loading or out of date are left out of the image. The page and the image are both made from one object (`hiModel`). It reads only the candles it shows (`hiNeeds`), unless browser alerts are on.
 
 ## Coin overview image
 
 Share on the Coin tab (or on a Scanner card) draws the coin as one image on the picked timeframe: flow, chart, signals, levels, divergences, patterns and positioning, numbers and short labels only. It waits for the coin's other timeframes and levels to load, and names anything it had to leave out (`ovWait`, `ovModel`, `ovDraw`).
 
-The Watchlist, Top 500, Scanner, 3 drives, Patterns and Indexes tabs each have a Share button that draws the list on screen, with its filters, sort and timeframe, as one image in the same look (`SRB` holds a builder per list, `srDraw` draws them all). Long lists stop at 15 to 25 rows and say how many more there are. If candles are still loading after 30 seconds the image says so. All shared images leave out stops, targets and results.
+The Watchlist, Top 500, Scanner, 3 drives, Patterns and Indexes tabs each have a Share button that draws the list on screen, with its filters, sort and timeframe, as one image in the same look (`SRB` holds a builder per list, `srDraw` draws them all). Long lists stop at 15 to 25 rows and say how many more there are. If candles are still loading after 30 seconds the image says so. All shared images leave out stops, targets and results, and carry no name, date, source or footer.
 
 ## Patterns tab
 
