@@ -76,6 +76,10 @@ One card per coin; open it for every pattern with its levels. Coins breaking or 
 
 The pattern code lives once, in the `PTCORE` block of `index.html`, and the script reads it from there. It is the TradingView script converted line by line, so change both together.
 
+## Opening the page
+
+What each coin is called on each exchange is kept in the browser, so a return visit starts straight away and checks the lists in the background. A first visit waits for the lists, 3 seconds at most. Each tab loads its own data when it is opened: the Watchlist fills while it is on screen, and the saved scanner and pattern results follow the coin's own data on the Coin tab.
+
 ## In the background
 
 On a phone or tablet the page closes its feeds and stops its timers 10 seconds after it leaves the screen. When it comes back it reconnects, loads only the time it missed, and shows a small note at the bottom until that is done. On a computer it keeps running in a background tab, so browser alerts still arrive. A feed that goes silent without closing is reconnected on its own.

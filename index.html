@@ -386,36 +386,54 @@ const wkHeld=()=>{if(WK.hold){const r=refId();if(now()-WK.on>5e3||(!D.fill&&r&&D
 
 /* ---------- REST ---------- */
 const SRC={};
-async function getJ(url,opt,label){if(WK.off)await WK.p;const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
+/* the saved files from GitHub are large, so they get longer to arrive on a weak signal */
+async function getJ(url,opt,label){if(WK.off)await WK.p;const c=new AbortController(),t=setTimeout(()=>c.abort(),url.startsWith('https://raw.githubusercontent.com/')?60000:10000);
   try{const r=await fetch(url,Object.assign({},opt,{signal:c.signal}));if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(label)SRC[label]='ok';return j}
   catch(e){if(label)SRC[label]=e.name==='AbortError'?'timed out':String(e.message).startsWith('HTTP')?e.message:'blocked by the browser or offline';throw e}
   finally{clearTimeout(t)}}
 const hlInfo=(body,label)=>getJ('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},label);
 
 /* ---------- symbol maps ---------- */
-const REF={bnS:new Set(),bnP:new Map(),fInt:{},hl:new Map(),hlH:new Map(),hlDex:[''],hlDexUsed:null,bfCt:new Map(),ready:false};
+const REF={bnS:new Set(),bnP:new Map(),fInt:{},hl:new Map(),hlH:new Map(),hlDex:[''],hlDexUsed:null,bfCt:new Map(),ready:false,hlOk:false,full:false};
 const MAP={},RMAP={};
 async function loadPrem(){try{const a=await getJ('https://fapi.binance.com/fapi/v1/premiumIndex',null,'Binance perps (REST)');a.forEach(x=>REF.bnP.set(x.symbol,{mark:+x.markPrice,r:+x.lastFundingRate}))}catch(e){}}
+/* symbol lists. What each coin is called on each exchange is kept between visits, so the page starts with that and checks it in the
+   background. On a first visit it waits for the lists, but no more than 3 seconds: one slow exchange must not hold up the rest */
+async function openRefs(){
+  const k=LS.get('maps',null);
+  if(k&&k.w===WATCH.join()&&now()-k.t<30*864e5){
+    Object.assign(MAP,k.m);for(const c in MAP)if(MAP[c].bnP)RMAP[MAP[c].bnP]=c;REF.fInt=k.f;REF.bfCt=new Map(k.b);REF.ready=true;
+    /* on the Coin tab its own data goes first */
+    if(st.view==='coin')setTimeout(loadRefs,3000);else loadRefs();return}
+  await Promise.race([loadRefs(),sleep(3000)]);if(!REF.ready){WATCH.forEach(resolve);REF.ready=true}
+}
+const refsIn=()=>REF.full||(REF.bnS.size>0&&REF.bnP.size>0&&REF.hlOk);
 async function loadRefs(){
   await Promise.allSettled([
     getJ('https://api.binance.com/api/v3/ticker/price',null,'Binance spot (REST)').then(a=>a.forEach(x=>REF.bnS.add(x.symbol))),
     loadPrem(),
     getJ('https://fapi.binance.com/fapi/v1/fundingInfo').then(a=>a.forEach(x=>REF.fInt[x.symbol]=+x.fundingIntervalHours||8)),
-    hlInfo({type:'perpDexs'}).then(a=>{REF.hlDex=[''].concat(a.filter(Boolean).map(d=>d.name))}),
+    hlInfo({type:'perpDexs'}).then(a=>{REF.hlDex=[''].concat(a.filter(Boolean).map(d=>d.name));return true}).catch(()=>false).then(async ok=>{REF.hlOk=await pollHL()&&ok}),
     getJ('https://openapi.blofin.com/api/v1/market/instruments',null,'Blofin (REST)').then(j=>(j.data||[]).forEach(x=>REF.bfCt.set(x.instId,+x.contractValue)))
   ]);
-  await pollHL();
   /* only keep polling builder dexes that list a watched coin */
   const used=new Set(['']);for(const n of REF.hl.keys())if(n.includes(':')&&WATCH.includes(n.split(':')[1]))used.add(n.split(':')[0]);
   REF.hlDexUsed=[...used];
-  WATCH.forEach(resolve);REF.ready=true;
+  /* a list that did not load must not replace names that are known */
+  const all=REF.bnS.size>0&&REF.bnP.size>0&&REF.hlOk,c=st.coin,was=JSON.stringify(MAP[c]);
+  if(all||!REF.ready||!LS.get('maps',null))new Set(WATCH.concat(c)).forEach(resolve);
+  if(all)LS.set('maps',{t:now(),w:WATCH.join(),m:MAP,f:REF.fInt,b:[...REF.bfCt]});
+  REF.ready=REF.full=true;
+  if(D&&D.coin===c&&was!==JSON.stringify(MAP[c])){if(WK.off)await WK.p;if(st.coin===c)startCoin(c)}
+  scHL();renderSrc();
 }
 async function pollHL(){
   const t=now(),dexes=REF.hlDexUsed||REF.hlDex;
-  await Promise.allSettled(dexes.map(dex=>hlInfo(dex?{type:'metaAndAssetCtxs',dex}:{type:'metaAndAssetCtxs'},dex?null:'Hyperliquid (REST)').then(([meta,ctx])=>{
+  const R=await Promise.allSettled(dexes.map(dex=>hlInfo(dex?{type:'metaAndAssetCtxs',dex}:{type:'metaAndAssetCtxs'},dex?null:'Hyperliquid (REST)').then(([meta,ctx])=>{
     meta.universe.forEach((u,i)=>{const c=ctx[i];if(!c||u.isDelisted)return;const px=+c.markPx,oi=+c.openInterest;
       REF.hl.set(u.name,{mark:px,oi,f:+c.funding});
       const base=u.name.split(':').pop().replace(/^k(?=[A-Z])/,'');if(!WSET.has(base))return;const h=REF.hlH.get(u.name)||[];h.push({t,px,oi,f:+c.funding});while(h.length&&h[0].t<t-25*36e5)h.shift();REF.hlH.set(u.name,h)})})));
+  return R.every(r=>r.status==='fulfilled');
 }
 function resolve(c){
   const m={},have=REF.bnS.size>0,haveP=REF.bnP.size>0,com=COMMOD.includes(c),stk=isStk(c);
@@ -1153,8 +1171,8 @@ function pick(){const ki=KI(st.win),age=ki.m===1?45000:180000,E=st.view==='watch
   for(const c of WATCH){if(busy.has(c))continue;const k=WD[c]&&WD[c].k&&WD[c].k[ki.i],t=k?k.t||0:0;if((now()-t>age||t<E)&&t<bt){bt=t;best=c}}
   if(best)busy.add(best);return best}
 async function sweep(){
-  while(!REF.ready)await sleep(500);
-  const worker=async()=>{for(;;){if(WK.off)await WK.p;const c=pick();if(!c){await sleep(1000);continue}await loadCoin(c);if(st.view==='watch')renderWatch();await sleep(st.view==='watch'?150:600)}};
+  /* only while the Watchlist is open */
+  const worker=async()=>{for(;;){if(WK.off)await WK.p;if(st.view!=='watch'||!refsIn()){await sleep(250);continue}const c=pick();if(!c){await sleep(1000);continue}await loadCoin(c);if(st.view==='watch')renderWatch();await sleep(150)}};
   for(let j=0;j<4;j++)worker();
 }
 /* Binance spot candles plus the other spot venues' trades over [S,E) */
@@ -2229,7 +2247,7 @@ async function dvFetch(c,tf){const p=dvPrim(c);if(!p)return;const cs=await DVC.c
   const e={t:now(),cs,v:p.v,sc:cs.length>20?DVC.divScan(cs,tf):null,dr:DVC.drives(cs,tf)};DV.cs.set(c+'|'+tf,e);return e}
 /* POCs for one coin: recorder's copy when it is as new, else this browser's cache, else built here (one-off backfill from 2023-09-01) */
 async function dvLevels(c){if(isIdx(c)||now()-(DV.lvT[c]||0)<18e5)return;DV.lvT[c]=now();
-  let L=DV.lv[c];if(!L){try{const r=await csGet('dvlv:'+c);if(r&&r.lv)L=r.lv}catch(e){}L=L||{}}
+  let L=DV.lv[c];if(!L){try{const r=await csGet('dvlv:'+c);if(r&&r.lv)L=r.lv}catch(e){}if(!L&&!DV.rec)await Promise.race([recGo(),sleep(15000)]);L=L||{}}
   const R=DV.rec&&DV.rec.lv&&DV.rec.lv[c];if(R)for(const v in R)if(R[v]&&(!L[v]||!L[v].per||R[v].d>L[v].d))L[v]=R[v];
   DV.lv[c]=L;
   for(const v of DVC.VENS){const x=DV.uni[v]&&DV.uni[v].get(c);if(!x)continue;const n=DVC.need(L[v]);if(!n)continue;
@@ -2498,6 +2516,9 @@ function dvSettings(){const o=DV.o,cb=(g,k,lab,on)=>`<label class="small" style=
     row('Other levels',cb('x','mon','Monday high / low',o.mon)+cb('x','wo','Weekly open',o.wo)+cb('x','mo','Monthly open',o.mo)+cb('x','yo','Yearly open',o.yo))+
     row('List',`<label class="small">Near a level = within <select id="dvK" style="min-height:30px">${[.5,1,1.5,2].map(k=>`<option value="${k}"${o.k===k?' selected':''}>${k}</option>`).join('')}</select> ATR of the divergence's timeframe</label>`)}
 function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)));document.querySelectorAll('#dvMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===(DV.o.mode||'list'))))}
+/* the saved scanner and pattern results are only needed at once on the tabs that list them. On Coin and Watchlist they follow the coin's own data */
+let recP=null;
+function recGo(){if(!recP){recP=dvRecLoad();every(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn()&&REF.ready)ptRun()});every(ptRecLoad,180000)}return recP}
 /* what the GitHub scanner saved: POCs per exchange, its trigger log, global market caps */
 async function dvRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/scan/scan.json?t='+Math.floor(now()/60000));if(j&&j.t){DV.rec=j;if(j.g&&!DV.g)DV.g=j.g;SRC['GitHub scanner']='ran '+durS(now()-j.t)+' ago';dvRender(true)}}catch(e){SRC['GitHub scanner']='not saved yet'}}
 
@@ -4257,6 +4278,7 @@ async function srGo(b){if(SR.busy)return;SR.busy=1;srHide();const k=SR.k,B=SRB[b
 const VH={coin:'#coin',watch:'#watchlist',scan:'#top500',div:'#scanner',pat:'#patterns',idx:'#indexes',dr:'#3drives',hi:'#highlights'};
 function setView(v){const was=st.view;st.view=v;winSync();$('#vHi').hidden=v!=='hi';$('#tHi').setAttribute('aria-pressed',v==='hi');$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vDr').hidden=v!=='dr';$('#tDr').setAttribute('aria-pressed',v==='dr');$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');$('#tWatch').setAttribute('aria-pressed',v==='watch');$('#tScan').setAttribute('aria-pressed',v==='scan');
   if(location.hash!==VH[v])history.replaceState(null,'',VH[v]);
+  if(REF.ready&&v!=='coin'&&v!=='watch')recGo();
   if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch')renderWatch(true);else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else if(v==='dr'){drRender(true);if(REF.ready)dvRun()}else if(v==='hi')hiOpen();else{renderScan(true);if(REF.ready)scRun(was==='hi')}}
 function hiOpen(){HI.since=now();$('#hiOut').hidden=true;document.querySelectorAll('#hiPer button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===HI.per)));hiRender(true);if(!REF.ready)return;scRun();scTick1();dvRun();ptRun();if(now()-IX.last>55000)ixRun()}
 /* the timeframe picker: on Scanner, 3 drives, Patterns and Indexes it offers All and the timeframes that tab reads, and each keeps
@@ -4351,10 +4373,11 @@ document.addEventListener('freeze',wkOff);document.addEventListener('resume',()=
 addEventListener('pageshow',e=>{if(e.persisted)wkOn()});addEventListener('online',()=>{if(!WK.off&&D&&D.coin)wkAgain()});addEventListener('offline',wkNote);
 (async()=>{
   histLoad();every(histLoad,300000);every(()=>{aoiSave();wliqSave();csSave()},30000);csPrune();
-  await loadRefs();while(WK.off)await WK.p;renderSrc();
+  await openRefs();while(WK.off)await WK.p;renderSrc();
   startCoin(st.coin);
   liqAll();sweep();scHL();if(st.view==='scan')scRun(true);if(st.view==='hi')hiOpen();every(()=>{if(scOn())scRun()},5000);every(hiRender,2000);every(scTick1,1000);
-  dvRecLoad();every(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn())ptRun()});every(ptRecLoad,180000);every(()=>{if(ptOn())ptRun()},15000);if(dvOn())dvRun();every(()=>{if(dvOn())dvRun();dvRender()},15000);
+  const t0=now(),later=()=>(st.view==='coin'||st.view==='watch')&&!dvOn();if(!later())recGo();else every(()=>{if(!recP&&(!later()||D.bfUntil||now()-t0>12000))recGo()},1000);
+  every(()=>{if(ptOn())ptRun()},15000);if(dvOn())dvRun();every(()=>{if(dvOn())dvRun();dvRender()},15000);
   every(()=>{const a=now()-IX.last;if(a>(st.view==='idx'||st.view==='hi'?60000:300000))ixRun();else if(st.view==='idx')renderIdx()},5000);
   every(()=>{if(!D)return;if(wkTick()){wkNote();return}const px=refPx(),b=bar(now());if(px!=null)b.px=px;
     {const t=now(),live=VEN.some(v=>D.V[v.id].status==='live');if(live){D.span=spanTouch(D.spans,t,D.span[1]>=t-3*60000?D.span:null);OPEN.cur=spanTouch(OPEN.s,t,OPEN.cur&&OPEN.cur[1]>=t-3*60000?OPEN.cur:null)}}
