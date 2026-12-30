@@ -6,13 +6,19 @@ Open `index.html` in a browser. No API keys needed.
 
 ## Timeframes
 
-The timeframe picker at the top drives the whole Coin tab and the Market tab. On Scanner, 3 drives, Patterns (with its results log) and Indexes it shows All or one timeframe, offers only the ones that tab reads, and each tab keeps its own choice. On Indexes it also sets the window of the risk on / off read: All reads 24h, 1d 24h, 1w 7d and 1M 30d. It filters what is shown; scans, logs and alerts always cover every timeframe. Columns that do not follow the picker show 30m, 4h, 12h, 24h and 7d.
+The timeframe picker at the top drives the whole Coin tab, the Market tab and Top 25. On Scanner, 3 drives, Patterns (with its results log) and Indexes it shows All or one timeframe, offers only the ones that tab reads, and each tab keeps its own choice. On Indexes it also sets the window of the risk on / off read: All reads 24h, 1d 24h, 1w 7d and 1M 30d. It filters what is shown; scans, logs and alerts always cover every timeframe. Columns that do not follow the picker show 30m, 4h, 12h, 24h and 7d.
 
 ## Market tab
 
 Two rows of buttons. The first picks the coins: Watchlist, Top 500 or Stocks. The second picks the section, which then shows that group: All coins, Most bullish, Most bearish, Pre-move, Signals (spot bidding, spot selling, short squeezes) and Signal log (24 hours). Stocks have no spot market, so they only have the first three. `#watchlist`, `#top500` and `#stocks` link to each group.
 
 Top 500 coins off the watchlist are read lightly (`liteCoin`): perps on the picked timeframe's own candles, spot and positions from the shared reading (`fx`), no 3 minute absorption check, and walls and volume profiles only for the rows on screen. This, and the order things load in, keeps the page inside the exchanges' request limits.
+
+## Top 25 tab
+
+The 25 coins (Top 500 plus the watchlist) trading furthest above their own normal volume on the last closed candle of the picked timeframe, spot and perps added together (`TP` code, `#top25`). Normal is the last 24 hours for timeframes up to 1h and the last 7 days above that; 1w reads as 1d. Coins that traded under $150K times the square root of the candle's hours are left out. Coins already up or down 25% in 24 hours are listed apart under the table. It ranks activity, not direction: beside the volume it shows spot flow, the same volume reading on 5m, 15m, 30m and 1h, any live divergence or pattern, positions, perp flow and funding.
+
+Spot comes from the Top 500's candle reading (`scCandle`). Perps are read per coin from Binance, or Bybit where Binance has no market, and held under 1,200 Binance requests a minute. If one half does not load, the page says so and ranks on the other.
 
 ## Coin sheet
 
@@ -60,7 +66,7 @@ A one-page brief that updates itself while open, for the timeframe picked (15m, 
 
 Share on the Coin tab (or on a Scanner card) draws the coin as one image on the picked timeframe: flow, chart, signals, levels, divergences, patterns and positioning, numbers and short labels only. It waits for the coin's other timeframes and levels to load, and names anything it had to leave out (`ovWait`, `ovModel`, `ovDraw`).
 
-Every Market section (Signal log included), the Scanner, 3 drives, Patterns and Indexes tabs each have a Share button that draws the list on screen, with its filters, sort and timeframe, as one image in the same look (`SRB` holds a builder per list, `srDraw` draws them all). Long lists stop at 15 to 25 rows and say how many more there are. If candles are still loading after 30 seconds the image says so. All shared images leave out stops, targets and results, and carry no name, date, source or footer.
+Every Market section (Signal log included), Top 25, the Scanner, 3 drives, Patterns and Indexes tabs each have a Share button that draws the list on screen, with its filters, sort and timeframe, as one image in the same look (`SRB` holds a builder per list, `srDraw` draws them all). Long lists stop at 15 to 25 rows and say how many more there are. If candles are still loading after 30 seconds the image says so. All shared images leave out stops, targets and results, and carry no name, date, source or footer.
 
 ## Patterns tab
 
