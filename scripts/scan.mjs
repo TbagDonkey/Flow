@@ -67,7 +67,7 @@ try { const d = (await J('https://api.coingecko.com/api/v3/global', CGH)).data, 
 /* candles: every watchlist coin and the index components, all timeframes, from each coin's main venue */
 const CS = new Map(), coins = new Set(WATCH); if (cg) cg.a.slice(0, 30).forEach(x => coins.add(x.s)); coins.add('PAXG'); coins.add('USDC');
 /* Hyperliquid limits requests per minute and the end of the queue loses out, so DXY's three pairs go first, on the timeframes that can ping */
-const jobs = []; for (const c of DVC.FX) { const p = prim(c); if (p) for (const tf of ['30m', '4h', '12h', '1d']) jobs.push([c, tf, p]) }
+const jobs = []; for (const c of DVC.FX) { const p = prim(c); if (p) for (const tf of ['30m', '2h', '4h', '12h', '1d']) jobs.push([c, tf, p]) }
 let lost = 0; for (const c of coins) { const p = prim(c); if (!p) continue; for (const tf of DVC.TFS) jobs.push([c, tf, p]) }
 await pool(jobs, 6, async ([c, tf, p]) => { let cs; try { cs = await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m) } catch (e) { lost++; throw e } if (cs.length > 20) CS.set(c + '|' + tf, { cs, v: p.v, sc: DVC.divScan(cs, tf) }) });
 /* USDT and USDC supply over time, for their dominance candles: hourly for 90 days and daily for a year from CoinGecko (once a day), the newest
@@ -251,7 +251,7 @@ for (const c of shown) {
 }
 
 /* 3 drives for the page's 3 drives tab: the watchlist and indexes on every timeframe, then the rest of the Top 500 with $5M+ volume on
-   4h and up, each chart again once its candle has closed. The page reads the lower timeframes of those live. rt = when it was read */
+   2h and up, each chart again once its candle has closed. The page reads the lower timeframes of those live. rt = when it was read */
 const D3 = [], d3of = (c, tf, cs, w) => { for (const s of DVC.drives(cs, tf)) D3.push(Object.assign({ c, px: cs[cs.length - 1].c, rt: Date.now() }, w ? { w: 1 } : {}, s, s.k === 'conf' || s.k === 'third' ? { ln: DVC.driveLine(cs, s) } : {})) };
 for (const c of shown) for (const tf of DVC.TFS) { const e = CS.get(c + '|' + tf); if (e) d3of(c, tf, e.cs) }
 let wide = old.wide || { t: 0, a: [], at: {} };
@@ -260,7 +260,7 @@ if (T0 - wide.t > DAY) try {
   wide = { t: T0, at: wide.at, a: [...new Set(a.filter(x => x.total_volume >= 5e6 && !DERIV(x) && !/restak|tokeni[sz]ed|xstock/i.test(x.name) && !(/USD|EUR/i.test(x.symbol) && x.current_price > .95 && x.current_price < 1.05)).map(x => String(x.symbol).toUpperCase()))].filter(s => !SKIP.has(s) && !DVC.STK.has(s)) };
 } catch (e) { console.log('wide list', e.message) }
 const more = wide.a.filter(c => !shown.includes(c) && prim(c)), wj = [], wdone = new Set();
-for (const tf of ['4h', '12h', '1d', '1w', '1M']) for (const c of more) if (!(wide.at[c + '|' + tf] > T0)) wj.push([c, tf]);
+for (const tf of ['2h', '4h', '12h', '1d', '1w', '1M']) for (const c of more) if (!(wide.at[c + '|' + tf] > T0)) wj.push([c, tf]);
 /* their charts read this run, for the stretched log below */
 const WC = new Map();
 await pool(wj, 6, async ([c, tf]) => { if (Date.now() - T0 > 5 * MIN) return; const k = c + '|' + tf, have = CS.get(k), p = prim(c), cs = have ? have.cs : await DVC.candles(J, HO, p.v, p.s, tf, null, 300, p.m); if (!cs.length) return;
@@ -274,7 +274,7 @@ console.log(`3 drives: ${D3.length} on the list, ${more.length} more coins, ${wd
    oi = the biggest open interest drop in %, v = version of the sign rules (older entries are dropped).
    s.near = at a level (lvl, lp), watchlist only, as POCs are kept for the watchlist.
    rs = strength vs BTC (rank r of n, k = 1 strong / -1 weak), s.str = strong and oversold, or weak and overbought.
-   Watchlist: every timeframe, stretched as the page reads it. Other coins: 4h and up, when that chart itself is past 80 / 20 */
+   Watchlist: every timeframe, stretched as the page reads it. Other coins: 2h and up, when that chart itself is past 80 / 20 */
 const TLOG = (logs.tlog || old.tlog || []).filter(x => x.v === 2 && keep(x)), TID = new Set(TLOG.map(x => x.id)), FUND = new Map(), tq = [];
 try { const [m, cx] = await J('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'flow-scanner' }, body: JSON.stringify({ type: 'metaAndAssetCtxs' }) }); m.universe.forEach((u, i) => { const f = cx[i] && +cx[i].funding; if (Number.isFinite(f)) FUND.set(u.name, f * 800) }) } catch (e) { }
 const fundOf = async y => { if (y.hl && FUND.has(y.hl)) return FUND.get(y.hl); if (!y.okx) return null; try { const r = await J('https://www.okx.com/api/v5/public/funding-rate?instId=' + y.okx), d = r.data[0], hrs = (+d.nextFundingTime - +d.fundingTime) / H; return Number.isFinite(+d.fundingRate) && d.fundingRate !== '' ? +d.fundingRate * 100 * 8 / (hrs > 0 ? hrs : 8) : null } catch (e) { return null } };
