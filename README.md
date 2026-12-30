@@ -10,7 +10,9 @@ The timeframe picker at the top drives the whole Coin tab and the Market tab. On
 
 ## Market tab
 
-The Watchlist and the Top 500 in one tab, with one picker: Watchlist, Top 500, Most bullish, Most bearish, Stocks and Pre-move. The button opens whichever of the two was open last, and `#watchlist` and `#top500` still link straight to each. The Watchlist also carries the Top 500's signal, 30m to 7d changes, rank and venues for its coins; the Top 500 marks watchlist coins with a star and shows their bias. What is on screen loads first and the other half after it, to stay inside the exchanges' request limits.
+Two rows of buttons. The first picks the coins: Watchlist, Top 500 or Stocks. The second picks the section, which then shows that group: All coins, Most bullish, Most bearish, Pre-move, Signals (spot bidding, spot selling, short squeezes) and Signal log (24 hours). Stocks have no spot market, so they only have the first three. `#watchlist`, `#top500` and `#stocks` link to each group.
+
+Top 500 coins off the watchlist are read lightly (`liteCoin`): perps on the picked timeframe's own candles, spot and positions from the shared reading (`fx`), no 3 minute absorption check, and walls and volume profiles only for the rows on screen. This, and the order things load in, keeps the page inside the exchanges' request limits.
 
 ## Coin sheet
 
