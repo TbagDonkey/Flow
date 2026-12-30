@@ -218,7 +218,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
 </main>
 <main id="vScan" hidden>
   <section class="band" style="padding-top:14px">
-    <div class="chead"><div><h1 class="flat pg" id="scH"></h1><p class="small" id="scC" style="margin:2px 0 0"></p></div><button class="more pri srb" id="scShare" data-sr="scan" aria-label="Share spot bidding, spot selling and short squeezes as an image">Share</button></div>
+    <div class="chead"><div><h1 class="flat pg" id="scH"></h1><p class="small" id="scC" style="margin:2px 0 0"></p></div><button class="more pri srb" id="scShare" data-sr="scan" aria-label="Share this list as an image">Share</button></div>
     <div class="grid2" id="scSig" style="margin-top:14px">
       <div><h2>Spot bidding</h2><div class="scroll"><table id="scA" class="sc cg"></table></div></div>
       <div><h2>Spot selling</h2><div class="scroll"><table id="scS" class="sc cg"></table></div></div>
@@ -1573,7 +1573,7 @@ function renderScan(force){
   $('#scC').innerHTML=(CD?`<b>${candleTxt(W.h*60,CD.E)}</b>, order holds till the next`:`Reading the ${wl} candle`)+(LD&&!LD.shown?` <span class="mute">${CD?'· reading the next':''}${rd}</span>`:LD?' <span class="mute">· filling in coins off Binance</span>':'');
   $('#scWn').innerHTML=`<b>Spot flow, volume, bidding and selling read the last closed ${wl} candle</b>${st.win>=10080?' (1w reads as 1d)':''}, following the timeframe picker at the top. The order changes when the next one closes; coins that load late or start a squeeze join in between. Normal is the ${W.h>1?'7 day':'24h'} average for the same length of time${W.h<.25?'; windows under 15m need 3x normal, as short bursts are noisy':''}.`;
   SC.shown=wl;const sec=mkSec(),U=mkMap(),all=mkL().filter(c=>!COMMOD.includes(c)).map(c=>scRow(U.get(c)||{s:c}));
-  $('#scH').textContent=`${MKN[st.mg]}: ${MKS[sec].toLowerCase()}`;$('#scSig').hidden=$('#scShare').hidden=sec==='log';$('#scLog').hidden=sec!=='log';
+  $('#scH').textContent=`${MKN[st.mg]}: ${MKS[sec].toLowerCase()}`;$('#scSig').hidden=sec==='log';$('#scLog').hidden=sec!=='log';
   const star=r=>st.mg==='top'&&!lite(r.s)?STAR:'',cell=(v,q,d)=>`<td class="n q-${q} ${tn(v)}">${v==null?'<span class="mute">–</span>':pct(v,d==null?1:d)}</td>`;
   const fT=r=>{const e=Object.entries(r.F);return e.length?e.map(([k,v])=>k+' '+v.toFixed(4)+'%').join(', ')+' per 8h':'No perp funding found'};
   const fC=r=>r.f8==null?'<td class="n q-u mute">–</td>':`<td class="n q-u ${r.f8<=-.015?'dn':r.f8>=.03?'up':''}" title="${fT(r)}">${r.f8.toFixed(3)}%</td>`;
@@ -1621,6 +1621,7 @@ function renderLog(all){
   const cur=new Map(all.map(r=>[r.s,r])),ago=x=>{const m=Math.round((t-x)/60000);return m<2?'just now':m<60?m+' min ago':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m ago'};
   const L=[...M.values()].filter(e=>cur.has(e.s)).sort((a,b)=>b.l-a.l).slice(0,60);
   const det=e=>{const a=e.at||{};return e.k==='sp'?`${a.surge!=null?(+a.surge).toFixed(1)+'x volume':''}${a.buy!=null?', '+Math.round(a.buy*100)+'% buyers':''}`:e.k==='ss'?`${a.surge!=null?(+a.surge).toFixed(1)+'x volume':''}${a.buy!=null?', '+Math.round((1-a.buy)*100)+'% sellers':''}${(a.wc??a.h1)!=null?', price '+((a.wc??a.h1)>-.5*Math.sqrt((SCW[e.w||'1h']||SCW['1h']).h)?'holding':'dropping'):''}`:`${a.f8!=null?'funding '+(+a.f8).toFixed(3)+'%':''}${a.oi!=null?', OI '+pct(a.oi,1):''}`};
+  SR.lg={L,cur,ago};
   $('#scL').innerHTML='<thead><tr><th class="q-c">Coin</th><th class="q-g">Signal</th><th class="q-d">At its strongest</th><th class="n q-n">Since then</th><th class="q-w">First seen</th><th class="q-x">Last seen</th><th class="n q-x">Price then</th></tr></thead><tbody>'+
     (L.length?L.map(e=>{const r=cur.get(e.s),p0=e.first&&e.first.px,ch=r&&r.px&&p0?(r.px/p0-1)*100:null,live=t-e.l<20*60000;
       return `<tr data-c="${e.s}"><td class="q-c"><b>${e.s}</b>${st.mg==='top'&&!lite(e.s)?STAR:''}</td><td class="q-g"><span class="pill${live?(e.k==='ss'?' fs':e.k==='sp'?' fb':' up'):''}">${e.k==='sp'?'Spot bidding':e.k==='ss'?'Spot selling':'Squeeze'}${e.k==='sq'?'':' '+(e.w||'1h')}</span>${live?'':' <span class="mute small">ended</span>'}</td><td class="small mute q-d">${det(e)}</td>${ch==null?'<td class="n q-n mute">–</td>':`<td class="n q-n ${tn(ch)}">${pct(ch,1)}</td>`}<td class="small q-w"><span class="ck1">${hhmm(e.f)} </span><span class="mute">${ago(e.f)}</span></td><td class="small q-x">${hhmm(e.l)} <span class="mute">${ago(e.l)}</span></td><td class="n q-x">${fmtPx(p0)}</td></tr>`}).join(''):
@@ -4317,7 +4318,12 @@ const SRB={
     const {rows,E}=SR.wl,tf=WTF[st.win],L=rows.filter(r=>r.m.loaded),h=SC.q||SC.mine?'Filtered coins':MKS[tab],w=st.mg==='stocks'&&st.ws&&WXK[st.ws.k]?null:st.ws,by={coin:'name',px:'price',pc:'change',spot:'spot flow',perp:'perp flow',oi:'open interest',fund:'funding',liq:'liquidations',bw:'bid wall',aw:'ask wall',vp:'volume profile',sq:'squeeze',bias:'bias',sig:'signal',v:'spot volume',c30:'30m change',c4:'4h change',c12:'12h change',d1:'24h change',w1:'7d change',r:'rank'};
     const so=tab==='bull'||tab==='bear'?'':w&&by[w.k]?`Sorted by ${by[w.k]}`:$('#wlSort').selectedOptions[0].textContent;
     return {ok:!!E&&L.length>=rows.length*.8,m:{title:MKN[st.mg],tf,secs:[Object.assign({h,r:so,cols:['Spot flow '+tf,'Bias','Change '+tf]},srCut(L,({c,m,b,f})=>({c,cs:fmtPx(m.px),f:srFlow(c,tf),m:[[OV_LAB[b>=3?2:b>=1.5?1:b<=-3?-2:b<=-1.5?-1:0]+' '+(b>0?'+':'')+b.toFixed(1),wlK(b)]],ms:m.perp?`Perps ${flowTxt((m.perp.ratio+1)/2)}`:'',v:[pct(m.pc),tn(m.pc)],vs:f&&f.oi!=null?`OI ${hiPct(f.oi)}`:''})))]}}},
-  scan(){renderScan(true);const d=SR.sc,tf=d.wl,f=r=>({c:r.s,cs:r.r?'#'+r.r:'',f:r.fst==='ok'?Object.assign(srF(r.buy,r.net),r.thin?{k:'mute'}:{}):null}),ch=r=>({v:[hiPct(r.wc),tn(r.wc)],vs:r.d1==null?'':`24h ${hiPct(r.d1)}`});
+  /* the signal log: each signal at its strongest, and the price since */
+  log(){renderScan(true);const {L,cur,ago}=SR.lg,t=now();
+    return {ok:!!HIST.fl,m:{title:MKN[st.mg],tf:'24h',secs:[Object.assign({h:'Signal log',cols:['At its strongest','Signal','Since then']},srCut(L,e=>{const a=e.at||{},p0=e.first&&e.first.px,r=cur.get(e.s),ch=r&&r.px&&p0?(r.px/p0-1)*100:null,on=t-e.l<20*60000,sq=e.k==='sq';
+      return {c:e.s,cs:p0?'at '+fmtPx(p0):'',f:sq?a.f8==null?null:{t:`Funding ${(+a.f8).toFixed(3)}%`,k:'',s:a.oi==null?'':`OI ${hiPct(a.oi)}`}:a.buy==null?null:{t:flowTxt(a.buy),k:flowCls(a.buy),s:a.surge==null?'':(+a.surge).toFixed(1)+'x volume'},
+        m:[[(sq?'Squeeze':(e.k==='sp'?'Spot bidding ':'Spot selling ')+(e.w||'1h')),on?sq?'up':e.k==='sp'?'fb':'fs':'mute',1]],ms:on?'still on':`ended ${ago(e.l)}`,v:ch==null?null:[hiPct(ch),tn(ch)],vs:`first seen ${ago(e.f)}`}}))]}}},
+  scan(){if(mkSec()==='log')return SRB.log();renderScan(true);const d=SR.sc,tf=d.wl,f=r=>({c:r.s,cs:r.r?'#'+r.r:'',f:r.fst==='ok'?Object.assign(srF(r.buy,r.net),r.thin?{k:'mute'}:{}):null}),ch=r=>({v:[hiPct(r.wc),tn(r.wc)],vs:r.d1==null?'':`24h ${hiPct(r.d1)}`});
     const a=r=>Object.assign(f(r),{m:[[r.surge==null?'–':r.surge.toFixed(1)+'x normal','']],ms:r.v1==null?'':fmtUsd(r.v1)},ch(r)),q=r=>Object.assign(f(r),{m:[['Funding '+pct(r.f8,3),'dn']],ms:r.oiw==null?'':`OI ${d.ol} ${hiPct(r.oiw)}${r.oiw>1?', shorts adding':r.oiw<-1?', shorts closing':''}`},ch(r));
     const cols=['Spot flow '+tf,'Spot volume '+tf,'Change '+tf];
     return {ok:d.ok,m:{title:MKN[st.mg],tf,secs:[Object.assign({h:'Spot bidding',cols},srCut(d.A,a)),Object.assign({h:'Spot selling',cols},srCut(d.S,a)),Object.assign({h:'Short squeeze',cols:[cols[0],'Funding 8h',cols[2]]},srCut(d.B,q))]}}},
@@ -4338,7 +4344,7 @@ const SRB={
       for(const k of ['SP500','XYZ100']){const s=stkIx(k);if(s)G.push([k,fmtPx(s.px),cols.map(h=>{const v=s.ch[h]==null?null:(s.px/s.ch[h]-1)*100;return c2(v,hiPct(v))})])}}
     return {ok:!!R.ok&&srTfs('idx').every(t=>t==='1w'||t==='1M'||DV.cs.has('TOTAL|'+t)),m:{title:'Indexes',tf:srBadge('idx'),lead:R.ok?[R.short,R.cls,`Last ${IXL[w]}`]:null,secs:[{h:'Market',r:'Dominance in points',grid:cols.map(h=>IXL[h]),on:cols.indexOf(w),L:G},Object.assign({h:'Signals',cols:['','Lead signal','Signals']},srCut(srCards(SR.dv||[]),x=>x))]}}}
 };
-function srDraw(m){const {g,W,P,R,C,wd,T,fit,rect,run}=imgKit(),bg={up:'#12423a',dn:'#4a2630'};
+function srDraw(m){const {g,W,P,R,C,wd,T,fit,rect,run}=imgKit(),bg={up:'#12423a',dn:'#4a2630',fb:'#14365a',fs:'#4a3216',mute:'#1d3247'};
   const clip=(s,max,z,w)=>{if(wd(s,z,w)<=max)return s;while(s.length>1&&wd(s+'…',z,w)>max)s=s.slice(0,-1);return s.trimEnd()+'…'},put=(s,x,y,max,z,w,c,al)=>{s=String(s);const q=Math.max(fit(s,max,z,w),20);T(clip(s,max,q,w),x,y,q,w,c,al)};
   const paint=H=>{rect(0,0,W,H,'bg');let y=100;{const w=wd(m.tf,42,800,'d')+44;rect(R-w,y-52,w,66,'pat');T(m.tf,R-w/2,y-4,42,800,'bg','center','d');T(m.title,P,y,fit(m.title,R-P-w-30,64,800,'d'),800,'ink','left','d')}
     const sub=[m.sub,m.part&&'some still loading'].filter(Boolean).join('  ·  ');if(sub){y+=46;T(sub,P,y,28,400,m.part?'warn':'mute')}
