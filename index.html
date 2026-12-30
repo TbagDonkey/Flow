@@ -274,7 +274,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
     <details class="help" style="margin-top:8px" id="ptLogD"><summary>Results log: which setups pay and which keep failing</summary>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center"><div class="seg" role="group" aria-label="Log coins" id="ptLu"><button data-u="watch">Watchlist</button><button data-u="top">Top 500</button></div><div class="seg" role="group" aria-label="Log period" id="ptLs"><button data-m="all">With history</button><button data-m="live">Live only</button></div></div>
       <div id="ptLog"></div></details>
-    <div class="about"><h2>About this tab</h2><p>The patterns from your TradingView script, on 2h to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. A forming head and shoulders also gets an <b>early warning</b> the first time price pokes through the neckline, before any candle has closed past it. It is a heads-up, not a break. One card per coin: tap it for every pattern with its levels.</p><p><b>Flow.</b> Who was buying on spot, whether positions were opening or closing (open interest), and volume against normal, over the last closed candle of the pattern's timeframe. Blue is buying, orange is selling. It describes the candle, it is not a go signal.</p><p><b>Finding a setup.</b> Tick one or more patterns in the drop-down, or type a coin, pattern, timeframe, long or short, forming or confirmed, in any mix: "link wedge", "12h double bottom". Browser alerts still cover every pattern.</p><p id="ptNote"></p></div>
+    <div class="about"><h2>About this tab</h2><p>The patterns from your TradingView script, on 15m to 1W. A pattern shows as a <b>break</b> when the lower timeframe closes past its level (5m for 15m and 30m, 15m for 1h, 30m for 2h, 1h for 4h, 2h for 12h, 4h for 1D, 1D for 1W) and as <b>confirmed</b> when its own candle closes past it. A forming head and shoulders also gets an <b>early warning</b> the first time price pokes through the neckline, before any candle has closed past it. It is a heads-up, not a break. One card per coin: tap it for every pattern with its levels.</p><p><b>Flow.</b> Who was buying on spot, whether positions were opening or closing (open interest), and volume against normal, over the last closed candle of the pattern's timeframe. Blue is buying, orange is selling. It describes the candle, it is not a go signal.</p><p><b>Finding a setup.</b> Tick one or more patterns in the drop-down, or type a coin, pattern, timeframe, long or short, forming or confirmed, in any mix: "link wedge", "12h double bottom". Browser alerts still cover every pattern.</p><p><b>15m, 30m and 1h.</b> Read by this page while it is open. They are left out of alerts, Discord and the results log. No wedges there: a wedge has to run for at least 3 weeks.</p><p id="ptNote"></p></div>
   </section>
 </main>
 <main id="vIdx" hidden>
@@ -2426,7 +2426,7 @@ function dvIdx(tf){if(!DV.o.idx||!ixOn())return;const O=(SC.cg&&DV.g&&DVC.idxBui
   O.DXY=DVC.dxyBuild((t,c)=>{const e=DV.cs.get(c+'|'+t);return e&&e.cs},tf,DV.rec&&DV.rec.fx&&DV.rec.fx.r);
   for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf),dr:DVC.drives(cs,tf)});
     /* chart patterns on the index candles, once per closed candle */
-    if(PTC.TF[tf]){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
+    if(PTC.TFS.includes(tf)){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
 async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;const wn=WK.n;
   /* Highlights reads only the candles it shows, unless alerts need the rest */
   const hi=st.view==='hi',lim=hi&&!DV.o.alert&&!DV.o.drAl;
@@ -2733,7 +2733,9 @@ const drSet=()=>{for(const [id,a,v] of [['drUni','u',drTop()],['drSide','m',DV.o
 const PTC=/*PTCORE:BEGIN*/(()=>{
 const RULES=4,MIN=6e4,HR=36e5,DAY=864e5;
 /* pattern timeframes, and the lower timeframe whose close counts as a BREAK */
-const TF={'2h':{ms:2*HR,lo:'30m'},'4h':{ms:4*HR,lo:'1h'},'12h':{ms:12*HR,lo:'2h'},'1d':{ms:DAY,lo:'4h'},'1w':{ms:7*DAY,lo:'1d'}},TFS=Object.keys(TF),LOMS={'30m':30*MIN,'1h':HR,'2h':2*HR,'4h':4*HR,'1d':DAY};
+const TF={'2h':{ms:2*HR,lo:'30m'},'4h':{ms:4*HR,lo:'1h'},'12h':{ms:12*HR,lo:'2h'},'1d':{ms:DAY,lo:'4h'},'1w':{ms:7*DAY,lo:'1d'}},TFS=Object.keys(TF),LOMS={'5m':5*MIN,'15m':15*MIN,'30m':30*MIN,'1h':HR,'2h':2*HR,'4h':4*HR,'1d':DAY};
+/* lower timeframes, read by the page only (Patterns tab and coin sheet): not in the GitHub scanner, its results log or any alert */
+const LOW=['15m','30m','1h'];Object.assign(TF,{'15m':{ms:15*MIN,lo:'5m'},'30m':{ms:30*MIN,lo:'5m'},'1h':{ms:HR,lo:'15m'}});
 const TYPES=['Double Top','Double Bottom','Triple Top','Triple Bottom','Head & Shoulders','Inverse Head & Shoulders','Bull Flag','Bear Flag','Bull Pennant','Bear Pennant','Rising Wedge','Falling Wedge','Ascending Triangle','Descending Triangle','Symmetrical Triangle','Rectangle Top','Rectangle Bottom','Cup with Handle','Inverted Cup with Handle'];
 /* the types shown, counted and alerted. Every type above is still detected and logged: add its name here to bring it back everywhere */
 const ON=['Double Top','Double Bottom','Triple Top','Triple Bottom','Head & Shoulders','Inverse Head & Shoulders','Rectangle Top','Rectangle Bottom','Rising Wedge','Falling Wedge'],isOn=n=>ON.includes(n);
@@ -3737,7 +3739,7 @@ const alive=(p,px)=>px==null||(p.d*(px-p.stop)>0&&p.d*(p.tgt-px)>0);
 const fresh=(p,tf,now)=>!p.st||(now||Date.now())-p.bt<=20*TF[tf].ms;
 /* Target idea, across one coin's charts (L = [{tf,p}]): a lower-timeframe target that lands in the entry zone of an opposite
    higher-timeframe pattern, one that would confirm a higher-timeframe pattern still forming, and higher timeframes pointing the same way */
-function links(x,L){const N=[],rank=t=>TFS.indexOf(t),p=x.p,s=p.st?p.d:null;
+function links(x,L){const N=[],rank=t=>TF[t].ms,p=x.p,s=p.st?p.d:null;
  for(const y of L){const q=y.p;if(q===p||!q.st)continue;const low=rank(y.tf)<rank(x.tf);
   if(p.st){const a=Math.min(p.brk,p.stop),b=Math.max(p.brk,p.stop);
    if(low&&q.d===-s&&q.tgt>a&&q.tgt<b)N.push({k:'entry',tf:y.tf,n:q.n,at:q.tgt});
@@ -3747,22 +3749,22 @@ function links(x,L){const N=[],rank=t=>TFS.indexOf(t),p=x.p,s=p.st?p.d:null;
 /* flow behind a break: d = direction, from = when the break candle opened. Real taker flow from Binance spot, perps from Binance or
    OKX, open interest, funding. Each scores +1 with the break, -1 against it. */
 async function flow(J,HO,S,tf,d,from){
- const o={c:[],src:[]},ms=TF[tf].ms,add=(k,v,t,x)=>o.c.push({k,v,t,x}),w=d>0?'buying':'selling',iv=ms>=7*DAY?'1d':ms>=DAY?'4h':'1h',im=LOMS[iv],a0=Math.max(from,Date.now()-Math.max(3*ms,12*HR)),
+ const o={c:[],src:[]},ms=TF[tf].ms,add=(k,v,t,x)=>o.c.push({k,v,t,x}),w=d>0?'buying':'selling',iv=ms>=7*DAY?'1d':ms>=DAY?'4h':ms>=2*HR?'1h':'5m',lw=ms<2*HR,im=LOMS[iv],a0=Math.max(from,Date.now()-Math.max(3*ms,12*HR)),
   sum=a=>{let n=0,v=0;a.forEach(k=>{if(+k[0]>=a0){n+=2*+k[10]-+k[7];v+=+k[7]}});return v>0?{r:n/v,v}:null};
  if(S.bn)try{const a=await J(`${HO.bn}/api/v3/klines?symbol=${S.bn}&interval=${iv}&limit=300`),q=sum(a);if(q){o.src.push('Binance spot');const r=d*q.r;
    add('spot',r>.03?1:r<-.03?-1:0,r>.03?`Spot net ${w} behind it (${(r*100).toFixed(0)}% of volume)`:r<-.03?`Spot is going the other way (${(-r*100).toFixed(0)}% of volume)`:'Spot flow flat',q.r);
    const old=a.filter(k=>+k[0]<a0).slice(-200),now=a.filter(k=>+k[0]>=a0&&+k[0]+im<=Date.now()),av=old.reduce((s,k)=>s+ +k[7],0)/(old.length||1),nv=now.reduce((s,k)=>s+ +k[7],0)/(now.length||1);
    if(old.length>40&&now.length&&av>0){const m=nv/av;add('vol',m>=1.5?1:m<.7?-1:0,`Spot volume ${m.toFixed(1)}x normal`,m)}}}catch(e){}
  /* no Binance spot: OKX's spot taker buy and sell volume for the coin */
- if(!o.c.some(x=>x.k==='spot')&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume?ccy=${S.okx.split('-')[0].replace(/^1000+/,'')}&instType=SPOT&period=${ms>=DAY?'1D':'1H'}&begin=${a0}`);let n=0,v=0;
+ if(!o.c.some(x=>x.k==='spot')&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume?ccy=${S.okx.split('-')[0].replace(/^1000+/,'')}&instType=SPOT&period=${ms>=DAY?'1D':lw?'5m':'1H'}&begin=${a0}`);let n=0,v=0;
    ((r&&r.data)||[]).forEach(k=>{if(+k[0]>=a0){n+=+k[2]-+k[1];v+=+k[1]+ +k[2]}});if(v>0){const q=n/v,r2=d*q;o.src.push('OKX spot');
    add('spot',r2>.03?1:r2<-.03?-1:0,r2>.03?`Spot net ${w} behind it (${(r2*100).toFixed(0)}% of volume)`:r2<-.03?`Spot is going the other way (${(-r2*100).toFixed(0)}% of volume)`:'Spot flow flat',q)}}catch(e){}
  let pp=null;if(S.bnp)try{const q=sum(await J(`https://fapi.binance.com/fapi/v1/klines?symbol=${S.bnp}&interval=${iv}&startTime=${a0}&limit=200`));if(q){pp=q.r;o.src.push('Binance perps')}}catch(e){}
- if(pp==null&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume-contract?instId=${S.okx}&period=1H&unit=2&limit=100`);let n=0,v=0;((r&&r.data)||[]).forEach(k=>{if(+k[0]>=a0){n+=+k[2]-+k[1];v+=+k[2]+ +k[1]}});if(v>0){pp=n/v;o.src.push('OKX perps')}}catch(e){}
+ if(pp==null&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/taker-volume-contract?instId=${S.okx}&period=${lw?'15m':'1H'}&unit=2&limit=100`);let n=0,v=0;((r&&r.data)||[]).forEach(k=>{if(+k[0]>=a0){n+=+k[2]-+k[1];v+=+k[2]+ +k[1]}});if(v>0){pp=n/v;o.src.push('OKX perps')}}catch(e){}
  if(pp!=null){const r=d*pp;add('perp',r>.03?1:r<-.03?-1:0,r>.03?`Perps ${w} with it`:r<-.03?'Perps leaning against it':'Perp flow flat',pp)}
  let oi=null;const ch=(a,x)=>{a.sort((p,q)=>p[0]-q[0]);const i=a.filter(p=>p[0]<=x).pop()||a[0],z=a[a.length-1];return i&&i[1]>0&&z[0]>i[0]?(z[1]/i[1]-1)*100:null};
- if(S.bnp)try{const a=(await J(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${S.bnp}&period=1h&limit=200`)).map(x=>[+x.timestamp,+x.sumOpenInterest]);oi=ch(a,a0);if(oi!=null)o.src.push('Binance OI')}catch(e){}
- if(oi==null&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=${S.okx}&period=1H&limit=100`);oi=ch(((r&&r.data)||[]).map(k=>[+k[0],+k[1]]),a0);if(oi!=null)o.src.push('OKX OI')}catch(e){}
+ if(S.bnp)try{const a=(await J(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${S.bnp}&period=${lw?'5m':'1h'}&limit=200`)).map(x=>[+x.timestamp,+x.sumOpenInterest]);oi=ch(a,a0);if(oi!=null)o.src.push('Binance OI')}catch(e){}
+ if(oi==null&&S.okx)try{const r=await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=${S.okx}&period=${lw?'15m':'1H'}&limit=100`);oi=ch(((r&&r.data)||[]).map(k=>[+k[0],+k[1]]),a0);if(oi!=null)o.src.push('OKX OI')}catch(e){}
  if(oi!=null)add('oi',oi>1?1:oi<-1?-1:0,oi>1?`OI up ${oi.toFixed(1)}%: new positions behind the move`:oi<-1?`OI down ${(-oi).toFixed(1)}%: mostly positions closing`:'OI flat',oi);
  let f=null;if(S.hl)try{const a=await J('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'fundingHistory',coin:S.hl,startTime:Date.now()-8*HR})});if(a&&a.length){f=a.reduce((s,x)=>s+ +x.fundingRate,0)/a.length*800;o.src.push('Hyperliquid funding')}}catch(e){}
  if(f!=null){const same=d>0?f>=.03:f<=-.01,opp=d>0?f<=-.01:f>=.03;add('fund',opp?1:same?-1:0,opp?`Funding ${f.toFixed(3)}%: ${d>0?'shorts':'longs'} crowded, fuel for it`:same?`Funding ${f.toFixed(3)}%: ${d>0?'longs':'shorts'} already crowded`:`Funding ${f.toFixed(3)}%, neutral`,f)}
@@ -3844,14 +3846,15 @@ function flowCall(k,r){if(!r||r.n<100||r.w<4||r.ar==null)return {k:'early',t:'To
  if(r.e==null)return ok(r.a,r.ar)?{k:'good',t:'Works so far'}:no(r.a,r.ar)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Not proven'};
  return ok(r.a,r.ar)&&ok(r.e,r.er)?{k:'good',t:'Works'}:ok(r.e,r.er)?{k:'mid',t:'Useful, not enough alone'}:no(r.e,r.er)?{k:'bad',t:'Wrong way round'}:{k:'mid',t:'Adds nothing yet'}}
 
-return {RULES,TF,TFS,LOMS,TYPES,ON,isOn,engine,scan,lowState,early,poke,stand,close,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
+return {RULES,TF,TFS,LOW,LOMS,TYPES,ON,isOn,engine,scan,lowState,early,poke,stand,close,alive,fresh,links,flow,VERDICT,outcome,after,chance,entryOf,history,rates,call,FLAT,FCOL,rAt,flowStep,flowRates,flowCall}
 })()/*PTCORE:END*/;
 
-/* ---------- Patterns tab: chart patterns on 2h to 1w for the watchlist or the Top 500 ----------
+/* ---------- Patterns tab: chart patterns on 15m to 1w for the watchlist or the Top 500 ----------
    The GitHub scanner (scripts/patterns.mjs) saves every coin's live patterns, the flow behind each break and the results log; this
    page loads that, then refetches a chart itself once a new candle has closed. Prices come in bulk every 15 seconds. */
 const PAT={o:Object.assign({uni:'watch',show:'all',side:'all',one:'all',alert:false,tf:{},ty:{},g:'C',n:{}},LS.get('pt.o',{})),c:{},rec:null,px:{},pxT:0,busy:false,rlast:0,lo:new Map(),fl:new Map(),fq:0,sent:LS.get('pt.sent',{}),op:new Set(),st:{u:'watch',src:'all',tf:'all'},cur:[]};
-PTC.TFS.forEach(t=>{if(PAT.o.tf[t]==null)PAT.o.tf[t]=true});
+/* the tab's own timeframes. The Scanner's cards, Top 25 and alerts stay on PTC.TFS */
+const PT_TF=PTC.LOW.concat(PTC.TFS);PT_TF.forEach(t=>{if(PAT.o.tf[t]==null)PAT.o.tf[t]=true});
 /* the ticked types start as PTC.ON, again whenever that list changes */
 if(PAT.o.tv!==PTC.ON.join()){PAT.o.tv=PTC.ON.join();PAT.o.ty={}}PTC.TYPES.forEach(t=>{if(PAT.o.ty[t]==null)PAT.o.ty[t]=PTC.isOn(t)});
 const ptSave=()=>LS.set('pt.o',PAT.o),ptTf=t=>t==='1d'?'1D':t==='1w'?'1W':t;
@@ -3866,11 +3869,12 @@ function ptPx(c){const p=dvPrim(c);if(p){if(p.v==='bn'&&PAT.px[p.s])return PAT.p
 const ptOn=()=>st.view==='pat'||st.view==='div'||st.view==='idx',ptScope=()=>st.view==='div'?dvCoins().shown:st.view==='idx'?IDXS:ptCoins();
 async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=st.view,wn=WK.n;
   try{await dvUni();if(PAT.o.uni==='top')await scCG();await ptPrices();ptRender(true);
-    const jobs=[];for(const tf of PTC.TFS)if(PAT.o.tf[tf])for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
-    let i=0,n=0;const t0=now();
-    await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&st.view===view&&!WK.off){const [c,tf]=jobs[i++],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
+    const jobs=[],one=view==='pat'?ptTfOne():'all',T=(view==='pat'?PTC.TFS.concat(PTC.LOW.slice().reverse()):PTC.TFS).slice().sort((a,b)=>(b===one)-(a===one));for(const tf of T)if(PAT.o.tf[tf])for(const c of ptScope()){const e=PAT.c[c]&&PAT.c[c][tf];if(!e||now()>=e.ce+PTC.TF[tf].ms+4000){if(e&&e.tryT&&now()-e.tryT<120000)continue;jobs.push([c,tf])}}
+    /* Hyperliquid allows few candle calls a minute, so its lower timeframes go one at a time beside the rest */
+    const slow=[],fast=[];for(const x of jobs){const p=dvPrim(x[0]);(p&&p.v==='hl'&&PTC.LOW.includes(x[1])?slow:fast).push(x)}let n=0;const t0=now();
+    await Promise.all([fast,fast,fast,fast,slow].map(async Q=>{while(Q.length&&now()-t0<9e4&&st.view===view&&!WK.off){const [c,tf]=Q.splice(Math.max(0,view==='pat'?Q.findIndex(j=>j[1]===ptTfOne()):0),1)[0],p=dvPrim(c);if(!p)continue;const C=PAT.c[c]||(PAT.c[c]={}),old=C[tf];if(old)old.tryT=now();
       try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,tf,null,500,p.m),s=PTC.scan(cs,tf);if(old)for(const q of s.p){const o=old.p.find(x=>x.id===q.id);if(!o)continue;if(!q.st&&o.pk)q.pk=o.pk;if(!q.st&&o.br)q.fk=o.br;else if(o.fk)q.fk=o.fk}C[tf]=Object.assign(s,{tryT:now()})}catch(e){}
-      if(++n%20===0)ptRender(true);await sleep(60)}}));
+      if(++n%20===0)ptRender(true);await sleep(Q===slow?1300:60)}}));
     await ptLows();if(!WK.off&&wn===WK.n)PAT.fin=now();
   }finally{PAT.busy=false;ptRender(true);if(view!=='pat')dvRender(true);renderSrc();if(st.view==='hi'&&view!=='hi')setTimeout(ptRun,50)}}
 /* price is through a level before the pattern's own candle has closed: has the lower timeframe closed past it yet? */
@@ -3881,10 +3885,10 @@ const ptPoke=r=>{if(r.k==='form'&&!r.p.pk&&PTC.early(r.p.n)&&r.s.gap<0)r.p.pk={t
 /* the early warning still stands: poked, and the lower timeframe has not closed past the level since */
 const ptEarly=r=>r.k==='form'&&r.p.pk&&!r.p.pk.closed&&!(r.p.fk&&r.p.fk.t>=r.p.pk.t);
 /* every live pattern as a row. stage: conf (own candle closed past it), brk (lower timeframe closed past it, own candle still open), form */
-/* list = other coins than the tab's (the Scanner's cards), lite = no target notes */
+/* list = other coins than the tab's (the Scanner's cards), lite = no target notes, no lower timeframes */
 function ptRows(list,lite){const out=[],gr={A:3,B:2,C:1};
   for(const c of list||ptCoins()){const C=PAT.c[c];if(!C)continue;const px=isIdx(c)?dvPx(c):ptPx(c),L=[];
-    for(const tf of PTC.TFS){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(!PAT.o.ty[p.n]||(p.st&&!PTC.alive(p,px)))continue;L.push({c,tf,e,p,px})}}
+    for(const tf of lite?PTC.TFS:PT_TF){const e=C[tf];if(!e||!e.p||now()>e.ce+3*PTC.TF[tf].ms)continue;for(const p of e.p){if(!PAT.o.ty[p.n]||(p.st&&!PTC.alive(p,px)))continue;L.push({c,tf,e,p,px})}}
     for(const r of L){const p=r.p;if(!PAT.o.tf[r.tf]||gr[p.g]<gr[PAT.o.g])continue;
       if(p.st){r.k='conf';r.v=p;r.d=p.d}else{r.s=PTC.stand(p,px);if(!r.s||r.s.dead)continue;const b=p.br&&p.br.t>r.e.ce?p.br:null;r.k=b?'brk':'form';r.d=b?b.d:r.s.s.d;if(!b&&!PTC.close(p,px,r.e.atr))continue;r.v=p.s.find(s=>s.d===r.d)||p.s[0];ptPoke(r)}
       r.N=lite?[]:PTC.links(r,L);r.key=c+'|'+p.id;out.push(r)}}
@@ -3901,7 +3905,7 @@ function ptColLog(tf){ptRepLoad();const L=PAT.rec&&PAT.rec.flowLog,sg=(v,e)=>v==
   return `<h2 style="margin-top:18px">Flow colours after the break (testing)</h2><p class="small" style="max-width:95ch">Green: spot and perps both with the trade for 2 closes. Red: both against it for 2 closes. Grey: anything else. The log splits these further. <b>Turning</b> is flow against, <b>Against</b> is that and price back through the break level, <b>Back with it</b> is green again after red, <b>Fading</b> is spot support gone, or price moving your way while open interest falls. For the green rows you want R still to come above zero, for the rest below. <b>vs similar trades</b> is the column to trust. A colour only goes to Discord once its verdict on past trades is Works.</p>${ptRep?`<h3>Past trades replayed: ${ptRep.used.toLocaleString()}</h3>${tab(ptRep.rates,1)}`:''}<h3>Followed live: ${((L&&L.n)||0).toLocaleString()} finished</h3>${L&&Object.keys(L.rates).length?tab(L.rates,0)+'<p class="small">Trades that finish quickly land here first, and those are mostly stops, so early live numbers look worse than they are.</p>':'<p class="small">Fills as followed trades finish.</p>'}`}
 const ptTag=r=>`<span class="pill ${r.d>0?'up':'dn'}">${ptTf(r.tf)} ${r.d>0?'Long':'Short'}</span>`;
 /* the log's verdict on this setup and timeframe, once it has enough results */
-function ptCall(n,tf){const S=PAT.rec&&PAT.rec.stats&&PAT.rec.stats.top&&PAT.rec.stats.top.all;if(!S)return null;const a=S['T|'+n+'|'+tf],b=S['S|'+n],x=a&&PTC.call(a).k!=='early'?a:b;return x?Object.assign({r:x},PTC.call(x)):null}
+function ptCall(n,tf){if(PTC.LOW.includes(tf))return null;const S=PAT.rec&&PAT.rec.stats&&PAT.rec.stats.top&&PAT.rec.stats.top.all;if(!S)return null;const a=S['T|'+n+'|'+tf],b=S['S|'+n],x=a&&PTC.call(a).k!=='early'?a:b;return x?Object.assign({r:x},PTC.call(x)):null}
 function ptNotes(r){const o=r.N.slice(0,2).map(x=>{const w=`${ptTf(x.tf)} ${esc(x.n)}`,at=fmtPx(x.at);
     return x.k==='entry'?`<div class="small warn">${w} target ${at} is inside the entry zone. Look for a ${r.d>0?'bullish':'bearish'} div there</div>`:x.k==='chain'?`<div class="small warn">${w} target ${at} would confirm this</div>`:x.k==='with'?`<div class="small mute">With the ${w}</div>`:`<div class="small dn">Against the ${w}, target ${at}</div>`});
   if(r.p.st){const a=Math.min(r.p.brk,r.p.stop),b=Math.max(r.p.brk,r.p.stop),dv=((DV.rec&&now()-DV.rec.t<72e5&&DV.rec.live)||[]).find(x=>x.c===r.c&&/m$/.test(x.tf)&&(x.side==='bull')===(r.d>0)&&x.pb>=a&&x.pb<=b);if(dv)o.unshift(`<div class="small up">${dv.tf} ${dv.side==='bull'?'bullish':'bearish'} div in the entry zone at ${fmtPx(dv.pb)}</div>`)}
@@ -3962,14 +3966,15 @@ function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))retu
   for(const k of ['new','play','form'])G[k]=calm('pt'+k,G[k],x=>x.c,Q.ep,Q.up(()=>1));
   for(const k of ['new','play','form']){const L=G[k],lim=PAT.o.n[k]||40,m=$('#ptM_'+k);tot+=L.length;$('#pt_'+k).hidden=!L.length;$('#ptN_'+k).textContent=L.length;dvStack($('#ptC_'+k),L.slice(0,lim).map(ptCard),PAT.op);
     m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60}
-  const load=!Object.keys(PAT.c).length,one=ptTfOne();$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?'Loading patterns…':`No ${one==='all'?'':ptTf(one)+' '}${!ptPn().length?'pattern':ptPn().length>3?'pattern you ticked':ptPn().join(' or ')}${PAT.q?` matching "${PAT.q}"`:''} on ${{watch:'the Watchlist',top:'the Top 500',stocks:'Stocks'}[PAT.o.uni]} right now with these settings.`;
+  const one=ptTfOne(),load=!Object.keys(PAT.c).length||(PAT.busy&&one!=='all'&&pc.filter(c=>PAT.c[c]&&PAT.c[c][one]).length<pc.length*.8);$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?`Loading ${one==='all'?'':ptTf(one)+' '}patterns…`:`No ${one==='all'?'':ptTf(one)+' '}${!ptPn().length?'pattern':ptPn().length>3?'pattern you ticked':ptPn().join(' or ')}${PAT.q?` matching "${PAT.q}"`:''} on ${{watch:'the Watchlist',top:'the Top 500',stocks:'Stocks'}[PAT.o.uni]} right now with these settings.`;
   const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Breaking or just confirmed means within the last ${PT_NEW} candles, highest timeframe first. The long and short counts are patterns that broke or confirmed within their last 20 candles; older and forming ones are listed but not counted. Forming ones show once price is within 2 ATR of the level. Patterns that hit their target or stop drop off. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
-  const al=R.filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({early:al.filter(r=>ptEarly(r)&&now()-r.p.pk.t<36e5),brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
+  const al=R.filter(r=>!PTC.LOW.includes(r.tf)).filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({early:al.filter(r=>ptEarly(r)&&now()-r.p.pk.t<36e5),brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
 function ptAlerts(S){if(!PAT.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;let ch=0;const W=r=>WSET.has(r.c);
   for(const r of S.early.concat(S.brk,S.conf.filter(x=>now()-x.p.bt<72e5)).filter(W)){const k=r.key+'|'+r.k;if(PAT.sent[k])continue;PAT.sent[k]=now();ch=1;try{new Notification(`${r.c} ${ptTf(r.tf)} ${r.p.n} ${r.k==='form'?'EARLY WARNING':r.k==='brk'?'BREAK':'CONFIRMED'}`,{body:`${r.k==='form'?`Price poked through the neckline, not a break yet. ${r.d>0?'Long above':'Short below'}`:`${r.d>0?'Long':'Short'} past`} ${fmtPx(r.p.st?r.p.brk:r.v.lv)}. Stop ${fmtPx(r.v.stop)}, half ${fmtPx(r.v.half)}, target ${fmtPx(r.v.tgt)}.`,tag:k})}catch(e){}}
   if(ch){const cut=now()-30*864e5;for(const k in PAT.sent)if(PAT.sent[k]<cut)delete PAT.sent[k];LS.set('pt.sent',PAT.sent)}}
 /* results log */
 function ptLog(force){const box=$('#ptLog');if(!box||!$('#ptLogD').open)return;PAT.st.tf=ptTfOne();const J=PAT.rec,key=JSON.stringify([PAT.st,PAT.o.ty])+(J&&J.t);if(!force&&box.dataset.k===key)return;box.dataset.k=key;
+  if(PTC.LOW.includes(PAT.st.tf)){box.innerHTML='<p class="small">15m, 30m and 1h are not logged. Pick All or 2h and up to see results.</p>';segPt();return}
   const S=J&&J.stats&&J.stats[PAT.st.u]&&J.stats[PAT.st.u][PAT.st.src];if(!S||!S.All){box.innerHTML='<p class="small">The log fills once the GitHub pattern scanner has run. It starts by replaying each coin\'s past candles, so the first results come with the first runs.</p>';segPt();return}
   const p=(a,b)=>b?Math.round(a/b*100)+'%':'–',sg=v=>v==null?'–':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${v.toFixed(2)}</span>`,row=(n,r)=>{const c=PTC.call(r),z=r.rv+r.rn;return `<tr><td><b>${esc(n)}</b></td><td class="n">${r.f}</td><td class="n">${p(r.h,r.f)}</td><td class="n">${p(r.t,r.f)}</td><td class="n">${r.fs==null?'–':Math.round(r.fs*100)+'%'}</td><td class="n">${z<10?'<span class="mute">–</span>':`<span class="${r.rv/z>=.6?'warn':''}">${p(r.rv,z)}</span>`}</td><td class="n">${r.rr==null?'–':r.rr.toFixed(1)}</td><td class="n">${sg(r.a)}</td><td class="n">${sg(r.ed)}</td><td><span class="pill ${c.k==='good'?'up':c.k==='bad'?'dn':''}">${c.t}</span></td></tr>`};
   const hd=a=>`<thead><tr><th>${a}</th><th class="n">Finished</th><th class="n" title="Reached half way to the target before the stop">Half target</th><th class="n" title="Reached the full target before the stop">Full target</th><th class="n" title="How far the ones that never got there went, as a share of the way to the target">Falls short at</th><th class="n" title="After reaching the target, how often price came back half the move before going half a move further. 50% is a coin toss">Reverses at target</th><th class="n" title="Average reward for the risk at entry">R:R offered</th><th class="n" title="Average result per trade in R, after fees">Average R</th><th class="n" title="Against random entries around the same time with the same direction, stop and target">R vs random</th><th>Verdict</th></tr></thead>`;
@@ -3984,7 +3989,7 @@ function ptLog(force){const box=$('#ptLog');if(!box||!$('#ptLogD').open)return;P
   <p class="note">${(J.logN||0).toLocaleString()} patterns logged and nothing is deleted. <a style="color:var(--spot)" href="https://github.com/TbagDonkey/Flow/tree/patterns/log">Full log as spreadsheets, one per month</a>. Entry is the close that confirmed the pattern. If one candle touches both stop and target it counts as a stop. Fees of 0.11% included. History covers coins listed today, which flatters it a little.</p>`;segPt()}
 function segPt(){const on=(id,k,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k]===v)));on('ptUni','u',PAT.o.uni);on('ptShow','m',PAT.o.show);on('ptSide','m',PAT.o.side);winSync();on('ptLu','u',PAT.st.u);on('ptLs','m',PAT.st.src)}
 function ptSettings(){const o=PAT.o,cb=(g,k,lab,on)=>`<label class="small" style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0"><input type="checkbox" data-g="${g}" data-k="${esc(k)}"${on?' checked':''} style="min-height:18px;width:18px">${esc(lab)}</label>`,row=(t,h)=>`<div style="margin:8px 0"><div class="small" style="font-weight:600;margin-bottom:4px">${t}</div>${h}</div>`;
-  $('#ptSetB').innerHTML=row('Timeframes',PTC.TFS.map(t=>cb('tf',t,ptTf(t),o.tf[t])).join(''))+row('Patterns',PTC.TYPES.map(t=>cb('ty',t,t,o.ty[t])).join('')+'<div class="small">Tick a type to see it here, on the Scanner and on the Coin tab. Discord follows its own list.</div>')+row('Lowest grade',`<select id="ptG" style="min-height:34px">${['A','B','C'].map(g=>`<option${o.g===g?' selected':''}>${g}</option>`).join('')}</select>`)}
+  $('#ptSetB').innerHTML=row('Timeframes',PT_TF.map(t=>cb('tf',t,ptTf(t),o.tf[t])).join(''))+row('Patterns',PTC.TYPES.map(t=>cb('ty',t,t,o.ty[t])).join('')+'<div class="small">Tick a type to see it here, on the Scanner and on the Coin tab. Discord follows its own list.</div>')+row('Lowest grade',`<select id="ptG" style="min-height:34px">${['A','B','C'].map(g=>`<option${o.g===g?' selected':''}>${g}</option>`).join('')}</select>`)}
 
 /* ---------- Coin sheet: one coin's divergences, patterns, levels and history, each with its own chart ----------
    Follows the coin picker and the timeframe picker. Candles come from the coin's main venue (as on the Scanner), 500 per chart,
@@ -4045,7 +4050,7 @@ function shRender(){
       sum.push(li(side==='bull'?'up':'dn',`${shTfL(tf)} ${SIDE(side).toLowerCase()} divergence`,`${d.txt}${nr[0]?'. At '+esc(nr[0].name)+' '+fmtPx(nr[0].p):'. No level near'}`))}
     if(!any)sum.push(li('',`No ${shTfL(tf)} divergence`,sc&&sc.rsi!=null?`RSI ${sc.rsi.toFixed(0)}${sc.sides.bull.armed?', oversold leg, watching':sc.sides.bear.armed?', overbought leg, watching':''}`:''));
     if(ptOk){const R=shPtRows(c,tf,e,px),b=R[0];sum.push(b?li(b.d>0?'up':'dn',`${R.length} ${shTfL(tf)} pattern${R.length>1?'s':''}`,`${esc(b.p.n)}: ${b.k==='conf'?'confirmed '+(b.d>0?'long':'short'):b.k==='brk'?'BREAK '+(b.d>0?'up':'down'):(b.s.gap*100).toFixed(1)+'% from confirming '+(b.d>0?'above':'below')+' '+fmtPx(b.v.lv)}`):li('',`No ${shTfL(tf)} pattern`,'nothing forming or in play'))}
-    else sum.push(li('','Patterns','run on 2h, 4h, 12h, 1D and 1W'))}
+    else sum.push(li('','Patterns','run on 15m, 30m, 1h, 2h, 4h, 12h, 1D and 1W'))}
   if(px&&L.length){const up=L.filter(x=>x.p>px).sort((a,b)=>a.p-b.p)[0],dn=L.filter(x=>x.p<px).sort((a,b)=>b.p-a.p)[0],f=x=>x?`${esc(x.name)} ${fmtPx(x.p)} (${pct((x.p/px-1)*100,1)}${atr?', '+(Math.abs(x.p-px)/atr).toFixed(1)+' ATR':''})`:'none';
     sum.push(li('','Nearest levels',`Above: ${f(up)}<br>Below: ${f(dn)}`))}else if(!isIdx(c))sum.push(li('','Levels',lvOk?'none with these settings':'loading POCs…'));
   {const O=shOther(c,tf).sort((a,b)=>(!!b.at-!!a.at)||DVC.TF[b.t].ms-DVC.TF[a.t].ms).slice(0,4);if(O.length)sum.push(li('','Other timeframes',O.map(o=>`<span class="${o.side==='bull'?'up':'dn'}">${shTfL(o.t)} ${o.side==='bull'?'bull':'bear'}</span>${o.at?' at '+esc(o.at.name):''}`).join('<br>')))}
@@ -4058,7 +4063,7 @@ function shRender(){
     legs.pat=R.length?`<span>Show on the chart:</span><div class="seg" id="shPick" role="group" aria-label="Pattern on the chart" style="flex-wrap:wrap">${R.map(r=>`<button data-k="${esc(r.key)}" aria-pressed="${r.key===SH.pi}" style="min-height:32px"><span class="${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}</span> ${esc(r.p.n)}${r.k==='conf'?' ✓':r.k==='brk'?' !':''}</button>`).join('')}</div>`:''}
   $('#shLeg').innerHTML=legs[sec]||'';
   $('#shNote').textContent=sec==='div'?`RSI 14 divergences as on the Scanner: the first low must reach 30 (70 for highs), the second at least 5 candles later, and a close back through 50 resets it. Near a level = within ${DV.o.k} ATR (Scanner settings).`:
-    sec==='pat'?(ptOk?'The Patterns tab\'s detection on this coin and timeframe, drawn on the chart.':'Patterns run on 2h, 4h, 12h, 1D and 1W, the same as the Patterns tab and its results log. Pick one of those at the top to see them.'):
+    sec==='pat'?(ptOk?'The Patterns tab\'s detection on this coin and timeframe, drawn on the chart.':'Patterns run on 15m to 1W, the same as the Patterns tab. Pick one of those at the top to see them.'):
     sec==='lv'?`POCs per exchange on your settings, Monday high and low, and the weekly, monthly and yearly opens. Toggles are in the Scanner's settings. ${atr?'ATR here is the '+shTfL(tf)+' ATR: '+fmtPx(atr)+'.':''}`:'';
   $('#shBody').innerHTML=sec==='div'?shDivBody(c,tf,e,L,px):sec==='pat'?shPatBody(c,tf,e,px):sec==='lv'?shLvBody(c,tf,L,px,atr,lvOk):shHistBody(c,tf);
   shDraw()}
@@ -4078,7 +4083,7 @@ function shDivBody(c,tf,e,L,px){if(!e||e.err)return '';const sc=e.sc;if(!sc)retu
   <div><h2>All timeframes <span class="small" style="font-weight:400">tap one to switch</span></h2><div class="scroll"><table><thead><tr><th>TF</th><th class="n">RSI</th><th>Bullish</th><th>Bearish</th></tr></thead><tbody>${O}</tbody></table></div></div></div>`}
 function shPatBody(c,tf,e,px){let h='';
   if(PTC.TF[tf]&&e&&!e.err){const R=shPtRows(c,tf,e,px);h=`<div class="scroll"><table class="pt"><thead><tr><th>Coin</th><th>Pattern</th><th class="n">Level</th><th class="n">Stop</th><th class="n">Half target</th><th class="n">Full target</th><th class="n">R:R</th><th>Flow</th></tr></thead><tbody>${R.map(ptRowHtml).join('')||`<tr><td colspan="8" class="mute">No ${shTfL(tf)} pattern forming or in play.</td></tr>`}</tbody></table></div>`}
-  const O=PTC.TFS.filter(t=>t!==tf).map(t=>{const x=PAT.c[c]&&PAT.c[c][t],R=x?shPtRows(c,t,x,px):null;
+  const O=PT_TF.filter(t=>t!==tf).map(t=>{const x=PAT.c[c]&&PAT.c[c][t],R=x?shPtRows(c,t,x,px):null;
     return `<tr data-w="${W_OF[t]}"><td><b>${shTfL(t)}</b></td><td class="small" style="white-space:normal">${R==null?'<span class="mute">not loaded yet: switch to it</span>':R.length?R.slice(0,4).map(r=>`<span class="${r.d>0?'up':'dn'}">${esc(r.p.n)}</span> ${r.k==='conf'?'confirmed':r.k==='brk'?'BREAK':(r.s.gap*100).toFixed(1)+'% away'}`).join(' · '):'<span class="mute">none</span>'}</td></tr>`}).join('');
   return h+`<h2 style="margin-top:16px">Other timeframes <span class="small" style="font-weight:400">tap one to switch</span></h2><div class="scroll"><table><tbody>${O}</tbody></table></div>`}
 /* the 5 nearest levels above price and the 5 below */
@@ -4127,7 +4132,7 @@ function shDraw(){const box=$('#shfig');if(st.view!=='coin'||SH.sec==='hist'||!b
   const bw=Math.max(1,Math.min(12,slot*.66));
   V.forEach(k=>{const x=xt(k.t),col=k.c>=k.o?'#22c38e':'#f0506e';g.strokeStyle=col;g.fillStyle=col;g.beginPath();g.moveTo(Math.round(x)+.5,yp(k.h));g.lineTo(Math.round(x)+.5,yp(k.l));g.stroke();const y1=yp(Math.max(k.o,k.c)),y2=yp(Math.min(k.o,k.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))});
   /* patterns */
-  if(sec==='pat'){if(!PTC.TF[tf]){lab('Patterns run on 2h, 4h, 12h, 1D and 1W',Lm+8,Tm+16,'#8d96a0')}
+  if(sec==='pat'){if(!PTC.TF[tf]){lab('Patterns run on 15m to 1W',Lm+8,Tm+16,'#8d96a0')}
     else if(!R.length)lab(`No ${shTfL(tf)} pattern forming or in play`,Lm+8,Tm+16,'#8d96a0');
     const lastT=V[V.length-1].t;
     R.forEach((r,ix)=>{const p=r.p,G=p.geo,col=r.k==='form'?'#e2b55c':r.d>0?'#22c38e':'#f0506e';g.strokeStyle=col;g.lineWidth=1.6;
@@ -4460,8 +4465,8 @@ function hiOpen(){HI.since=now();$('#hiOut').hidden=true;document.querySelectorA
 /* the timeframe picker: on Scanner, 3 drives, Patterns and Indexes it offers All and the timeframes that tab reads, and each keeps
    its own choice. It only filters what is shown: every timeframe is still scanned, logged and alerted */
 const OWNTF={div:1,dr:1,pat:1,idx:1},WTFM=Object.assign({},WTF,{43200:'1M'});
-function tfOpts(v){if(v==='dr')return DVC.TFS;if(v==='pat')return PTC.TFS.filter(t=>PAT.o.tf[t]);const pat=v==='idx'||!['active','str','rs'].includes(DV.o.mode);
-  return Object.values(WTFM).filter(t=>(DVC.TF[t]&&DV.o.tf[t])||(pat&&PTC.TF[t]&&PAT.o.tf[t]))}
+function tfOpts(v){if(v==='dr')return DVC.TFS;if(v==='pat')return PT_TF.filter(t=>PAT.o.tf[t]);const pat=v==='idx'||!['active','str','rs'].includes(DV.o.mode);
+  return Object.values(WTFM).filter(t=>(DVC.TF[t]&&DV.o.tf[t])||(pat&&PTC.TFS.includes(t)&&PAT.o.tf[t]))}
 function tfOne(v){const t=v==='pat'?PAT.o.one:DV.o.one[v];return tfOpts(v).includes(t)?t:'all'}
 /* have the candles for what is shown loaded (nearly all coins on the picked timeframe, or the whole pass for All)? */
 /* what the scanner lists are ranked on: the picked timeframe's candle (All: every 30 minutes), once the first load is in */
