@@ -24,7 +24,7 @@ button,input,select{font:inherit;color:inherit}
 .vt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#0b0d0f;font-weight:700}
 .vt button:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
 #mkBar{display:flex;flex-wrap:wrap;gap:10px}#mkUni button[aria-pressed=true]{background:var(--ink);color:#0b0d0f;font-weight:700}
-@media(max-width:720px){#mkBar{display:grid}.vt{order:1;flex:1 0 100%;grid-template-columns:repeat(4,minmax(0,1fr))}#mkUni,#wlTab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#mkUni button,#wlTab button{padding:0 4px}.chead>div:has(>#wlSortL:not([hidden])){flex:1 0 100%}.top #win{order:2}}
+@media(max-width:720px){#mkBar{display:grid}.vt{order:1;flex:1 0 100%;grid-template-columns:repeat(4,minmax(0,1fr))}#mkUni,#wlTab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#mkUni{grid-template-columns:repeat(4,minmax(0,1fr))}#mkUni button,#wlTab button{padding:0 4px}.chead>div:has(>#wlSortL:not([hidden])){flex:1 0 100%}.top #win{order:2}}
 .top #win,#hiPer{border:0;border-radius:0;overflow:visible}.top #win button,#hiPer button{padding:0 10px;border-bottom:2px solid transparent}
 .top #win button[aria-pressed=true],#hiPer button[aria-pressed=true]{background:none;color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
 .seg button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--spot);outline-offset:1px}
@@ -118,6 +118,9 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
 .nw{white-space:nowrap}.cg .q-g{position:sticky;left:6px}.cg .q-c{position:sticky;left:0;background:var(--bg);z-index:1}.cg thead .q-c{z-index:2}.cg tbody tr:hover .q-c{background:#1a1e22}@media(max-width:760px){.cg td.q-f span,.cg td.q-v span{display:block;font-size:12px}.cg .nm{display:block;max-width:84px;overflow:hidden;text-overflow:ellipsis}}#wlT .nm{max-width:110px;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 @media(max-width:600px){.top{gap:8px 10px}.top>.brand{margin:0}.top>#coinSel{width:7.5em}.top>#coinX{flex:1}.vt button{padding:0 2px;font-size:14px}.top #win{width:100%}.top #win button{flex:auto;padding:0 2px;font-size:14px;min-height:36px}#wlT td.fl span{display:block;font-size:12px}#spTop{gap:6px}#spTop .tile{padding:7px 8px}#spTop .tile .v{font-size:16px}#spTop .tile:nth-child(2) .v{font-size:14px;line-height:21px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile .v{font-size:17px}.verdict{grid-template-columns:1fr}.score{text-align:left}.fig{min-height:440px}.fig.sh{min-height:400px}.fig.hm{min-height:320px}td,th{padding:5px 6px}}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .8s ease-out}@keyframes fl{from{background:#2a3036}to{background:transparent}}}
+/* stocks and indexes are all on one exchange, so there is nothing for this tick to leave out */
+.minel{display:flex;gap:6px;align-items:center}
+:is(#mkBar,main):has([data-g=stocks][aria-pressed=true],[data-g=idx][aria-pressed=true],[data-u=stocks][aria-pressed=true],[data-u=idx][aria-pressed=true]) .minel{display:none}
 </style></head><body>
 <header class="top">
   <div class="brand">Flow</div>
@@ -209,14 +212,14 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
   </section>
 </main>
 
-<div id="mkBar" class="band" style="max-width:1400px;margin:0 auto;padding-bottom:0" hidden><div class="seg" role="group" aria-label="Coins" id="mkUni"><button data-g="watch">Watchlist</button><button data-g="top">Top 500</button><button data-g="stocks" title="Breakout prop stocks and the S&amp;P 500 / XYZ100 index perps, from Hyperliquid">Stocks</button></div>
-  <div class="seg" role="group" aria-label="Section" id="wlTab"><button data-t="all">All coins</button><button data-t="bull">Most bullish</button><button data-t="bear">Most bearish</button><button data-t="pre" title="Coins that are coiled and loading but have not moved yet">Pre-move</button><button data-t="sig" title="Spot bidding, spot selling and short squeezes">Signals</button><button data-t="log" title="Every signal of the last 24 hours">Signal log</button></div></div>
+<div id="mkBar" class="band" style="max-width:1400px;margin:0 auto;padding-bottom:0" hidden><div class="seg" role="group" aria-label="Coins" id="mkUni"><button data-g="watch">Watchlist</button><button data-g="top">Top 500</button><button data-g="stocks" title="Breakout prop stocks and the S&amp;P 500 / XYZ100 index perps, from Hyperliquid">Stocks</button><button data-g="idx" title="TOTAL, dominance, DXY and the rest, plus the S&amp;P 500 and XYZ100">Indexes</button></div>
+  <div class="seg" role="group" aria-label="Section" id="wlTab"><button data-t="all">All coins</button><button data-t="bull">Most bullish</button><button data-t="bear">Most bearish</button><button data-t="pre" title="Coins that are coiled and loading but have not moved yet">Pre-move</button><button data-t="sig" title="Spot bidding, spot selling and short squeezes">Signals</button><button data-t="log" title="Every signal of the last 24 hours">Signal log</button></div><div id="mkF" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><input class="fq" data-v="watch" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search this list" style="width:10em;text-transform:uppercase"><label class="small minel"><input type="checkbox" class="mine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label></div></div>
 <main id="vWatch" hidden>
   <section class="band" style="padding-top:14px">
     <div class="chead"><div><h1 class="flat pg" id="wlH"></h1><p class="small" id="wlC" style="margin:2px 0 0"></p></div><button class="more pri srb" data-sr="watch" aria-label="Share this list as an image">Share</button>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="small" id="wlSortL">Sort <select id="wlSort"><option value="s">Most bullish first</option><option value="-s">Most bearish first</option><option value="a">Strongest signal</option><option value="r">Market cap rank</option><option value="n">A to Z</option></select></label><span id="mkF" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><input id="scQ" placeholder="Find a coin" autocomplete="off" spellcheck="false" aria-label="Find a coin" style="width:10em;text-transform:uppercase"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="scMine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label></span></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="small" id="wlSortL">Sort <select id="wlSort"><option value="s">Most bullish first</option><option value="-s">Most bearish first</option><option value="a">Strongest signal</option><option value="r">Market cap rank</option><option value="n">A to Z</option></select></label></div></div>
     <div class="scroll"><table id="wlT"></table></div><button class="more" id="wlMore" hidden></button>
-    <div class="about"><h2>About this tab</h2><p>Every reading is taken from the last closed candle of the timeframe you pick, and the order only changes when the next one closes. Price, walls and the volume profile stay live. Bias is a steadied score for that timeframe, so each timeframe can rank coins differently: a coin can be bid hard over the last 15 minutes while still sold over the day. Click a column header to sort by it, and again to reverse. Spot flow, volume and positions are the same reading on every tab: Binance spot, or the other venues for coins not on it, and open interest in coins from Binance or OKX. Blue is buying, orange is selling. They describe the candle, they are not a go signal. Perp taker flow is from Binance, funding from Binance and Hyperliquid. Click a coin for the live view.</p><p><b>Watchlist, Top 500 and Stocks</b> choose the coins; every section then shows that group. A ★ marks a coin on your watchlist. The Top 500 has several hundred coins to read, so its bias takes a minute or so to fill in after opening, biggest volume first, and walls and volume profiles load only for the rows on screen. For coins off your watchlist the bias leaves out the 3 minute absorption check, and walls come from the perp book when there is one. Stocks have no spot market, so they have no Pre-move, Signals or log.</p><p id="wlNote"></p></div>
+    <div class="about"><h2>About this tab</h2><p>Every reading is taken from the last closed candle of the timeframe you pick, and the order only changes when the next one closes. Price, walls and the volume profile stay live. Bias is a steadied score for that timeframe, so each timeframe can rank coins differently: a coin can be bid hard over the last 15 minutes while still sold over the day. Click a column header to sort by it, and again to reverse. Spot flow, volume and positions are the same reading on every tab: Binance spot, or the other venues for coins not on it, and open interest in coins from Binance or OKX. Blue is buying, orange is selling. They describe the candle, they are not a go signal. Perp taker flow is from Binance, funding from Binance and Hyperliquid. Click a coin for the live view.</p><p><b>Watchlist, Top 500, Stocks and Indexes</b> choose the coins; every section then shows that group. A ★ marks a coin on your watchlist. The Top 500 has several hundred coins to read, so its bias takes a minute or so to fill in after opening, biggest volume first, and walls and volume profiles load only for the rows on screen. For coins off your watchlist the bias leaves out the 3 minute absorption check, and walls come from the perp book when there is one. Stocks and indexes have no spot market, so they have no Pre-move, Signals or log.</p><p><b>Only where I trade</b> keeps coins on Binance or KuCoin spot, or Hyperliquid or Blofin perps. It is one setting for every tab. It and the search only change what is shown, never alerts.</p><p id="wlNote"></p></div>
   </section>
 </main>
 <main id="vScan" hidden>
@@ -234,40 +237,40 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
 <main id="vT25" hidden>
   <section class="band">
     <div class="chead"><div><h1 class="flat pg" id="tpH">Top 25</h1><p class="small" id="tpC" style="margin:2px 0 0"></p></div><button class="more pri srb" data-sr="t25" aria-label="Share this list as an image">Share</button>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Which way the candle went" id="tpSide"><button data-m="all">All</button><button data-m="up">Rising</button><button data-m="dn">Falling</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tpMine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label></div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="tpUni"><button data-u="watch">Watchlist</button><button data-u="top" title="The Top 500 and your watchlist">Top 500</button><button data-u="stocks">Stocks</button><button data-u="idx" title="TOTAL, dominance, DXY and the rest, plus the S&amp;P 500 and XYZ100, by how big the last candle was">Indexes</button></div><div class="seg" role="group" aria-label="Which way the candle went" id="tpSide"><button data-m="all">All</button><button data-m="up">Rising</button><button data-m="dn">Falling</button></div><input class="fq" data-v="t25" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search this list" style="width:10em;text-transform:uppercase"><label class="small minel"><input type="checkbox" class="mine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label></div></div>
     <div class="scroll" style="margin-top:12px"><table id="tpT" class="sc cg"></table></div>
     <div id="tpRan"></div>
-    <div class="about"><h2>About this tab</h2><p>The 25 coins trading furthest above their own normal volume, on the last closed candle of the timeframe you pick. Go down the timeframes to see what is waking up now. The order holds until the next candle closes.</p><p><b>Volume</b> is spot and perps added together, against a normal candle of the same length: the last 24 hours for timeframes up to 1h, the last 7 days above that. Coins that barely traded or are quieter than normal are left out, so a slow market can show fewer than 25. 1w reads as 1d.</p><p><b>It finds where the activity is, not which way it goes.</b> Rising and Falling only say what the last candle did. For direction use the flow, the setup and your own levels.</p><p><b>Busy on</b> is the same volume reading on 5m, 15m, 30m and 1h side by side. High on 5m only means it has just started; high on all four means it has been going for an hour or more. <b>Setup</b> is a live divergence on this timeframe or 4h, or a chart pattern that just broke or confirmed.</p><p><b>Already moved</b> lists coins as busy as these that are up or down 25% or more in 24 hours. They are kept apart so they do not crowd out the ones just starting.</p><p>Coins come from the CoinGecko top 500 and your watchlist (★). Spot is Binance, or the busiest other venue. Perps are Binance, or Bybit for coins Binance does not list. Coins with perps only on Hyperliquid are read from spot alone.</p><p id="tpN"></p></div>
+    <div class="about"><h2>About this tab</h2><p>The 25 coins trading furthest above their own normal volume, on the last closed candle of the timeframe you pick. Go down the timeframes to see what is waking up now. The order holds until the next candle closes.</p><p><b>Volume</b> is spot and perps added together, against a normal candle of the same length: the last 24 hours for timeframes up to 1h, the last 7 days above that. Coins that barely traded or are quieter than normal are left out, so a slow market can show fewer than 25. 1w reads as 1d.</p><p><b>It finds where the activity is, not which way it goes.</b> Rising and Falling only say what the last candle did. For direction use the flow, the setup and your own levels.</p><p><b>Busy on</b> is the same volume reading on 5m, 15m, 30m and 1h side by side. High on 5m only means it has just started; high on all four means it has been going for an hour or more. <b>Setup</b> is a live divergence on this timeframe or 4h, or a chart pattern that just broke or confirmed.</p><p><b>Already moved</b> lists coins as busy as these that are up or down 25% or more in 24 hours. They are kept apart so they do not crowd out the ones just starting.</p><p>Coins come from the CoinGecko top 500 and your watchlist (★). Spot is Binance, or the busiest other venue. Perps are Binance, or Bybit for coins Binance does not list. Coins with perps only on Hyperliquid are read from spot alone. Search finds a coin even when it is outside the 25.</p><p><b>Stocks and indexes.</b> Stocks are ranked on their Hyperliquid perp volume. Indexes have no volume, so they are ranked by the size of the last candle against their average one.</p><p id="tpN"></p></div>
   </section>
 </main>
 <main id="vDiv" hidden>
   <section class="band">
     <div class="chead"><div><h1 class="flat pg">Divergence scanner</h1><p class="small" id="dvWk" style="margin:8px 0 0"></p></div><button class="more pri srb" data-sr="div" aria-label="Share the list on screen as an image">Share</button>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button><button data-u="idx" title="TOTAL, dominance, DXY and the rest, plus the S&amp;P 500 and XYZ100">Indexes</button></div><div class="seg" role="group" aria-label="List" id="dvMode"><button data-m="list" title="One card per coin, with its divergences and patterns stacked">By coin</button><button data-m="active" title="Every coin in a divergence off a level that RSI has not yet reset through 50">Active divs</button><button data-m="str" title="Coins with an extreme RSI, those with a divergence against it first">Stretched</button><button data-m="rs" title="The coins that beat BTC the most and the least">Strength</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="dvUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button><button data-u="idx" title="TOTAL, dominance, DXY and the rest, plus the S&amp;P 500 and XYZ100">Indexes</button></div><div class="seg" role="group" aria-label="List" id="dvMode"><button data-m="list" title="One card per coin, with its divergences and patterns stacked">By coin</button><button data-m="active" title="Every coin in a divergence off a level that RSI has not yet reset through 50">Active divs</button><button data-m="str" title="Coins with an extreme RSI, those with a divergence against it first">Stretched</button><button data-m="rs" title="The coins that beat BTC the most and the least">Strength</button></div><div class="seg" role="group" aria-label="Direction" id="dvSide"><button data-m="all">Both</button><button data-m="bull">Longs</button><button data-m="bear">Shorts</button></div><input class="fq" data-v="div" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search this list" style="width:10em;text-transform:uppercase"><label class="small minel"><input type="checkbox" class="mine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvAl" style="min-height:20px;width:20px"> Alerts in this browser</label></div></div>
     <details id="dvTr" class="trp" open hidden></details>
     <div id="dvCards" class="cks" style="margin-top:12px"></div><details class="mini" id="dvQuiet"></details><div class="scroll" id="dvAct" style="margin-top:12px" hidden><table id="dvT" class="sc"></table></div><div class="scroll" id="dvStr" style="margin-top:12px" hidden><table id="stT" class="sc cg"></table></div><div class="scroll" id="dvRs" style="margin-top:12px" hidden><table id="rsT" class="sc cg"></table></div>
     <details class="help" style="margin-top:14px"><summary>Settings</summary><div id="dvSetB"></div></details>
     <details class="help" style="margin-top:8px" id="dvLogD"><summary>Trigger log and hit rates</summary><div id="dvLog"></div></details>
     <details class="help" style="margin-top:8px" id="stLogD" hidden><summary>Turning signs: results so far</summary><div id="stLog"></div></details>
-    <div class="about"><h2>About this tab</h2><p>One card per coin, with its RSI divergences and chart patterns stacked. <b>A setups</b> (a divergence at a level with most flow checks its way) come first and are the only ones that alert, then the coins with the most signals pointing one way. Each div says which one fired: <b>Forming</b> as soon as the second low or high makes the divergence, or <b>Confirmed</b> once a candle has closed past its trigger level. A forming one can still vanish while its candle is open. Tap a coin for the rest.</p><p><b>Indexes.</b> The same lists for TOTAL, dominance, DXY and the rest. They have no flow or POCs of their own, only Monday levels and the opens, so they never count as an A setup or alert in this browser.</p><p><b>Flow.</b> Under each signal: who was buying on spot, whether positions were opening or closing (open interest), and volume against normal, over the last closed candle of its timeframe. The same reading shows on every tab. Blue is buying, orange is selling. It describes the candle, it is not a go signal.</p><p><b>Daily trend.</b> Read once a day when the daily candle closes (00:00 UTC). Green or red needs the Hull, EMAs and Supertrend to agree, otherwise yellow. It is slow, so use it as background: green backs longs, red is against them.</p><p><b>Stretched.</b> Coins whose RSI 14 went past 80 or under 20 on one timeframe, or past 70 or under 30 on two or more from 30m up. A coin stays for 20 candles, or as long as a divergence against the stretch is running, and leaves when RSI closes back through 50. Coins with a divergence come first. Spot flow is the last closed candle of the timeframe shown beside it. Near level is the closest POC, Monday high or low, or weekly, monthly or yearly open to the divergence's low or high (to the price when there is no divergence), within the ATR distance picked in Settings.</p><p><b>Strength vs BTC.</b> How much a coin beat or lagged BTC over 24h, 7 days and 30 days, on closed 4h candles. Coins are ranked mostly on 30 days, with 7 days counting for a quarter, against the others on the list you picked; the top third reads Strong and the bottom third Weak. 24h is shown but left out of the rank, so a strong coin that has just dropped can still read as strong. On the Stretched list, coins at a level, and strong coins that are oversold or weak ones that are overbought, come before others of the same rank. The Strength list shows both ends, with spot flow on the picked timeframe (4h on All).</p><p><b>Turning.</b> How many signs of a turn are showing, out of those this coin has data for, read on the same timeframe. For an oversold coin (overbought is the reverse): <b>Absorption</b>, spot 55% selling or more over 3 candles while price holds. <b>Spot flip</b>, spot turns to buying while perps still sell. <b>Funding</b>, -0.015% per 8h or lower (0.03% or higher for overbought). <b>Flush</b>, open interest dropped sharply on the way down (2 to 5% within 5 candles). <b>Failed break</b>, a wick through a POC or Monday level that closes back. <b>Volume climax</b>, 3x normal volume with a long wick. Flush and climax count for 20 candles. None of them is proven yet, so each one is logged with how the divergence did.</p><p id="dvNote"></p></div>
+    <div class="about"><h2>About this tab</h2><p>One card per coin, with its RSI divergences and chart patterns stacked. <b>A setups</b> (a divergence at a level with most flow checks its way) come first and are the only ones that alert, then the coins with the most signals pointing one way. Each div says which one fired: <b>Forming</b> as soon as the second low or high makes the divergence, or <b>Confirmed</b> once a candle has closed past its trigger level. A forming one can still vanish while its candle is open. Tap a coin for the rest.</p><p><b>Indexes.</b> The same lists for TOTAL, dominance, DXY and the rest. They have no flow or POCs of their own, only Monday levels and the opens, so they never count as an A setup or alert in this browser.</p><p><b>Flow.</b> Under each signal: who was buying on spot, whether positions were opening or closing (open interest), and volume against normal, over the last closed candle of its timeframe. The same reading shows on every tab. Blue is buying, orange is selling. It describes the candle, it is not a go signal.</p><p><b>Daily trend.</b> Read once a day when the daily candle closes (00:00 UTC). Green or red needs the Hull, EMAs and Supertrend to agree, otherwise yellow. It is slow, so use it as background: green backs longs, red is against them.</p><p><b>Stretched.</b> Coins whose RSI 14 went past 80 or under 20 on one timeframe, or past 70 or under 30 on two or more from 30m up. A coin stays for 20 candles, or as long as a divergence against the stretch is running, and leaves when RSI closes back through 50. Coins with a divergence come first. Spot flow is the last closed candle of the timeframe shown beside it. Near level is the closest POC, Monday high or low, or weekly, monthly or yearly open to the divergence's low or high (to the price when there is no divergence), within the ATR distance picked in Settings.</p><p><b>1h</b> is read by this page only: it is left out of alerts, Discord and the results log.</p><p><b>Strength.</b> Stocks are measured against the S&amp;P 500, everything else against BTC. How much a coin beat or lagged BTC over 24h, 7 days and 30 days, on closed 4h candles. Coins are ranked mostly on 30 days, with 7 days counting for a quarter, against the others on the list you picked; the top third reads Strong and the bottom third Weak. 24h is shown but left out of the rank, so a strong coin that has just dropped can still read as strong. On the Stretched list, coins at a level, and strong coins that are oversold or weak ones that are overbought, come before others of the same rank. The Strength list shows both ends, with spot flow on the picked timeframe (4h on All).</p><p><b>Turning.</b> How many signs of a turn are showing, out of those this coin has data for, read on the same timeframe. For an oversold coin (overbought is the reverse): <b>Absorption</b>, spot 55% selling or more over 3 candles while price holds. <b>Spot flip</b>, spot turns to buying while perps still sell. <b>Funding</b>, -0.015% per 8h or lower (0.03% or higher for overbought). <b>Flush</b>, open interest dropped sharply on the way down (2 to 5% within 5 candles). <b>Failed break</b>, a wick through a POC or Monday level that closes back. <b>Volume climax</b>, 3x normal volume with a long wick. Flush and climax count for 20 candles. None of them is proven yet, so each one is logged with how the divergence did.</p><p id="dvNote"></p></div>
   </section>
 </main>
 <main id="vDr" hidden>
   <section class="band">
     <div class="chead"><div><h1 class="flat pg">3 drive scanner</h1></div><button class="more pri srb" data-sr="dr" aria-label="Share 3 drives as an image">Share</button>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="drUni"><button data-u="top" title="Your watchlist, the Top 500 with $5M+ volume, stocks and indexes">All coins</button><button data-u="watch">Watchlist</button></div><div class="seg" role="group" aria-label="Direction" id="drSide"><button data-m="all">Both</button><button data-m="bull">Longs</button><button data-m="bear">Shorts</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="drAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Coins" id="drUni"><button data-u="all" title="Your watchlist, the Top 500 with $5M+ volume, stocks and indexes">All</button><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button><button data-u="idx" title="TOTAL, dominance, DXY and the rest, plus the S&amp;P 500 and XYZ100">Indexes</button></div><div class="seg" role="group" aria-label="Direction" id="drSide"><button data-m="all">Both</button><button data-m="bull">Longs</button><button data-m="bear">Shorts</button></div><input class="fq" data-v="dr" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search this list" style="width:10em;text-transform:uppercase"><label class="small minel"><input type="checkbox" class="mine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="drAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div></div>
     <h2 style="margin-top:20px">Confirmed: third peak closed <span class="mute" id="drN_conf"></span></h2><div id="dr_conf" class="drs"></div>
     <h2 style="margin-top:24px">Forming: third peak in, not closed yet <span class="mute" id="drN_third"></span></h2><div id="dr_third" class="drs"></div>
     <details class="help" style="margin-top:20px" id="dr_twoD"><summary>Two drives in, waiting for a third <span class="mute" id="drN_two"></span></summary><div id="dr_two"></div></details>
     <details class="help" style="margin-top:8px" id="dr_doneD"><summary>Recently finished <span class="mute" id="drN_done"></span></summary><div id="dr_done"></div></details>
-    <div class="about"><h2>About this tab</h2><p>Three price peaks, each higher, on three RSI peaks, each lower, with no RSI close through 50 in between. Bullish is the same on lows. Every timeframe from 5m to 1M. <b>Forming</b> fires as soon as the third peak shows. <b>Confirmed</b> fires when a candle close confirms that peak.</p><p id="drNote"></p></div>
+    <div class="about"><h2>About this tab</h2><p>Three price peaks, each higher, on three RSI peaks, each lower, with no RSI close through 50 in between. Bullish is the same on lows. Every timeframe from 5m to 1M; 1h is read by this page only and never alerts. <b>Forming</b> fires as soon as the third peak shows. <b>Confirmed</b> fires when a candle close confirms that peak.</p><p id="drNote"></p></div>
   </section>
 </main>
 <main id="vPat" hidden>
   <section class="band">
     <div class="chead"><div><h1 class="flat pg">Chart patterns</h1></div><button class="more pri srb" data-sr="pat" aria-label="Share chart patterns as an image">Share</button></div>
     <div class="ptf"><details class="ptd" id="ptPn"><summary aria-label="Patterns to show"><span id="ptPnL">All patterns</span></summary><div class="ptp"><div id="ptPnB" role="group" aria-label="Patterns"></div><button class="more" id="ptPnX">Done</button></div></details><input id="ptQ" type="search" placeholder="Search coin or pattern" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search by coin, pattern, timeframe, long or short, forming or confirmed"><button class="more" id="ptClr" hidden>Clear</button></div>
-    <div style="display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;margin-top:10px"><div class="seg" role="group" aria-label="Coins" id="ptUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button></div><div class="seg" role="group" aria-label="Stage" id="ptShow"><button data-m="all">All</button><button data-m="conf">Confirmed</button><button data-m="form">Forming</button></div><div class="seg" role="group" aria-label="Direction" id="ptSide"><button data-m="all">Both</button><button data-m="long">Longs</button><button data-m="short">Shorts</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ptAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div>
+    <div style="display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;margin-top:10px"><div class="seg" role="group" aria-label="Coins" id="ptUni"><button data-u="watch">Watchlist</button><button data-u="top">Top 500 ($5M+)</button><button data-u="stocks">Stocks</button><button data-u="idx" title="TOTAL, dominance, DXY and the rest, plus the S&amp;P 500 and XYZ100">Indexes</button></div><div class="seg" role="group" aria-label="Stage" id="ptShow"><button data-m="all">All</button><button data-m="conf">Confirmed</button><button data-m="form">Forming</button></div><div class="seg" role="group" aria-label="Direction" id="ptSide"><button data-m="all">Both</button><button data-m="long">Longs</button><button data-m="short">Shorts</button></div><label class="small minel"><input type="checkbox" class="mine" style="min-height:20px;width:20px" title="Binance or KuCoin spot, Hyperliquid or Blofin perps"> Only where I trade</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ptAl" style="min-height:20px;width:20px"> Watchlist alerts in this browser</label></div>
     <div id="pt_new"><h2 style="margin-top:20px">Breaking or just confirmed <span class="mute" id="ptN_new"></span></h2><div class="cks" id="ptC_new"></div><button class="more" id="ptM_new" hidden></button></div>
     <div id="pt_play"><h2 style="margin-top:24px">Still in play <span class="mute" id="ptN_play"></span></h2><div class="cks" id="ptC_play"></div><button class="more" id="ptM_play" hidden></button></div>
     <div id="pt_form"><h2 style="margin-top:24px">Only forming, nearest to breaking first <span class="mute" id="ptN_form"></span></h2><div class="cks" id="ptC_form"></div><button class="more" id="ptM_form" hidden></button></div>
@@ -293,7 +296,7 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
     <div class="scroll"><table id="ixT" class="sc"></table></div>
   </section>
   <section class="band" style="padding-top:0">
-    <h2>Signals per index</h2>
+    <div class="chead"><h2>Signals per index</h2><div class="seg" role="group" aria-label="Direction" id="ixSide"><button data-m="all">Both</button><button data-m="bull">Longs</button><button data-m="bear">Shorts</button></div></div>
     <details id="ixTr" class="trp" open hidden></details>
     <div id="ixDv" class="cks"></div>
   </section>
@@ -301,11 +304,11 @@ h1.pg{font-size:22px;line-height:1.2;margin:0}
 <main id="vHi" hidden>
   <section class="band">
     <div class="hiw">
-      <div class="chead" style="margin-bottom:10px"><div class="seg" role="group" aria-label="Timeframe" id="hiPer"><button data-p="15m">15m</button><button data-p="30m">30m</button><button data-p="1h">1h</button><button data-p="4h">4h</button><button data-p="12h">12h</button><button data-p="1d">1d</button><button data-p="1w">1w</button></div><div style="display:flex;gap:8px"><button class="more" id="hiSave" disabled>Save image</button><button class="more pri" id="hiShare" disabled>Share</button></div></div>
+      <div class="chead" style="margin-bottom:10px"><div class="seg" role="group" aria-label="Timeframe" id="hiPer"><button data-p="15m">15m</button><button data-p="30m">30m</button><button data-p="1h">1h</button><button data-p="2h">2h</button><button data-p="4h">4h</button><button data-p="12h">12h</button><button data-p="1d">1d</button><button data-p="1w">1w</button></div><div style="display:flex;gap:8px"><button class="more" id="hiSave" disabled>Save image</button><button class="more pri" id="hiShare" disabled>Share</button></div></div>
       <p class="small" id="hiN" role="status" style="margin:0 0 10px;min-height:20px"></p>
       <div id="hiCard"></div>
       <div id="hiOut" hidden><p class="small" id="hiMsg" role="status"></p><button class="more" id="hiCopy">Copy image</button><img id="hiPic" alt="The highlights image, ready to share"></div>
-      <div class="about"><h2>About this tab</h2><p>A one-page brief that updates itself while it is open. Share turns it into an image. Anything still loading is left out of it. Times are UTC.</p><p><b>Spot.</b> The coins from the Top 500 with the most net dollars bought or sold by takers on spot. 15m, 30m and 1h read the last closed candle. 4h, 12h, 1d and 1w read the hours up to the last full hour; 1w is Binance only. Coins that barely traded are left out.</p><p><b>Setups to watch.</b> Watchlist coins with a confirmed divergence or a confirmed 3 drives that is still in play. Each timeframe looks at its own setups and slower ones: 15m at 15m and 30m confirmed in the last 2 hours, 30m and 1h at 30m and 4h in the last 4 hours, 4h at 4h and 12h, 12h at 4h to 1d and 1d at 4h to 1w in the last 24 hours, 1w at 1d and 1w in the last 7 days. Coins with setups both ways, or with spot flow going the other way, are left out. Those spot flow agrees with come first.</p><p><b>Daily trend flips.</b> Watchlist coins whose daily trend turned green or red at one of the last 3 daily closes, or the last 7 on 1w.</p></div>
+      <div class="about"><h2>About this tab</h2><p>A one-page brief that updates itself while it is open. Share turns it into an image. Anything still loading is left out of it. Times are UTC.</p><p><b>Spot.</b> The coins from the Top 500 with the most net dollars bought or sold by takers on spot. 15m, 30m and 1h read the last closed candle. 2h, 4h, 12h, 1d and 1w read the hours up to the last full hour; 1w is Binance only. Coins that barely traded are left out.</p><p><b>Setups to watch.</b> Watchlist coins with a confirmed divergence or a confirmed 3 drives that is still in play. Each timeframe looks at its own setups and slower ones: 15m at 15m and 30m confirmed in the last 2 hours, 30m and 1h at 30m and 4h in the last 4 hours, 2h at 30m to 4h in the last 6 hours, 4h at 4h and 12h, 12h at 4h to 1d and 1d at 4h to 1w in the last 24 hours, 1w at 1d and 1w in the last 7 days. Coins with setups both ways, or with spot flow going the other way, are left out. Those spot flow agrees with come first.</p><p><b>Daily trend flips.</b> Watchlist coins whose daily trend turned green or red at one of the last 3 daily closes, or the last 7 on 1w.</p></div>
     </div>
   </section>
 </main>
@@ -326,13 +329,13 @@ const ZCOL=['#9ca3af','#60a5fa','#f472b6','#facc15'],ZNAME=['Retail','Mid-size',
 const $=s=>document.querySelector(s),now=()=>Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k,d){try{const v=localStorage.getItem('flow.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flow.'+k,JSON.stringify(v))}catch(e){}}};
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14);
-const MKG={'#watchlist':'watch','#top500':'top','#stocks':'stocks'};
+const MKG={'#watchlist':'watch','#top500':'top','#stocks':'stocks','#market-indexes':'idx'};
 const viewOf=h=>MKG[h]?mkV(MKG[h]):h==='#scanner'?'div':h==='#3drives'?'dr':h==='#patterns'?'pat':h==='#indexes'?'idx':h==='#highlights'?'hi':h==='#top25'?'t25':'coin';
 /* what each list last put on screen, read by its Share button */
 const SR={pre:{}};
-/* Market: the section open, for a group of coins. Stocks have no spot market, so only the first three */
+/* Market: the section open, for a group of coins. Stocks and indexes have no spot market, so only the first three */
 let WT0=LS.get('wt','all');if(!['all','bull','bear','pre','sig','log'].includes(WT0))WT0='all';
-function mkSec(g){let t=WT0,G=g;try{t=st.wt;G=g||st.mg}catch(e){}return G==='stocks'&&['pre','sig','log'].includes(t)?'all':t}
+function mkSec(g){let t=WT0,G=g;try{t=st.wt;G=g||st.mg}catch(e){}return (G==='stocks'||G==='idx')&&['pre','sig','log'].includes(t)?'all':t}
 function mkV(g){return ['sig','log'].includes(mkSec(g))?'scan':'watch'}
 const st={coin:clean(LS.get('coin','BTC'))||'BTC',win:LS.get('win',30),range:LS.get('range',240),view:viewOf(location.hash),gen:0,socks:[],timers:[],on:Object.assign({bnS:1,cb:1,kc:1,byS:1,okS:1,bgS:1,gtS:1,bnP:1,by:1,hl:1,bf:1},LS.get('on',{})),big:LS.get('big',null),whale:LS.get('whale',null),zk:LS.get('zk','spot'),ws:LS.get('ws',null),wt:WT0,mg:MKG[location.hash]||LS.get('mg','watch')};
 
@@ -450,8 +453,8 @@ function wkTodo(){const t=now();if(navigator.onLine===false)return `No connectio
   if(v==='coin')return !(D.heard>=S)?(t-S>15e3?`Cannot reach the exchanges yet, still trying. Showing data from ${hhmm(WK.from)}.`:'Reconnecting…'):D.fill?`Catching up${ago}…`:'';
   /* Highlights says itself what it is still loading */
   if(!aw||v==='hi')return '';
-  if(v==='t25'){const p=TP.pr[SC.win];return p&&p.E>=scNext()?'':`Catching up${ago}…`}
-  if(v==='watch'){const L=mkL(),n=mkSec()==='pre'&&st.mg==='top'?L.length:L.filter(c=>{const k=wlK0(c);return k&&k.t&&(k.t>=S||S-k.t<18e4)}).length;return n<L.length*(st.mg==='top'?.9:1)?`Catching up${ago}: ${n} of ${L.length} coins`:''}
+  if(v==='t25'&&TP.uni!=='idx'){const p=(TP.uni==='stocks'?TP.S:TP.pr)[SC.win];return p&&p.E>=scNext()?'':`Catching up${ago}…`}
+  if(v==='watch'&&st.mg!=='idx'){const L=mkL(),n=mkSec()==='pre'&&st.mg==='top'?L.length:L.filter(c=>{const k=wlK0(c);return k&&k.t&&(k.t>=S||S-k.t<18e4)}).length;return n<L.length*(st.mg==='top'?.9:1)?`Catching up${ago}: ${n} of ${L.length} coins`:''}
   const d=v==='scan'?SC.fin:v==='pat'?PAT.fin:v==='idx'?(IX.last>=S&&!IX.busy?S:0):DV.fin;return (d||0)<S?`Catching up${ago}…`:''}
 function wkNote(){const e=$('#wake'),x=wkTodo();if(e.textContent!==x&&x)e.textContent=x;e.hidden=!x}
 /* the coin tab stays as it was until the missed stretch is in, 5 seconds at most */
@@ -506,7 +509,7 @@ async function pollHL(){
   const t=now(),dexes=REF.hlDexUsed||REF.hlDex;
   const R=await Promise.allSettled(dexes.map(dex=>hlInfo(dex?{type:'metaAndAssetCtxs',dex}:{type:'metaAndAssetCtxs'},dex?null:'Hyperliquid (REST)').then(([meta,ctx])=>{
     meta.universe.forEach((u,i)=>{const c=ctx[i];if(!c||u.isDelisted)return;const px=+c.markPx,oi=+c.openInterest;
-      REF.hl.set(u.name,{mark:px,oi,f:+c.funding});
+      REF.hl.set(u.name,{mark:px,oi,f:+c.funding,pd:+c.prevDayPx});
       const base=u.name.split(':').pop().replace(/^k(?=[A-Z])/,'');if(!WSET.has(base))return;const h=REF.hlH.get(u.name)||[];h.push({t,px,oi,f:+c.funding});while(h.length&&h[0].t<t-25*36e5)h.shift();REF.hlH.set(u.name,h)})})));
   return R.every(r=>r.status==='fulfilled');
 }
@@ -1312,26 +1315,27 @@ const wlLab=s=>s>=3?'Favour longs':s>=1.5?'Lean long':s<=-3?'Favour shorts':s<=-
 const WSK={coin:r=>r.c,px:r=>r.m.px,pc:r=>r.m.pc,spot:r=>r.f&&r.f.buy!=null?r.f.buy:null,perp:r=>r.m.perp?r.m.perp.ratio:null,oi:r=>r.f?r.f.oi:null,fund:r=>r.m.fund,
   liq:r=>(r.m.liqL||0)+(r.m.liqS||0)||null,bw:r=>r.m.dep&&r.m.dep.bid?r.m.dep.bid.usd:null,vp:r=>{const p=r.m.vp,x=r.m.px;if(!p||!x)return null;return (x>p.vah?1e3:x<p.val?-1e3:0)+(x/p.poc-1)*100},aw:r=>r.m.dep&&r.m.dep.ask?r.m.dep.ask.usd:null,sq:r=>{const q=r.a.R.find(x=>x.sq);return q?q.sq:null},bias:r=>r.m.loaded?r.b:null};
 const biasPill=(a,b)=>`<span class="pill ${wlK(b)}" title="This candle ${(a.s>0?'+':'')+a.s.toFixed(1)}, steadied ${(b>0?'+':'')+b.toFixed(1)}">${wlLab(b)} ${(b>0?'+':'')+b.toFixed(1)}</span>`;
-const MKN={watch:'Watchlist',top:'Top 500',stocks:'Stocks'},MKS={all:'All coins',bull:'Most bullish',bear:'Most bearish',pre:'Pre-move',sig:'Signals',log:'Signal log, last 24 hours'};
+const MKN={watch:'Watchlist',top:'Top 500',stocks:'Stocks',idx:'Indexes'},MKS={all:'All coins',bull:'Most bullish',bear:'Most bearish',pre:'Pre-move',sig:'Signals',log:'Signal log, last 24 hours'};
 const STAR=' <span class="warn" title="On your watchlist">★</span>';
 /* watchlist columns that come from the Top 500's readings (r.x) */
 const WXK={sig:x=>x.sig,v:x=>x.surge,c30:x=>x.c30,c4:x=>x.c4,c12:x=>x.c12,d1:x=>x.d1,w1:x=>x.w1,r:x=>x.r};for(const k in WXK)WSK[k]=r=>r.x?WXK[k](r.x):null;
 function renderWatch(force){
-  if(st.view!=='watch'||(!force&&now()-wlLast<(st.mg==='top'?3000:1500)))return;wlLast=now();
-  const tab=mkSec(),top=st.mg==='top';$('#wlH').textContent=`${MKN[st.mg]}: ${MKS[tab].toLowerCase()}`;$('#mkF').hidden=tab==='pre'||st.mg==='stocks';$('#wlMore').hidden=true;MK.shown=[];
+  if(st.view!=='watch'||(!force&&now()-wlLast<(st.mg==='top'||st.mg==='idx'?3000:1500)))return;wlLast=now();
+  const tab=mkSec(),top=st.mg==='top';$('#wlH').textContent=`${MKN[st.mg]}: ${MKS[tab].toLowerCase()}`;$('#wlMore').hidden=true;MK.shown=[];if(st.mg==='idx'){renderMkIx(tab);return}
   $('#wlSortL').hidden=tab!=='all';if(tab==='pre'){$('#wlC').textContent='Order updates every 15 minutes, new coins join at once';return renderPre()}
   const WL=mkL(),E=wlCandle(WL),nx=lastClose(st.win),got=WL.filter(c=>wlHas(c,nx)).length;
   $('#wlC').innerHTML=(E?`<b>${candleTxt(st.win,E)}</b>, order holds till the next`:`Reading the ${WTF[st.win]} candle`)+(E&&E>=nx?'':` <span class="mute">(${E?'reading the next, ':''}${got} of ${WL.length} coins)</span>`);
   const xt=WTF[st.win];let rows=WL.map(c=>Object.assign(wlRow(c,E||nx),{f:fx(c,xt)}));
   /* the Top 500's readings of the same coins */
   const xo=st.mg!=='stocks';if(xo){scWinSync();const U=mkMap();rows.forEach(r=>{r.x=COMMOD.includes(r.c)?null:scRow(U.get(r.c)||{s:r.c})});
-    if(SC.q||SC.mine)rows=rows.filter(r=>(!SC.q||r.c.includes(SC.q)||String(r.x&&r.x.n||'').toUpperCase().includes(SC.q))&&(!SC.mine||!r.x||r.x.mine))}
+    if(SC.mine)rows=rows.filter(r=>!r.x||r.x.mine)}
+  if(FQ.watch)rows=rows.filter(r=>fqHit('watch',r.c,r.x&&r.x.n));
   const srt=tab==='bull'?'s':tab==='bear'?'-s':$('#wlSort').value,byB=(x,y)=>(Math.abs(x.b-y.b)>.05?x.b-y.b:x.l-y.l);
   if(tab==='bull')rows=rows.filter(r=>r.m.loaded&&r.b>=.5);else if(tab==='bear')rows=rows.filter(r=>r.m.loaded&&r.b<=-.5);
   const ws=st.ws&&(xo||!WXK[st.ws.k])?st.ws:null,G=WSK[ws&&ws.k];
   if(G){const d=ws.d;rows.sort((x,y)=>{const a=G(x),b=G(y);if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*d})}
   else rows.sort((x,y)=>{const ld=(y.m.loaded?1:0)-(x.m.loaded?1:0);if(ld&&srt!=='n'&&srt!=='r')return ld;if(srt==='r')return ((x.x&&x.x.r)||1e9)-((y.x&&y.x.r)||1e9);return srt==='n'?x.c.localeCompare(y.c):srt==='-s'?byB(x,y):srt==='a'?(Math.abs(y.b)-Math.abs(x.b)||Math.abs(y.l)-Math.abs(x.l)):byB(y,x)});
-  rows=calm('wl',rows,x=>x.c,[st.mg,st.win,tab,srt==='r'&&!!SC.cg,SC.q,SC.mine,srt,ws?ws.k+ws.d+(WXK[ws.k]?!!SC.fin:''):'',E].join('|'));
+  rows=calm('wl',rows,x=>x.c,[st.mg,st.win,tab,srt==='r'&&!!SC.cg,fqKey('watch'),srt,ws?ws.k+ws.d+(WXK[ws.k]?!!SC.fin:''):'',E].join('|'));
   if(tab==='bull'||tab==='bear')rows=rows.slice(0,15);
   SR.wl={rows,E};const tot=rows.length;if(tot>MK.n){rows=rows.slice(0,MK.n);$('#wlMore').hidden=false;$('#wlMore').textContent=`Show more (${tot-MK.n} left)`}
   MK.shown=rows.filter(r=>lite(r.c)).map(r=>r.c);
@@ -1412,7 +1416,7 @@ function renderPre(){
   if(!MK.tp){const x=rows.find(r=>r.s>=2.5&&r.dir&&r.sf==null&&lite(r.c)&&xvOf(r.c).length&&!(t-(WD[r.c].tpT||0)<3e5));if(x){MK.tp=1;WD[x.c].tpT=t;tapeLoad(x.c,240).catch(()=>{}).finally(()=>{MK.tp=0})}}
   const ago=c=>{const a=(t-PMS[c].t)/60000;return a<1?'just now':a<60?Math.round(a)+'m ago':(a/60).toFixed(1)+'h ago'};
   const row=r=>`<tr data-c="${r.c}"><td class="stk"><b>${r.c}</b>${st.mg==='top'&&!lite(r.c)?STAR:''}${r.thin?' <span class="mute" title="Under $2M traded in 4h: a few trades can move it, so its spot flow only counts when it agrees with the price structure">thin</span>':''}</td>${fxTd(r.c,'4h')}<td class="n">${r.vx==null?'–':r.vx.toFixed(1)+'x'}</td><td class="lab n">${r.s.toFixed(1)} <span class="mute" style="font-weight:400">· ${ago(r.c)}</span></td><td class="n ${tn(r.oi4)}" title="${r.oiSrc}">${pct(r.oi4,1)}</td><td class="n ${r.f>.03?'dn':r.f!=null&&r.f<=0?'up':''}">${r.f==null?'–':r.f.toFixed(4)+'%'}</td><td class="n" title="Last 4h high to low ${r.rr.toFixed(2)}%">${r.cr==null?'–':r.cr.toFixed(2)+'x'}</td>${[r.c30,r.ch4,r.c12,r.ch24,r.w1].map(v=>`<td class="n ${tn(v)}">${pct(v)}</td>`).join('')}<td class="n">${fmtPx(r.px)}</td><td class="mute" style="white-space:normal;min-width:480px">${r.why.join(' · ')}.</td></tr>`;
-  const sec=(dir,title,empty)=>{const L=calm('pre'+st.mg+dir,rows.filter(r=>PMS[r.c]&&PMS[r.c].dir===dir).sort((a,b)=>b.s-a.s).slice(0,5),x=>x.c,lastClose(15),()=>1);SR.pre[dir]=L;
+  const kp=keepC('watch'),sec=(dir,title,empty)=>{const L=calm('pre'+st.mg+dir,rows.filter(r=>PMS[r.c]&&PMS[r.c].dir===dir&&kp(r.c)).sort((a,b)=>b.s-a.s).slice(0,5),x=>x.c,lastClose(15)+fqKey('watch'),()=>1);SR.pre[dir]=L;
     return `<tr><td colspan="14" style="padding-top:14px"><b class="${dir>0?'up':'dn'}">${title}</b></td></tr>`+(L.length?L.map(row).join(''):`<tr><td colspan="14" class="mute" style="white-space:normal">${empty}</td></tr>`)};
   setH($('#wlT'),`<thead><tr><th class="stk">Coin</th><th class="n">Spot flow 4h</th><th class="n">Volume now</th><th class="n">Setup</th><th class="n">OI 4h</th><th class="n">Funding 8h</th><th class="n">Range vs normal</th><th class="n">30m</th><th class="n">4h</th><th class="n">12h</th><th class="n">24h</th><th class="n">7d</th><th class="n">Price</th><th>Why</th></tr></thead><tbody>`+
     sec(1,'Loading up: long setups','No coin is loading up right now. That is normal: leave it open and check back.')+sec(-1,'Loading down: short setups','No coin is loading down right now.')+'</tbody>');
@@ -1430,12 +1434,12 @@ function liqAll(){if(LQ.r)LQ.r.end();LQ.r=feed({id:'liq',lim:6e5,url:()=>'wss://
    Short squeeze: funding from Binance, Bybit and Hyperliquid in one call each, normalised to 8h, against price over the
    last hour. Open interest change says whether shorts are still adding (fuel) or already closing (squeeze underway). */
 const SC={cg:null,cgT:0,cgErr:null,b24:[],b24T:0,b1h:new Map(),b1hT:0,byL:[],byT:0,kc:new Set(),kcT:0,bnS:new Map(),bnP:new Map(),by:new Map(),hl:new Map(),bf:new Set(),
-  oi:new Map(),hist:new Map(),last:0,busy:false,q:'',xc:new Map(),mine:LS.get('scm',false),rlast:0,log:LS.get('sclog',[]),win:'1h',bw:new Map(),bwT:{},C:{},L:null,n:0};
+  oi:new Map(),hist:new Map(),last:0,busy:false,xc:new Map(),mine:LS.get('scm',false),rlast:0,log:LS.get('sclog',[]),win:'1h',bw:new Map(),bwT:{},C:{},L:null,n:0};
 /* spot volume windows: hours, and the klines used to read taker buys over the same span */
 const SCW={'1m':{h:1/60,kl:'1m',n:1},'5m':{h:1/12,kl:'1m',n:5},'15m':{h:.25,kl:'1m',n:15},'30m':{h:.5,kl:'5m',n:6},'1h':{h:1,kl:'5m',n:12},'2h':{h:2,kl:'15m',n:8},'4h':{h:4,kl:'15m',n:16},'12h':{h:12,kl:'1h',n:12},'1d':{h:24,kl:'1h',n:24},
   /* Highlights only: the hours up to the last full hour, added up from 1h candles. st = minutes between readings, iv = the candle read,
      bn = Binance only, as the other venues' trades do not reach back that far */
-  ...Object.fromEntries([4,12,24,168].map(h=>['last'+h,{h,kl:'1h',n:h,st:60,iv:'1h',bn:h>24}]))};
+  ...Object.fromEntries([2,4,12,24,168].map(h=>['last'+h,{h,kl:'1h',n:h,st:60,iv:'1h',bn:h>24}]))};
 /* follows the timeframe picker at the top; 1w reads as 1d, as Binance's rolling window stops at 7d and a normal week needs more */
 /* Market: one group of coins (Watchlist, Top 500 or Stocks) seen through any section. The watchlist loads its own readings first and the
    Top 500's (signals, 30m to 7d changes) after them, 25 seconds later at most, so the exchanges' request limits are not hit by both at once.
@@ -1443,12 +1447,12 @@ const SCW={'1m':{h:1/60,kl:'1m',n:1},'5m':{h:1/12,kl:'1m',n:5},'15m':{h:.25,kl:'
 const MK={t:0,n:100,shown:[],dp:0,tp:0,k:'',L:[]},mkC=WATCH.filter(c=>!COMMOD.includes(c)),
   mkSc=()=>st.mg==='top'||(st.mg==='watch'&&(!!SC.fin||now()-MK.t>25e3||mkC.filter(c=>wlHas(c,lastClose(st.win))).length>=mkC.length*.9));
 /* the group's coins: the Top 500 by volume, so the busiest are read first */
-function mkL(){if(st.mg==='stocks')return WATCH.filter(c=>isStk(c)||IDXS.includes(c));if(st.mg!=='top')return WATCH.filter(c=>!isStk(c));
+function mkL(){if(st.mg==='idx')return [];if(st.mg==='stocks')return WATCH.filter(c=>isStk(c)||IDXS.includes(c));if(st.mg!=='top')return WATCH.filter(c=>!isStk(c));
   if(!SC.cg&&!SC.cgErr)return [];const U=scUniverse(),k=U.length+'|'+SC.cgT;if(MK.k!==k){MK.k=k;MK.L=U.filter(x=>!SC_SKIP.has(x.s)&&!isStk(x.s)&&!COMMOD.includes(x.s)).sort((a,b)=>(b.v||0)-(a.v||0)).map(x=>x.s)}return MK.L}
 const mkMap=()=>new Map(scUniverse().map(x=>[x.s,x]));
 /* the Top 500's spot candles are read in one go (scCandle), so the shared reading waits for them instead of asking twice */
 function mkHold(c,tf,E){if(st.view!=='watch'||st.mg!=='top'||mkSec()==='pre'||!lite(c))return false;const d=SC.C[SC.win];return !d||(SC.win===tf&&d.E!==E)}
-const scOn=()=>st.view==='scan'||st.view==='hi'||st.view==='t25'||(st.view==='watch'&&mkSc()),scWinSync=()=>{SC.win=st.view==='hi'?HIP[HI.per].sp:st.win>=1440?'1d':WTF[st.win]||'1h';if(!SCW[SC.win])SC.win='1h';return SC.win};
+const scOn=()=>st.view==='scan'||st.view==='hi'||(st.view==='t25'&&!['idx','stocks'].includes(TP.uni))||(st.view==='watch'&&mkSc()),scWinSync=()=>{SC.win=st.view==='hi'?HIP[HI.per].sp:st.win>=1440?'1d':WTF[st.win]||'1h';if(!SCW[SC.win])SC.win='1h';return SC.win};
 const SC_SKIP=new Set('FIGR_HELOC USDT USDC DAI FDUSD TUSD USDE USDS PYUSD USD1 USDD FRAX USDP GUSD BUSD RLUSD USDX USDG USD0 SUSDE SUSDS EURC EURS USDB USDF USDAI BFUSD USYC USTB BUIDL OUSG USDTB USDO USR DEUSD CRVUSD GHO LUSD SUSD AUSD USDY USDL USDM XSGD EURT WBTC WETH STETH WSTETH WEETH EETH CBBTC RETH METH CMETH WBETH LBTC SOLVBTC CLBTC BTCB WBNB JITOSOL MSOL BNSOL JUPSOL BBSOL SSOL EZETH RSETH PUFETH OSETH SWETH ETHX SAVAX TBTC KBTC FBTC UNIBTC PUMPBTC ENZOBTC SOLVBTCBBN LSETH OETH SFRXETH FRXETH STKAAVE'.split(' '));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SCPRE=/^(1000000|100000|10000|1000|1M)(?=[A-Z])/;
@@ -1558,6 +1562,8 @@ async function scConfirm(rows){
 }
 const scAll=()=>{const U=scUniverse(),h=new Set(U.map(x=>x.s));return U.concat(mkC.filter(c=>!h.has(c)).map(c=>({s:c,n:c})))};
 function scUniverse(){if(SC.cg&&SC.cg.length)return SC.cg;const m=new Map();for(const b of SC.bnS.keys())m.set(b,{s:b,n:b});for(const b of SC.hl.keys())m.set(b,{s:b,n:b});return [...m.values()]}
+/* which coins KuCoin lists on spot, once */
+function kcLoad(){return SC.kcT?null:SC.kcP||(SC.kcP=getJ('https://api.kucoin.com/api/v1/market/allTickers',null,'KuCoin (REST)').then(r=>{((r.data&&r.data.ticker)||[]).forEach(x=>{const p=String(x.symbol).split('-');if(p[1]==='USDT')SC.kc.add(p[0])})},()=>{}).finally(()=>{SC.kcT=now()}))}
 async function scRun(force){
   scWinSync();if(SC.busy||(!force&&now()-SC.last<55000))return;SC.busy=true;SC.last=now();const wn=WK.n;
   try{
@@ -1565,7 +1571,7 @@ async function scRun(force){
     const j=[loadPrem(),
       getJ('https://api.bybit.com/v5/market/tickers?category=linear',null,'Bybit (REST)').then(r=>{SC.byL=(r.result&&r.result.list)||[];SC.byT=now();const t=now();SC.byL.forEach(x=>{const b=x.symbol.endsWith('USDT')&&x.symbol.slice(0,-4).replace(SCPRE,'');if(b)scSnap("by",b,+x.openInterest,t)})},()=>{})];
     if(now()-SC.b24T>110000)j.push(getJ('https://api.binance.com/api/v3/ticker/24hr?type=MINI',null,'Binance spot (REST)').then(a=>{SC.b24=a;SC.b24T=now()},()=>{}));
-    if(!SC.kcT)j.push(getJ('https://api.kucoin.com/api/v1/market/allTickers',null,'KuCoin (REST)').then(r=>{((r.data&&r.data.ticker)||[]).forEach(x=>{const p=String(x.symbol).split('-');if(p[1]==='USDT')SC.kc.add(p[0])})},()=>{}).finally(()=>{SC.kcT=now()}));
+    if(!SC.kcT)j.push(kcLoad());
     await Promise.all(j);scMap();scTick1();if(st.view==='hi')return;if(st.view==='t25'){tpTick();return}renderScan(true);
     if(now()-SC.b1hT>110000){await scB1h();renderScan(true)}
     await scChg();renderScan(true);
@@ -1594,9 +1600,9 @@ function renderScan(force){
   const chC=r=>cell(r.c30,1)+cell(r.c4,2)+cell(r.c12,3)+cell(r.d1,4)+cell(r.w1,5),xw=!SCC.includes(wl)&&wl!=='1d';
   const coin=r=>`<td class="q-c"><b>${r.s}</b>${star(r)} <span class="mute small">${r.r?'#'+r.r:''}</span></td>`;
   const hC='<th class="q-c">Coin</th>',hF=`<th class="n q-f">Spot flow ${wl}</th><th class="n q-v">Spot volume ${wl}</th>`;
-  const ep=scEp()+'|'+st.mg,A=calm('sA',all.filter(r=>r.sp!=null&&r.sp>=2.5&&r.buy!=null&&r.buy>=.55&&!(r.wc<-r.pk)).sort((a,b)=>b.sp-a.sp),r=>r.s,ep).slice(0,12);
-  const S=calm('sS',all.filter(r=>r.ss!=null&&r.ss>=2.5&&r.buy!=null&&r.buy<=.45).sort((a,b)=>b.ss-a.ss),r=>r.s,ep).slice(0,12);
-  const B=calm('sB',all.filter(r=>r.sq!=null&&r.sq>=2).sort((a,b)=>b.sq-a.sq),r=>r.s,ep+(SC.n>0),()=>1).slice(0,12);
+  const ep=scEp()+'|'+st.mg,f1=!FQ.watch&&!SC.mine,kp=r=>f1||(fqHit('watch',r.s,r.n)&&(!SC.mine||r.mine)),A=calm('sA',all.filter(r=>r.sp!=null&&r.sp>=2.5&&r.buy!=null&&r.buy>=.55&&!(r.wc<-r.pk)&&kp(r)).sort((a,b)=>b.sp-a.sp),r=>r.s,ep+fqKey('watch')).slice(0,12);
+  const S=calm('sS',all.filter(r=>r.ss!=null&&r.ss>=2.5&&r.buy!=null&&r.buy<=.45&&kp(r)).sort((a,b)=>b.ss-a.ss),r=>r.s,ep+fqKey('watch')).slice(0,12);
+  const B=calm('sB',all.filter(r=>r.sq!=null&&r.sq>=2&&kp(r)).sort((a,b)=>b.sq-a.sq),r=>r.s,ep+(SC.n>0)+fqKey('watch'),()=>1).slice(0,12);
   /* positions for the coins in the three lists */
   if(!LD||LD.shown)for(const r of A.concat(S,B))fx(r.s,wl);
   const early=r=>r.d1==null?'':r.d1>=20?`<span class="warn">already up ${r.d1.toFixed(0)}% today</span>`:r.d1<10?'<span class="up">early</span>':'';
@@ -1604,15 +1610,15 @@ function renderScan(force){
   const loading=!SC.b1hT&&!SC.byT,wload=!CD;
   const h2=hC+hF+`<th class="n q-u">${wl}</th><th class="n q-o">24h</th><th class="q-s"></th>`;
   setH($('#scA'),`<thead><tr>${h2}</tr></thead><tbody>`+
-    (A.length?A.map(r=>`<tr data-c="${r.s}">${coin(r)}${bC(r)}${vC(r)}${cell(r.wc,'u')}${cell(r.d1,'o')}<td class="q-s small">${early(r)}</td></tr>`).join(''):none(6,loading||wload?'Loading…':`No coin has ${wl} spot volume at 2x normal with buyers in control right now.`))+'</tbody>');
+    (A.length?A.map(r=>`<tr data-c="${r.s}">${coin(r)}${bC(r)}${vC(r)}${cell(r.wc,'u')}${cell(r.d1,'o')}<td class="q-s small">${early(r)}</td></tr>`).join(''):none(6,loading||wload?'Loading…':`No ${f1?'':'matching '}coin has ${wl} spot volume at 2x normal with buyers in control right now.`))+'</tbody>');
   const hold=r=>r.wc==null?'':r.wc>-.5*r.pk?'<span class="warn" title="Selling is being absorbed">price holding</span>':'<span class="dn" title="Sellers are winning">price dropping</span>';
   const late=r=>r.d1!=null&&r.d1<=-20?` <span class="mute">already down ${(-r.d1).toFixed(0)}% today</span>`:'';
   setH($('#scS'),`<thead><tr>${h2}</tr></thead><tbody>`+
-    (S.length?S.map(r=>`<tr data-c="${r.s}">${coin(r)}${bC(r)}${vC(r)}${cell(r.wc,'u')}${cell(r.d1,'o')}<td class="q-s small">${hold(r)}${late(r)}</td></tr>`).join(''):none(6,loading||wload?'Loading…':`No coin has ${wl} spot volume at 2x normal with sellers in control right now.`))+'</tbody>');
+    (S.length?S.map(r=>`<tr data-c="${r.s}">${coin(r)}${bC(r)}${vC(r)}${cell(r.wc,'u')}${cell(r.d1,'o')}<td class="q-s small">${hold(r)}${late(r)}</td></tr>`).join(''):none(6,loading||wload?'Loading…':`No ${f1?'':'matching '}coin has ${wl} spot volume at 2x normal with sellers in control right now.`))+'</tbody>');
   const h5='<th class="n q-1">30m</th><th class="n q-2">4h</th><th class="n q-3">12h</th><th class="n q-4">24h</th><th class="n q-5">7d</th>';
   setH($('#scB'),`<thead><tr>${hC}${hF}<th class="n q-u">Funding 8h</th><th class="n q-o">OI ${ol}</th><th class="q-s"></th>${h5}</tr></thead><tbody>`+
     (B.length?B.map(r=>`<tr data-c="${r.s}">${coin(r)}${bC(r)}${vC(r)}${fC(r)}${oC(r)}<td class="q-s small">${r.oiw==null?'<span class="mute">OI change pending</span>':r.oiw>1?'<span class="up">shorts adding</span>':r.oiw<-1?'<span class="warn">shorts closing</span>':'<span class="mute">OI flat</span>'} ${early(r)}</td>${chC(r)}</tr>`).join(''):none(11,loading?'Loading…':'No coin has deeply negative funding with price rising right now.'))+'</tbody>');
-  scLog(A,'sp');scLog(S,'ss');scLog(B,'sq');if(sec==='log')renderLog(all);
+  scLog(A,'sp');scLog(S,'ss');scLog(B,'sq');if(sec==='log')renderLog(all.filter(kp));
   SR.sc={A,S,B,wl,E:CD&&CD.E,ol,ok:!!CD&&!loading&&(!LD||LD.shown)};
   const nb=all.filter(r=>r.b).length,nx=all.filter(r=>r.xs).length,nf=all.filter(r=>r.f8!=null).length,age=SC.cgT?Math.round((now()-SC.cgT)/60000):null;
   $('#scNote').textContent=(SC.cg?`${all.length} coins ${st.mg==='watch'?'on the watchlist':'from the CoinGecko top 500'} (stablecoins and wrapped or staked tokens left out)${age!=null?', list updated '+(age<1?'just now':age+' min ago'):''}. `:`CoinGecko did not answer${SC.cgErr?' ('+SC.cgErr+')':''}, so this is every coin on Binance spot and Hyperliquid instead. `)+
@@ -1634,14 +1640,14 @@ function renderLog(all){
   $('#scL').innerHTML='<thead><tr><th class="q-c">Coin</th><th class="q-g">Signal</th><th class="q-d">At its strongest</th><th class="n q-n">Since then</th><th class="q-w">First seen</th><th class="q-x">Last seen</th><th class="n q-x">Price then</th></tr></thead><tbody>'+
     (L.length?L.map(e=>{const r=cur.get(e.s),p0=e.first&&e.first.px,ch=r&&r.px&&p0?(r.px/p0-1)*100:null,live=t-e.l<20*60000;
       return `<tr data-c="${e.s}"><td class="q-c"><b>${e.s}</b>${st.mg==='top'&&!lite(e.s)?STAR:''}</td><td class="q-g"><span class="pill${live?(e.k==='ss'?' fs':e.k==='sp'?' fb':' up'):''}">${e.k==='sp'?'Spot bidding':e.k==='ss'?'Spot selling':'Squeeze'}${e.k==='sq'?'':' '+(e.w||'1h')}</span>${live?'':' <span class="mute small">ended</span>'}</td><td class="small mute q-d">${det(e)}</td>${ch==null?'<td class="n q-n mute">–</td>':`<td class="n q-n ${tn(ch)}">${pct(ch,1)}</td>`}<td class="small q-w"><span class="ck1">${hhmm(e.f)} </span><span class="mute">${ago(e.f)}</span></td><td class="small q-x">${hhmm(e.l)} <span class="mute">${ago(e.l)}</span></td><td class="n q-x">${fmtPx(p0)}</td></tr>`}).join(''):
-      `<tr><td colspan="7" class="mute" style="white-space:normal">${HIST.fl?'No coin has flagged in the last 24 hours.':'Nothing yet. Saved history has not loaded, so this fills while the page is open.'}</td></tr>`)+'</tbody>';
+      `<tr><td colspan="7" class="mute" style="white-space:normal">${HIST.fl?`No ${FQ.watch||SC.mine?'matching ':''}coin has flagged in the last 24 hours.`:'Nothing yet. Saved history has not loaded, so this fills while the page is open.'}</td></tr>`)+'</tbody>';
 }
 
 /* ---------- Top 25 ----------
    The coins furthest above their own normal volume on the last closed candle of the picked timeframe, spot and perps together. Spot is
    the Top 500's reading (scCandle); perps are read here, Binance first, else Bybit. The page keeps the previous candle's list until
    both halves of the new one are in. P = perp readings by timeframe, pr = the pair being shown, x = the 5m to 1h volume per listed coin */
-const TP={P:{},pr:{},L:null,t24:new Map(),t24T:0,x:new Map(),rq:[],on:0,rl:0,list:[],sd:LS.get('t25.sd','all')},TPN=25,TPRAN=25,TPB=[5,15,30,60];
+const TP={P:{},pr:{},L:null,t24:new Map(),t24T:0,x:new Map(),rq:[],on:0,rl:0,list:[],sd:LS.get('t25.sd','all'),uni:(u=>['watch','stocks','idx'].includes(u)?u:'top')(LS.get('t25.u','top')),S:{}},TPN=25,TPRAN=25,TPB=[5,15,30,60];
 const tpOn=()=>st.view==='t25';
 /* stay well inside Binance's perp limit, however fast the timeframes are flicked through */
 async function tpWait(){for(;;){const t=now();while(TP.rq.length&&TP.rq[0]<t-6e4)TP.rq.shift();if(TP.rq.length<1200){TP.rq.push(t);return}await sleep(400)}}
@@ -1663,20 +1669,31 @@ async function tpPerp(w,E){const W=SCW[w],ms=W.h*36e5,S=E-ms,M=new Map(),L=TP.L=
   }finally{if(TP.L===L)TP.L=null;tpPair();tpRender(true)}}
 /* show a candle once its spot and perp halves are both in, or with one half when the other is over 20 seconds late */
 function tpPair(){const w=SC.win,E=scNext(),P=TP.P[w],S=SC.C[w],p=P&&P.E===E,s=S&&S.E===E;if(p&&(s||now()-P.t>2e4))TP.pr[w]={E,P:P.M,S:s?S.M:new Map(),half:!s?'spot':P.M.size&&!P.off?'':'perp'}}
-function tpTick(){if(!tpOn()||WK.off||!REF.ready)return;scWinSync();const w=SC.win,E=scNext(),L=TP.L;
+function tpTick(){if(!tpOn()||WK.off||!REF.ready)return;scWinSync();const w=SC.win,E=scNext(),L=TP.L;if(TP.uni==='idx'){tpRender();return}if(TP.uni==='stocks'){tpStk(w,E).catch(()=>{});tpMore();tpRender();return}
   if(!SC.bnP.size&&!SC.by.size){/* no perp exchange answers: spot alone after a while */if(!TP.t0)TP.t0=now();if(SC.bnS.size&&now()-TP.t0>15e3&&!(TP.P[w]&&TP.P[w].E>=E))TP.P[w]={E,M:new Map(),t:now(),off:1};tpPair()}
   else{if(!(TP.P[w]&&TP.P[w].E>=E&&!TP.P[w].off)&&!(L&&L.w===w&&L.E===E))tpPerp(w,E).catch(()=>{});tpPair()}
   tpMore();tpRender()}
+/* stocks trade on Hyperliquid's perps only: the candle against the ones before it, a request per stock */
+async function tpStk(w,E){const o=TP.S[w];if(TP.sb||(o&&o.E>=E&&o.M.size>=STOCKS.length)||now()-(TP.sT||0)<8e3)return;TP.sb=1;TP.sT=now();
+  try{await dvUni();const h=SCW[w].h,S=E-h*36e5,n=fxNorm(h),M=o&&o.E===E?o.M:new Map();
+    for(const c of STOCKS){if(M.has(c))continue;const p=dvPrim(c);if(!p){if(DV.uni.hl)M.set(c,null);continue}if(hlFull()||!tpOn()||SC.win!==w||WK.off)break;HLC.push(now());
+      try{const a=await DVC.candles(dvJ,DVHO,p.v,p.s,w,S-n*h*36e5,null,p.m),z=a.find(x=>x.t===S),v=a.filter(x=>x.t<S);M.set(c,{v:z?z.v:0,norm:v.reduce((s,x)=>s+x.v,0)/n,o:z?z.o:0,c:z?z.c:0})}catch(e){}}
+    if(M.size)TP.S[w]={E,M,t:now()}}finally{TP.sb=0;tpRender(true)}}
+function tpRankStk(w){const p=TP.S[w];if(!p)return null;const R=[];
+  for(const [c,k] of p.M){if(!k||!(k.v>0)||!(k.norm>0)||!fqHit('t25',c))continue;const wc=k.o>0?(k.c/k.o-1)*100:0;if(TP.sd==='up'?wc<=0:TP.sd==='dn'&&wc>=0)continue;const q=REF.hl.get((dvPrim(c)||{}).s),px=q&&q.mark||k.c,a=q&&q.pd;
+    R.push({c,r:{px,where:['Hyperliquid'],f8:q&&isFinite(q.f)?q.f*800:null},v:k.v,x:k.v/k.norm,wc,d1:a>0?(px/a-1)*100:null,pb:null,sv:0})}
+  R.sort((a,b)=>b.x-a.x);return {L:calm('tp',R,r=>r.c,[w,p.E,'stk',TP.sd,p.M.size,fqKey('t25')].join('|')),ran:[],n:R.length,E:p.E,half:''}}
 /* every coin with enough traded in the candle, busiest against normal first. ran = already moved a lot today, kept apart */
-function tpRank(w){const p=TP.pr[w];if(!p)return null;const h=SCW[w].h,R=[];
-  for(const x of tpAll()){const k=p.P.get(x.s),q=p.S.get(x.s),pk=k&&k.norm>0?k:null,sk=q&&q.v>0&&q.norm>0?q:null;if(!pk&&!sk)continue;const v=(pk?pk.v:0)+(sk?sk.v:0);if(v<tpMin(h))continue;
+function tpRank(w){if(TP.uni==='stocks')return tpRankStk(w);const p=TP.pr[w];if(!p)return null;const h=SCW[w].h,R=[],find=!!FQ.t25;
+  for(const x of tpAll()){if((TP.uni==='watch'&&lite(x.s))||!fqHit('t25',x.s,x.n))continue;const k=p.P.get(x.s),q=p.S.get(x.s),pk=k&&k.norm>0?k:null,sk=q&&q.v>0&&q.norm>0?q:null;if(!pk&&!sk)continue;const v=(pk?pk.v:0)+(sk?sk.v:0);if(v<tpMin(h)&&!find)continue;
     const a=pk||sk,r=scRow(x);if(SC.mine&&!r.mine)continue;const wc=a.o>0?(a.c/a.o-1)*100:0;if(TP.sd==='up'?wc<=0:TP.sd==='dn'&&wc>=0)continue;
     const m=tpMk(x.s),d1=m&&m[2]?m[3]:r.d1;R.push({c:x.s,r,v,x:v/((pk?pk.norm:0)+(sk?sk.norm:0)),wc,d1,pb:pk?pk.buy:null,pv:pk&&pk.ven,sv:sk?sk.v:0,ran:d1!=null&&Math.abs(d1)>=TPRAN})}
-  R.sort((a,b)=>b.x-a.x);const L=R.filter(r=>!r.ran&&r.x>=1).slice(0,TPN),lo=L.length===TPN?L[TPN-1].x:1;
-  return {L:calm('tp',L,r=>r.c,[w,p.E,p.half,TP.sd,SC.mine,!!(SC.L&&SC.L.w===w)].join('|')),ran:R.filter(r=>r.ran&&r.x>=lo),n:R.length,E:p.E,half:p.half}}
+  R.sort((a,b)=>b.x-a.x);/* a coin looked for is shown wherever it ranks */
+  const L=R.filter(r=>find||(!r.ran&&r.x>=1)).slice(0,TPN),lo=L.length===TPN?L[TPN-1].x:1;
+  return {L:calm('tp',L,r=>r.c,[w,p.E,p.half,TP.uni,TP.sd,fqKey('t25'),!!(SC.L&&SC.L.w===w)].join('|')),ran:find?[]:R.filter(r=>r.ran&&r.x>=lo),n:R.length,E:p.E,half:p.half}}
 /* for the listed coins: volume on 5m to 1h from one set of 5m candles, and the candles behind the Setup column */
 const tpTfs=()=>[...new Set([{'1m':'5m','1h':'30m'}[SC.win]||SC.win,'4h'])];
-async function tpBusy(c){const E=lastClose(5),m=tpMk(c),b=SC.bnS.get(c);let o=null,om=0;if(!b)for(const k of ['by','ok','gt','bg']){const v=XV[k].get(c)||0;if(v>om){om=v;o=k}}
+async function tpBusy(c){const E=lastClose(5);if(isStk(c)){if(hlFull())return;HLC.push(now());const u=dvPrim(c),a=u?await DVC.candles(dvJ,DVHO,u.v,u.s,'5m',E-864e5,null,u.m):[],q=a.filter(x=>x.t<E),nv=q.reduce((s,x)=>s+x.v,0),r={};if(nv>0)for(const t of TPB){const e=lastClose(t);r[t]=q.filter(x=>x.t>=e-t*6e4&&x.t<e).reduce((s,x)=>s+x.v,0)/(nv/1440*t)}TP.x.set(c,{E,t:now(),r});return}const m=tpMk(c),b=SC.bnS.get(c);let o=null,om=0;if(!b)for(const k of ['by','ok','gt','bg']){const v=XV[k].get(c)||0;if(v>om){om=v;o=k}}
   const [p,s]=await Promise.all([m&&m[2]?tpKl(m,'5m',25):[],b?getJ(`https://api.binance.com/api/v3/klines?symbol=${b.sym}&interval=5m&limit=25`).then(a=>a.map(x=>[+x[0],0,0,+x[7]])):o?xKl(o,c,'5m',25).then(a=>a.map(x=>[x.t,0,0,x.v])):[]]);
   const nv=(m&&p.length?m[2]:0)+(s.length?b?b.v24:om:0),r={};if(nv>0)for(const t of TPB){const e=lastClose(t),f=e-t*6e4;r[t]=p.concat(s).filter(x=>x[0]>=f&&x[0]<e).reduce((a,x)=>a+x[3],0)/(nv/1440*t)}TP.x.set(c,{E,t:now(),r})}
 function tpMore(){if(!TP.list.length)return;const E=lastClose(5),J=[];
@@ -1689,7 +1706,9 @@ function tpSetups(L){const M=new Map(L.map(c=>[c,[]])),T=tpTfs();
   for(const c of L)for(const tf of T){const e=DV.cs.get(c+'|'+tf);if(e&&e.sc)for(const side of ['bull','bear']){const s=e.sc.sides[side].setup;if(!s)continue;const k=DVC.fired(s)==='confirmed';M.get(c).push({d:side==='bull'?1:-1,tf,n:'div',t:k?`confirmed ${mins(now()-s.tt)} ago`:'forming',rk:(tf===T[0]?2:0)+(k?1:0)})}}
   for(const r of ptRows(L,true))if(r.k!=='form'&&PTC.fresh(r.p,r.tf))M.get(r.c).push({d:r.d,tf:r.tf,n:r.p.n,pat:1,t:r.k==='brk'?'breaking':'confirmed',rk:r.tf===SC.win?2.5:.5});
   for(const a of M.values())a.sort((x,y)=>y.rk-x.rk);return M}
-function tpRender(force){if(!tpOn()||(!force&&now()-TP.rl<3000))return;TP.rl=now();const w=scWinSync(),h=SCW[w].h,E=scNext(),R=tpRank(w),PL=TP.L&&TP.L.w===w?TP.L:null,SL=SC.L&&SC.L.w===w&&!SC.L.shown?SC.L:null,n=(PL?PL.n:0)+(SL?SL.n:0),all=(PL?PL.all:0)+(SL?SL.all:0),rd=all?` (${n} of ${all} read)`:'';
+function tpRender(force){if(!tpOn()||(!force&&now()-TP.rl<3000))return;TP.rl=now();const ixv=TP.uni==='idx',stk=TP.uni==='stocks';$('#tpH').textContent={idx:'Indexes by size of move',stocks:'Stocks by volume',watch:'Top 25, Watchlist'}[TP.uni]||'Top 25';
+  if(ixv){const tf=ixTf(),D=ixRows(tf,'t25'),R=D.R.filter(r=>TP.sd==='all'||(TP.sd==='up'?r.ch>0:r.ch<0)).sort((a,b)=>(b.x||0)-(a.x||0));TP.list=[];SR.tpx={R,tf,ok:D.ok};$('#tpC').innerHTML=D.head;setH($('#tpRan'),'');$('#tpN').textContent='Indexes have no volume of their own, so they are ranked by how big the last closed candle was against their average candle over the 50 before it.';ixTable($('#tpT'),R,tf,D.ok);return}
+  const w=scWinSync(),h=SCW[w].h,E=scNext(),R=tpRank(w),PL=!stk&&TP.L&&TP.L.w===w?TP.L:null,SL=!stk&&SC.L&&SC.L.w===w&&!SC.L.shown?SC.L:null,n=(PL?PL.n:0)+(SL?SL.n:0),all=(PL?PL.all:0)+(SL?SL.all:0),rd=all?` (${n} of ${all} read)`:'';
   $('#tpC').innerHTML=R?`<b>${candleTxt(h*60,R.E)}</b>, order holds till the next${R.E<E?` <span class="mute">· reading the next${rd}</span>`:''}${R.half&&R.E===E?` <span class="warn">· ${R.half==='spot'?'spot has not loaded, perps only':'perps have not loaded, spot only'}</span>`:''}`:`Reading the ${w} candle<span class="mute">${rd}</span>`;
   const L=R?R.L:[];TP.list=L.map(r=>r.c);const U=tpSetups(TP.list);SR.tp={L,U,w,E:R&&R.E,ok:!!R&&!SL};
   const star=c=>WSET.has(c)?STAR:'',ch=(v,d=1)=>`<td class="n ${tn(v)}">${v==null?'<span class="mute">–</span>':pct(v,d)}</td>`;
@@ -1697,9 +1716,33 @@ function tpRender(force){if(!tpOn()||(!force&&now()-TP.rl<3000))return;TP.rl=now
   const su=c=>{const a=U.get(c),x=a&&a[0];return `<td class="small">${x?`<span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${x.d>0?'Bullish':'Bearish'}</span> ${esc(x.n)} <span class="mute">${x.t}${a.length>1?`, +${a.length-1}`:''}</span>`:'<span class="mute">–</span>'}</td>`};
   const row=({c,r,v,x,wc,d1,pb,pv,sv})=>{const f=fx(c,w),p=fxPos(f,w);
     return `<tr data-c="${c}"><td class="q-c"><b>${c}</b>${star(c)}</td>${fxTd(c,w,0,1)}<td class="n q-v" title="${fmtUsd(v)} traded in the candle, ${x.toFixed(1)} times normal. Spot ${fmtUsd(sv)}, perps ${fmtUsd(v-sv)}"><b>${x.toFixed(1)}x</b> <span class="mute">${fmtUsd(v)}</span></td>${ch(wc,2)}${busy(c)}${su(c)}${p?`<td class="n" title="${p.t}">${p.p} <span class="mute">${p.w}</span></td>`:'<td class="n mute">–</td>'}${pb==null?'<td class="n mute">–</td>':`<td class="n fl ${flowCls(pb)}" title="Takers on ${pv} perps"><b>${flowTxt(pb)}</b></td>`}${ch(d1)}<td class="n">${r.f8==null?'<span class="mute">–</span>':r.f8.toFixed(4)+'%'}</td><td class="n">${fmtPx(r.px)}</td><td class="small mute">${r.where.join(', ')||'–'}</td></tr>`};
-  setH($('#tpT'),`<thead><tr><th class="q-c">Coin</th><th class="n q-f">Spot flow ${w}</th><th class="n q-v">Volume vs normal</th><th class="n">${w} candle</th><th>Busy on</th><th>Setup</th><th class="n">Positions (OI)</th><th class="n">Perp flow ${w}</th><th class="n">24h</th><th class="n">Funding 8h</th><th class="n">Price</th><th>Trade on</th></tr></thead><tbody>${L.length?L.map(row).join(''):`<tr><td colspan="12" class="mute" style="white-space:normal">${R?'No coin is above its normal volume right now. Try All, or another timeframe.':'Loading…'}</td></tr>`}</tbody>`);
+  setH($('#tpT'),`<thead><tr><th class="q-c">Coin</th><th class="n q-f">Spot flow ${w}</th><th class="n q-v">Volume vs normal</th><th class="n">${w} candle</th><th>Busy on</th><th>Setup</th><th class="n">Positions (OI)</th><th class="n">Perp flow ${w}</th><th class="n">24h</th><th class="n">Funding 8h</th><th class="n">Price</th><th>Trade on</th></tr></thead><tbody>${L.length?L.map(row).join(''):`<tr><td colspan="12" class="mute" style="white-space:normal">${R?FQ.t25||SC.mine?'No coin matches.':'No coin is above its normal volume right now. Try All, or another timeframe.':'Loading…'}</td></tr>`}</tbody>`);
   setH($('#tpRan'),R&&R.ran.length?`<h2 style="margin-top:18px">Already moved 25% or more today</h2><p style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0">${R.ran.slice(0,12).map(r=>`<button class="more" style="margin:0" data-c="${r.c}"><b>${r.c}</b> <span class="${tn(r.d1)}">${pct(r.d1,0)}</span> <span class="mute">${r.x.toFixed(1)}x volume</span></button>`).join('')}</p>`:'');
-  $('#tpN').textContent=R?`${R.n} coins traded enough in this candle to be ranked${TP.P[w]&&TP.P[w].miss?`, ${TP.P[w].miss} perps could not be read`:''}.`:''}
+  $('#tpN').textContent=stk?'Stocks come from Hyperliquid perps, all of them ranked, busiest against normal first. They have no spot market, and Hyperliquid does not publish who was buying or past positions, so those columns stay empty.':R?`${R.n} coins traded enough in this candle to be ranked${TP.P[w]&&TP.P[w].miss?`, ${TP.P[w].miss} perps could not be read`:''}.`:''}
+
+/* ---------- Indexes in Market and Top 25 ----------
+   The scanner's index candles as rows. ch = the last closed candle of the picked timeframe, in points for dominance and in % for the rest,
+   x = its size against the average of the 50 candles before it, w = changes over the fixed windows. 1m reads as 5m */
+const IXWN={c30:.5,c4:4,c12:12,d1:24,w1:168},ixTf=()=>st.win===1?'5m':WTF[st.win],ixPts=c=>c.endsWith('.D');
+function ixRows(tf,v){let E=null,n=0;const R=[];
+  for(const c of DVC.IDX.concat(IDXS)){if(!fqHit(v,c))continue;const e=DV.cs.get(c+'|'+tf),pt=ixPts(c),df=(a,b)=>!(a>0)||b==null?null:pt?b-a:(b/a-1)*100,o={c,px:dvPx(c),w:{}};DV.cur=c;o.v=o.px==null?'…':dvP(o.px);
+    if(e){n++;const K=e.cs.filter(k=>DVC.tfEnd(k.t,tf)<=now()),z=K[K.length-1],pv=K.slice(-51,-1);if(z){E=Math.max(E||0,DVC.tfEnd(z.t,tf));o.ch=df(z.o,z.c);const a=pv.length>=8?pv.reduce((s,k)=>s+Math.abs(df(k.o,k.c)),0)/pv.length:0;o.x=a>0?Math.abs(o.ch)/a:null}}
+    const s=DV.cs.get(c+'|5m'),l=DV.cs.get(c+'|4h');for(const k in IXWN){const h=IXWN[k];o.w[k]=o.px==null?null:df((h<168?csAgo(s,3e5,h*36e5):null)??(h>=24?csAgo(l,144e5,h*36e5):null),o.px)}
+    o.t=trendOf(c);o.S=dvSigs(dvRow(c),ptRows([c],true));o.rd=o.ch==null||!DVC.IDXN[c]?'':o.x<.5?'about flat':DVC.IDXN[c][o.ch>0?0:1];R.push(o)}
+  const ok=DV.cs.has('TOTAL|'+tf)&&n>=R.length*.8&&R.every(o=>(o.w.d1!=null&&o.w.w1!=null)||o.px==null);
+  return {R,ok,head:E?`<b>${ptTf(tf)} candle closed ${new Date(E).toDateString()===new Date().toDateString()?'':new Date(E).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '}${hhmm(E)}</b>${ok?'':' <span class="mute">· still loading</span>'}`:`Reading the ${ptTf(tf)} candle`}}
+const ixCh1=(c,v)=>v==null?'–':ixPts(c)?(v>0?'+':'')+v.toFixed(Math.abs(v)<.1?3:2)+' pts':pct(v,Math.abs(v)<1?2:1);
+const IXSK={coin:r=>r.c,pc:r=>r.ch,x:r=>r.x,px:r=>r.px};for(const k in IXWN)IXSK[k]=r=>r.w[k];
+function ixTable(el,R,tf,ok,ws){const th=(k,t,n)=>ws===undefined?`<th${k==='coin'?' class="q-c stk"':n?' class="n"':''}>${t}</th>`:`<th class="${n?'n ':''}sortable${k==='coin'?' stk':''}" tabindex="0" data-k="${k}" aria-sort="${ws&&ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${t}${ws&&ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
+  const ch=(c,v)=>`<td class="n ${tn(v)}">${ixCh1(c,v)}</td>`,W=[['c30','30m'],['c4','4h'],['c12','12h'],['d1','24h'],['w1','7d']].filter(x=>x[1]!==ptTf(tf));
+  setH(el,`<thead><tr>${th('coin','Index')}${th('pc',ptTf(tf)+' candle',1)}${th('x','Move vs normal',1)}<th>Reading</th><th>Signals</th><th>Daily trend</th>${W.map(x=>th(x[0],x[1],1)).join('')}${th('px','Value',1)}</tr></thead><tbody>${R.map(r=>{DV.cur=r.c;const b=r.S[0],u=r.S.filter(x=>x.d>0).length,d=r.S.length-u;
+    return `<tr${isIdx(r.c)?' style="cursor:default"':` data-c="${r.c}"`}><td class="stk q-c"><b>${r.c}</b></td>${ch(r.c,r.ch)}<td class="n">${r.x==null?'<span class="mute">–</span>':r.x>=2?`<b>${r.x.toFixed(1)}x</b>`:r.x.toFixed(1)+'x'}</td><td class="small mute">${r.rd}</td><td class="small">${b?`${sigPill(b)} ${b.s?'div '+(DVC.fired(b.s)==='confirmed'?'confirmed':'forming'):esc(b.p.p.n)}${r.S.length>1?` <span class="mute">${[u&&u+' up',d&&d+' down'].filter(Boolean).join(', ')}</span>`:''}`:'<span class="mute">–</span>'}</td><td class="small">${r.t?`<span class="${TRC[r.t.k][0]}">● ${TRC[r.t.k][1]}</span> <span class="mute">since ${trDay(r.t.t)}</span>`:'<span class="mute">–</span>'}</td>${W.map(x=>ch(r.c,r.w[x[0]])).join('')}<td class="n">${r.v}</td></tr>`}).join('')||`<tr><td colspan="12" class="mute">${ok?'No index matches.':'Loading…'}</td></tr>`}</tbody>`)}
+/* Market's Indexes group. Up and down are the index's own: USDT.D going up is money leaving coins, so the Reading column says what it means */
+function renderMkIx(tab){const tf=ixTf(),D=ixRows(tf,'watch'),t={all:'Indexes',bull:'Indexes: rising most',bear:'Indexes: falling most'}[tab];let R=D.R;$('#wlH').textContent=t;$('#wlSortL').hidden=true;$('#wlC').innerHTML=D.head;
+  if(tab!=='all')R=R.filter(r=>tab==='bull'?r.ch>0:r.ch<0);const ws=st.ws&&IXSK[st.ws.k]&&tab==='all'?st.ws:null,G=ws&&IXSK[ws.k];
+  if(G)R=R.slice().sort((a,b)=>{const x=G(a),y=G(b);return x==null?y==null?0:1:y==null?-1:(typeof x==='string'?x.localeCompare(y):x-y)*ws.d});else if(tab!=='all')R=R.slice().sort((a,b)=>(b.x||0)-(a.x||0));
+  SR.wlx={R,tf,tab,ok:D.ok};ixTable($('#wlT'),R,tf,D.ok,tab==='all'?ws:null);
+  $('#wlNote').textContent='Indexes are built from the biggest coins and read the last closed candle; 1m reads as 5m. Rising and falling are the index itself, so a rising USDT.D is money leaving coins: the Reading column says what each move means. Move vs normal compares the candle with the average of the 50 before it. Dominance changes are in points. They have no order flow, walls or volume of their own.'}
 
 /* ---------- Indexes (TradingView-style market indexes from CoinGecko) ----------
    Now: /global total market cap + /coins/markets top 250 (incl. stablecoins). 30m, 4h, 12h and 24h changes come from
@@ -1924,10 +1967,10 @@ function wliqLoad(){const a=LS.get('wliq',null),t=now();if(!a||!a.o)return;for(c
    shape), periods 1D 2D 3D 5D 1W 2W 1M from 2023-09-01 UTC, taps counted by whole daily candle, removed after 2 taps. */
 const DVC=/*DVCORE:BEGIN*/(()=>{
 const MIN=6e4,H=36e5,DAY=864e5,A0=Date.UTC(2023,8,1),A2W=Date.UTC(2023,8,4);
-const TF={'5m':{ms:5*MIN,g:'scalp'},'15m':{ms:15*MIN,g:'scalp'},'30m':{ms:30*MIN,g:'scalp'},'2h':{ms:2*H,g:'swing'},'4h':{ms:4*H,g:'swing'},'12h':{ms:12*H,g:'swing'},'1d':{ms:DAY,g:'swing'},'1w':{ms:7*DAY,g:'swing'},'1M':{ms:31*DAY,g:'swing'}};
-/* timeframes the coin sheet also reads (not scanned, no alerts) */
-const XTF={'1m':{ms:MIN},'1h':{ms:H}},tfMs=tf=>(TF[tf]||XTF[tf]).ms;
-const TFS=Object.keys(TF),PER=['1D','2D','3D','5D','1W','2W','1M'],TAPPER=['2D','3D','5D','1W','2W','1M'];
+const TF={'5m':{ms:5*MIN,g:'scalp'},'15m':{ms:15*MIN,g:'scalp'},'30m':{ms:30*MIN,g:'scalp'},'1h':{ms:H,g:'scalp'},'2h':{ms:2*H,g:'swing'},'4h':{ms:4*H,g:'swing'},'12h':{ms:12*H,g:'swing'},'1d':{ms:DAY,g:'swing'},'1w':{ms:7*DAY,g:'swing'},'1M':{ms:31*DAY,g:'swing'}};
+/* 1h is read by the page only: not in the GitHub scanner, its logs or any alert. XTF = timeframes only the coin sheet reads */
+const XTF={'1m':{ms:MIN}},tfMs=tf=>(TF[tf]||XTF[tf]).ms;
+const TFS=Object.keys(TF).filter(t=>t!=='1h'),PER=['1D','2D','3D','5D','1W','2W','1M'],TAPPER=['2D','3D','5D','1W','2W','1M'];
 const VEN={bn:'Binance',by:'Bybit',okx:'OKX',cb:'Coinbase',hl:'Hyperliquid'},VENS=Object.keys(VEN);
 const PRE=/^(1000000|100000|10000|1000|1M)(?=[A-Z])/;
 const preMult=s=>{const m=s.match(PRE);return m?(m[1]==='1M'?1e6:+m[1]):1};
@@ -2313,9 +2356,10 @@ function turnSigns(cs,nC,tf,side,{L,pocs,f8,X}){
 const atLevel=(L,p,a,k,pocs)=>{const l=near(L||[],p,a,k)[0]||null;return {v:l?1:pocs?0:null,l}};
 /* ---- strength against BTC: how much a coin beat or lagged it over 24h, 7 days and 30 days, on closed 4h candles. The rank is three
    parts 30 days to one part 7 days and leaves 24h out, so a strong coin that has just dropped still reads as strong. get(c) = 4h candles, U = the coins ranked against each
-   other, extra = coins measured against U without joining it. k = 1 for the top third, -1 for the bottom third. BTC, stocks and commodities have none ---- */
+   other, extra = coins measured against U without joining it. k = 1 for the top third, -1 for the bottom third. BTC, stocks and commodities have none.
+   base = what they are measured against: the page ranks stocks against the S&P 500 ---- */
 const RSW={d1:6,d7:42,d30:180};
-function strength(get,U,extra=[]){const ok=c=>c!=='BTC'&&!NOWK.has(c)&&!IDX.includes(c),ms=TF['4h'].ms,b=get('BTC'),M=new Map(),none={E:0,n:0,by:M};if(!b||!b.length)return none;U=U.filter(ok);
+function strength(get,U,extra=[],base='BTC'){const ok=c=>c!==base&&(base!=='BTC'||!NOWK.has(c))&&!IDX.includes(c),ms=TF['4h'].ms,b=get(base),M=new Map(),none={E:0,n:0,by:M};if(!b||!b.length)return none;U=U.filter(ok);
   const px=(cs,t)=>{if(!cs||!cs.length)return null;let i=cs.length-1-Math.round((cs[cs.length-1].t-t)/ms);if(!cs[i]||cs[i].t!==t)i=cs.findIndex(k=>k.t===t);return i<0?null:cs[i].c};
   /* the last closed candle most coins have, so the ranks do not jump while the next one loads */
   const l=b[b.length-1];let t=l.t+ms>Date.now()?l.t-ms:l.t;const got=x=>U.filter(c=>px(get(c),x)!=null).length;if(got(t)<got(t-ms)*.8)t-=ms;
@@ -2392,27 +2436,33 @@ return {TF,XTF,tfMs,TFS,PER,TAPPER,VEN,VENS,PRE,tfEnd,pStart,pNext,candles,loadU
    top; alerts fire only then. */
 const DV={o:Object.assign({uni:'watch',k:1,alert:false,idx:true,tf:{},ven:{},one:{},new:{},naked:{},tapped:{},mon:true,wo:true,mo:true,yo:true},LS.get('dv.o',{})),
   cs:new Map(),uni:{},uniT:0,lv:{},lvT:{},fl:new Map(),log:LS.get('dv.log',[]),sent:LS.get('dv.sent',{}),rec:null,g:null,gT:0,busy:false,start:now(),rlast:0,idx:{},q:0,op:new Set()};
-DV.o.idx=true;if(!['top','stocks','idx'].includes(DV.o.uni))DV.o.uni='watch';DVC.TFS.forEach(t=>{if(DV.o.tf[t]==null)DV.o.tf[t]=true});DVC.VENS.forEach(v=>{if(DV.o.ven[v]==null)DV.o.ven[v]=true});
+/* the page's own timeframes: the scanner's plus 1h, which never logs or alerts */
+const DVT=Object.keys(DVC.TF);
+DV.o.idx=true;if(!['top','stocks','idx'].includes(DV.o.uni))DV.o.uni='watch';if(!DV.o.drV){DV.o.drV=1;if(DV.o.drUni==='top')DV.o.drUni='all'}DVT.forEach(t=>{if(DV.o.tf[t]==null)DV.o.tf[t]=true});DVC.VENS.forEach(v=>{if(DV.o.ven[v]==null)DV.o.ven[v]=true});
 DVC.PER.forEach(p=>{if(DV.o.new[p]==null)DV.o.new[p]=true;if(DV.o.naked[p]==null)DV.o.naked[p]=true;if(DVC.TAPPER.includes(p)&&DV.o.tapped[p]==null)DV.o.tapped[p]=true});
 const dvSave=()=>LS.set('dv.o',DV.o);
 const DVHO={bn:'https://api.binance.com'};
 const dvJ=(u,o)=>getJ(u,o);
 const isIdx=c=>DVC.IDX.includes(c);
-/* the Scanner's Indexes list is the one on screen */
-const ixU=()=>st.view==='div'&&DV.o.uni==='idx';
+/* the group picked on a tab with an Indexes button; ixU = it is Indexes */
+const uniOf=v=>v==='div'?DV.o.uni:v==='dr'?drTop():v==='pat'?PAT.o.uni:v==='watch'?st.mg:v==='t25'?TP.uni:'';
+const ixU=()=>uniOf(st.view)==='idx';
 /* the scan runs for the Scanner, Indexes and 3 drives tabs, or in the background for alerts. 3 drives shows the indexes too */
-const dvOn=()=>st.view==='div'||st.view==='hi'||st.view==='idx'||st.view==='dr'||DV.o.alert||DV.o.drAl,ixOn=()=>st.view==='idx'||ixU()||st.view==='dr'||st.view==='hi',drTop=()=>DV.o.drUni||'top';
+const dvOn=()=>st.view==='div'||st.view==='hi'||st.view==='idx'||st.view==='dr'||ixU()||DV.o.alert||DV.o.drAl,ixOn=()=>st.view==='idx'||ixU()||st.view==='dr'||st.view==='hi',drTop=()=>DV.o.drUni||'all';
 /* venue symbol maps, refreshed every 30 minutes */
 async function dvUni(){if(now()-DV.uniT<18e5&&DV.uni.bn)return;DV.uniT=now();
   await Promise.all(['bn','bnp','hl','okx','by','cb'].map(v=>DVC.loadUni(dvJ,DVHO,v).then(m=>{if(m.size)DV.uni[v]=m},()=>{})))}
 function dvPrim(c){if(c.startsWith('FX:')){const x=DV.uni.hl&&DV.uni.hl.get(c.slice(3));return x?{v:'hl',s:x.s,m:x.m}:null}for(const v of ['bn','bnp','hl','okx','by']){const u=DV.uni[v],x=u&&u.get(c);if(x)return {v,s:x.s,m:x.m}}return null}
 function dvSyms(c){const g=v=>{const x=DV.uni[v]&&DV.uni[v].get(c);return x&&x.s};return {bnp:g('bnp'),okx:g('okx'),hl:g('hl')}}
 /* coins scanned: the watchlist or Top 500 ($5M+ 24h volume), plus the top 30 coins the indexes are built from (hidden unless listed) */
-function dvCoins(){const ixs=ixU(),dr=st.view==='dr',u=dr?drTop():st.view==='hi'?'watch':DV.o.uni,set=new Set(dr?WATCH.filter(c=>!isStk(c)&&!IDXS.includes(c)):[]);(u==='stocks'?STOCKS:u==='top'&&SC.cg?SC.cg.filter(x=>x.v>=5e6&&!isStk(x.s)).map(x=>x.s):[]).forEach(c=>set.add(c));
+function dvCoins(){const v=st.view,ixs=ixU(),dr=v==='dr',u=dr?drTop():v==='hi'?'watch':ixs?'idx':DV.o.uni==='idx'?'watch':DV.o.uni,W=WATCH.filter(c=>!isStk(c)&&!IDXS.includes(c)),T=['top','all'].includes(u)&&SC.cg?SC.cg.filter(x=>x.v>=5e6&&!isStk(x.s)).map(x=>x.s):[];
+  const shown=ixs?DVC.IDX.concat(IDXS):u==='stocks'?STOCKS.slice():[...new Set(dr?W.concat(T):T.concat(W))],set=new Set(ixs?[]:shown);
   /* the Indexes list needs none of the watchlist, unless its alerts are on */
-  if(u!=='stocks'&&(!ixs||DV.o.alert))WATCH.forEach(c=>{if(!isStk(c)&&!IDXS.includes(c))set.add(c)});
+  if((ixs&&DV.o.alert)||(dr&&DV.o.drAl))W.forEach(c=>set.add(c));
+  /* stocks are ranked against the S&P 500 */
+  if(u==='stocks'&&v==='div')set.add('SP500');
   /* indexes are scanned only while a tab that shows them is open */
-  const shown=ixs?DVC.IDX.concat(IDXS):[...set];if(ixOn()){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');set.add('USDC');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
+  if(ixOn()){IDXS.forEach(c=>set.add(c));if(SC.cg)SC.cg.slice(0,30).forEach(x=>set.add(x.s));set.add('PAXG');set.add('USDC');DVC.FX.forEach(x=>set.add(x))}return {all:[...set],shown}}
 /* CoinGecko global market caps for the indexes */
 async function dvGlobal(){if(DV.g&&now()-DV.gT<3e5)return;try{const j=await getJ('https://api.coingecko.com/api/v3/global',null,'CoinGecko global'),d=j.data,t=d.total_market_cap.usd,p=d.market_cap_percentage||{};DV.g={total:t*(DV.rec&&DV.rec.g&&DV.rec.g.k||1),usdt:t*(p.usdt||0)/100,usdc:t*(p.usdc||0)/100};DV.gT=now()}catch(e){if(DV.rec&&DV.rec.g&&!DV.g)DV.g=DV.rec.g}}
 /* when a coin + timeframe needs fresh candles: just after each close, and between closes while something is in play */
@@ -2434,13 +2484,13 @@ function dvIdx(tf){if(!DV.o.idx||!ixOn())return;const O=(SC.cg&&DV.g&&DVC.idxBui
   O.DXY=DVC.dxyBuild((t,c)=>{const e=DV.cs.get(c+'|'+t);return e&&e.cs},tf,DV.rec&&DV.rec.fx&&DV.rec.fx.r);
   for(const k of DVC.IDX){const cs=O[k];if(!cs||cs.length<(k==='DXY'&&tf==='1M'?1:30))continue;DV.cs.set(k+'|'+tf,{t:now(),cs,v:'idx',sc:DVC.divScan(cs,tf),dr:DVC.drives(cs,tf)});
     /* chart patterns on the index candles, once per closed candle */
-    if(PTC.TFS.includes(tf)){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
-async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;const wn=WK.n,uni=DV.o.uni,same=()=>st.view!=='div'||DV.o.uni===uni;
+    if(PT_TF.includes(tf)){const P=PAT.c[k]||(PAT.c[k]={}),l=cs[cs.length-1],ms=PTC.TF[tf].ms,ce=l.t+ms>now()?l.t:l.t+ms;if(!P[tf]||P[tf].ce!==ce)P[tf]=PTC.scan(cs,tf)}}}
+async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;const wn=WK.n,ix0=ixU(),u0=[DV.o.uni,drTop()],same=()=>ixU()===ix0&&(st.view!=='div'||DV.o.uni===u0[0])&&(st.view!=='dr'||drTop()===u0[1]);
   /* Highlights reads only the candles it shows, unless alerts need the rest */
   const hi=st.view==='hi',lim=hi&&!DV.o.alert&&!DV.o.drAl;
-  try{await dvUni();const ix=ixOn();if((st.view==='dr'?drTop():DV.o.uni)==='top'||ix)await scCG();if(ix)await dvGlobal();
-    const {all}=dvCoins(),big=all.length>120,one=OWNTF[st.view]&&st.view!=='idx'?tfOne(st.view):'all';let jobs=[];
-    for(const tf of DVC.TFS)for(const c of all){const k=c+'|'+tf;const e=DV.cs.get(k);
+  try{await dvUni();const ix=ixOn();if(ix||(st.view==='dr'?drTop()!=='stocks':DV.o.uni==='top'))await scCG();if(ix)await dvGlobal();
+    const {all}=dvCoins(),big=all.length>120,one=ix0&&!OWNTF[st.view]?ixTf():OWNTF[st.view]&&st.view!=='idx'?tfOne(st.view):'all';let jobs=[];
+    for(const tf of DVT)for(const c of all){const k=c+'|'+tf;const e=DV.cs.get(k);
       /* the market read on Highlights shows the price now, so its 5m candles are re-read every minute */
       if(dvDue(c,tf,e,big)||(hi&&tf==='5m'&&hiNeeds(c,tf)&&now()-e.t>6e4))jobs.push([c,tf])}
     /* 5m comes first: once those are in, the Indexes windows need not wait for the rest. A timeframe picked on Scanner or 3 drives goes before it */
@@ -2452,10 +2502,10 @@ async function dvRun(){if(DV.busy||!REF.ready)return;DV.busy=true;const wn=WK.n,
     const left={};jobs.forEach(j=>left[j[1]]=(left[j[1]]||0)+1);
     const n5=jobs.reduce((a,j,i)=>j[1]==='5m'?i+1:a,0);let i=0,n=0;const t0=now();
     await Promise.all([0,1,2,3].map(async()=>{while(i<jobs.length&&now()-t0<9e4&&!WK.off&&(st.view==='hi')===hi&&same()){const [c,tf]=jobs[i++];if(ix&&i>n5+4)DV.ran=true;try{await dvFetch(c,tf)}catch(e){}if(!--left[tf]&&ixU()){dvIdx(tf);dvRender(true)}if(++n%25===0)dvRender(true);await sleep(60)}}));
-    if(ix)DV.ran=true;for(const tf of DVC.TFS)dvIdx(tf);
+    if(ix)DV.ran=true;for(const tf of DVT)dvIdx(tf);
     if(lim||(st.view==='hi')!==hi||!same())return;
     /* POCs for coins with a leg in play */
-    drAlerts();if(st.view!=='dr'||DV.o.alert){const want=all.filter(c=>!isIdx(c)&&DVC.TFS.some(tf=>{const e=DV.cs.get(c+'|'+tf);return e&&e.sc&&(e.sc.sides.bull.armed||e.sc.sides.bear.armed||e.sc.sides.bull.setup||e.sc.sides.bear.setup)}));
+    drAlerts();if(st.view!=='dr'||DV.o.alert){const want=all.filter(c=>!isIdx(c)&&DVT.some(tf=>{const e=DV.cs.get(c+'|'+tf);return e&&e.sc&&(e.sc.sides.bull.armed||e.sc.sides.bear.armed||e.sc.sides.bull.setup||e.sc.sides.bear.setup)}));
     const str=st.view==='div'&&DV.o.mode==='str',hot=c=>str&&stRead(c).length?1:0;
     /* the Stretched list can hold more than 20 coins, so ones read lately make room for the rest */
     if(str)want.splice(0,want.length,...want.filter(c=>now()-(DV.lvT[c]||0)>=18e5));want.sort((a,b)=>hot(b)-hot(a)||dvRow(b).S.length-dvRow(a).S.length);for(const c of want.slice(0,20)){if(WK.off)break;await dvLevels(c)}}
@@ -2494,7 +2544,7 @@ function trRender(box,list){const cut=Math.floor(now()/864e5)*864e5-7*864e5,G=[[
   if(box._h!==h){box._h=h;const s=box.querySelector('summary');if(s){const t=document.createElement('template');t.innerHTML=h;s.innerHTML=t.content.firstChild.innerHTML;while(s.nextSibling)s.nextSibling.remove();t.content.firstChild.remove();box.append(t.content)}else box.innerHTML=h}}
 const ST_RANK={trig_live:4,trig:4,forming:3,set:2};
 function dvRow(c){const L=dvLv(c),px=dvPx(c),S=[],armed=[],br=[];
-  for(const tf of DVC.TFS){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
+  for(const tf of DVT){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
     for(const side of ['bull','bear']){const s=e.sc.sides[side];if(s.broke)br.push(s.broke);if(s.armed&&!s.setup)armed.push({tf,side});const st=s.setup;if(!st)continue;
       const nr=px!=null&&Math.abs(px-st.pb)<=3*DV.o.k*e.sc.atr?DVC.near(L,st.pb,e.sc.atr,DV.o.k):[];const x=Object.assign({},st,{c,atr:e.sc.atr,lv:nr,at:nr.length>0,key:c+'|'+tf+'|'+side+'|'+st.tb});if((x.at||WSET.has(c)||DV.op.has(c))&&!IDXS.includes(c)){x.f=dvFlow(x);x.A=DVC.isA(x.at,x.f&&x.f.verdict)}S.push(x)}}
   S.sort((a,b)=>(!!b.A-!!a.A)||(b.at-a.at)||(DVC.FAST.has(a.tf)-DVC.FAST.has(b.tf))||(ST_RANK[b.state]-ST_RANK[a.state])||(DVC.TF[b.tf].ms-DVC.TF[a.tf].ms));
@@ -2519,7 +2569,7 @@ function dvFlow(s){if(isIdx(s.c))return null;const k=s.key+'|'+s.state,f=DV.fl.g
   return f&&f.o}
 /* trigger log: every trigger seen while the page is open (at a level or not, so they can be compared), its flow and result */
 async function dvTrades(){const L=DV.log,T=now();let ch=false;
-  for(const [k,e] of DV.cs){if(!e.sc)continue;const [c,tf]=k.split('|');if(isIdx(c)||IDXS.includes(c)||c==='PAXG'||c==='USDC'||c.startsWith('FX:'))continue;
+  for(const [k,e] of DV.cs){if(!e.sc)continue;const [c,tf]=k.split('|');if(tf==='1h'||isIdx(c)||IDXS.includes(c)||c==='PAXG'||c==='USDC'||c.startsWith('FX:'))continue;
     for(const t of e.sc.trig){if(t.tt<DV.start-DVC.TF[tf].ms*2||t.tt>T)continue;const id=c+'|'+tf+'|'+t.side+'|'+t.tb;if(L.some(x=>x.id===id)||(DV.rec&&(DV.rec.log||[]).some(x=>x.id===id)))continue;
       if(!isIdx(c))await dvLevels(c);const lv=DVC.near(dvLv(c),t.pb,t.atr,DV.o.k),tg=DVC.target(isIdx(c)?dvLv(c):dvAllPoc(c),t);
       let fo=null;if(!isIdx(c))try{fo=await DVC.flow(dvJ,DVHO,c,t,e.cs,dvSyms(c))}catch(er){}
@@ -2538,12 +2588,12 @@ function dvState(s){const side=s.side==='bull',cl=mins(s.closeAt-now());
 /* Active divs: every coin whose newest divergence started at a level (POCs, Monday high/low, opens) and whose RSI leg has not closed back through 50 */
 function dvActive(list){const out=[];
   for(const c of list){const px=dvPx(c),L=dvLv(c);
-    for(const tf of DVC.TFS){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
+    for(const tf of DVT){if(!DV.o.tf[tf])continue;const e=DV.cs.get(c+'|'+tf);if(!e||!e.sc)continue;
       for(const side of ['bull','bear']){const g=e.sc.sides[side].leg;if(!g)continue;const nr=DVC.near(L,g.pb,e.sc.atr,DV.o.k);if(!nr.length)continue;
         out.push(Object.assign({},g,{c,px,atr:e.sc.atr,rsi:e.sc.rsi,lv:nr,key:c+'|'+tf+'|'+side+'|'+g.tb,closeAt:DVC.tfEnd(e.cs[e.cs.length-1].t,tf)}));
         const s=out[out.length-1];if(IDXS.includes(c))continue;s.f=dvFlow(Object.assign({},s,{state:s.state==='trig'?'trig':'set'}));s.A=DVC.isA(true,s.f&&s.f.verdict)}}}
   return out.sort((a,b)=>(b.A-a.A)||(DVC.FAST.has(a.tf)-DVC.FAST.has(b.tf))||((b.state==='trig')-(a.state==='trig'))||(DVC.TF[b.tf].ms-DVC.TF[a.tf].ms))}
-function dvRenderActive(list){const one=tfOne('div'),Q=sigEp('da'+DV.o.uni,one,dvReady(one)),A=calm('da',dvActive(list).filter(s=>one==='all'||s.tf===one),s=>s.key,Q.ep,Q.up(s=>s.A?1:0));SR.act=A;
+function dvRenderActive(list){const one=tfOne('div'),sd=DV.o.side||'all',Q=sigEp('da'+DV.o.uni+fqKey('div')+sd,one,dvReady(one)),A=calm('da',dvActive(list.filter(keepC('div'))).filter(s=>(one==='all'||s.tf===one)&&(sd==='all'||s.side===sd)),s=>s.key,Q.ep,Q.up(s=>s.A?1:0));SR.act=A;
   const body=A.map(s=>{DV.cur=s.c;const bull=s.side==='bull',x=s.lv[0],idx=isIdx(s.c);
     const mv=s.state==='trig'&&s.px!=null&&s.atr?((bull?1:-1)*(s.px-s.entry)/s.atr):null;
     const stt=s.state==='trig'?`<b class="sts">Confirmed</b> ${mins(now()-s.tt)} ago at ${dvP(s.entry)}${mv!=null?` <span class="${mv>=0?'up':'dn'}">${mv>=0?'+':''}${mv.toFixed(1)} ATR since</span>`:''}`:`<b class="sts">Forming</b>, waiting for a close ${bull?'above':'below'} ${dvP(s.bt)}`;
@@ -2553,7 +2603,8 @@ function dvRenderActive(list){const one=tfOne('div'),Q=sigEp('da'+DV.o.uni,one,d
   $('#dvNote').textContent=`${A.length} active: divergences that started within ${DV.o.k} ATR of a level (POCs, Monday high/low, opens), forming or confirmed and not failed, with RSI not yet back through 50. ${ixU()?'':'A setups first, then '}30m and up${ixU()?' first':''}, then 5m and 15m.`}
 /* ---- Stretched: coins with an extreme RSI, those with a divergence against it first (rules in DVCORE's ST and TS) ---- */
 const STX={q:0,m:new Map()};
-const stRead=c=>['bear','bull'].map(side=>DVC.stretchOf(DVC.TFS.filter(tf=>DV.o.tf[tf]).map(tf=>{const e=DV.cs.get(c+'|'+tf);return [tf,e&&e.sc]}),side)).filter(Boolean);
+/* 1h joins only when it is the timeframe picked, so the list stays the one the log scores */
+const stRead=c=>['bear','bull'].map(side=>DVC.stretchOf(DVT.filter(tf=>DV.o.tf[tf]&&(tf!=='1h'||tfOne('div')==='1h')).map(tf=>{const e=DV.cs.get(c+'|'+tf);return [tf,e&&e.sc]}),side)).filter(Boolean);
 /* the timeframe a row is read on: its newest divergence (30m and up before 5m and 15m), else its most stretched one with enough candles to read */
 const stAt=q=>q.d.tt||DVC.tfEnd(q.d.tb,q.tf);
 function stLead(r){const sl=t=>DVC.FAST.has(t.tf)?0:1,en=t=>t.n>=30?1:0;return r.divs.length?r.divs.slice().sort((a,b)=>sl(b)-sl(a)||stAt(b)-stAt(a))[0]:r.hot.slice().sort((a,b)=>en(b)-en(a)||sl(b)-sl(a)||b.x-a.x)[0]}
@@ -2563,8 +2614,8 @@ function stRows(list,one){const out=[],RS=rsOf(list);for(const c of list)for(con
     out.push(Object.assign(r,{c,l,L,pocs,at:DVC.atLevel(L,l.d&&r.divs.length?l.d.pb:dvPx(c),DV.cs.get(c+'|'+l.tf).sc.atr,DV.o.k,pocs),rk:r.divs.length?(DVC.FAST.has(l.tf)?1:3)+(l.fresh?1:0):0}));r.plus=(r.at.v||0)+(DVC.strFit(RS.by.get(c),r.side)||0)}
   return out.sort((a,b)=>b.rk-a.rk||b.plus-a.plus||(a.rk?stAt(b.l)-stAt(a.l):0)||b.hot.length-a.hot.length||b.x-a.x||a.c.localeCompare(b.c))}
 /* strength of the list on screen, worked out again at most every 10 seconds */
-const RSX={k:'',t:0,v:null};
-function rsOf(list){const k=DV.o.uni+list.length;if(RSX.k!==k||now()-RSX.t>1e4){RSX.k=k;RSX.t=now();RSX.v=DVC.strength(c=>{const e=DV.cs.get(c+'|4h');return e&&e.cs},ixU()?[]:list)}return RSX.v}
+const RSX={k:'',t:0,v:null},RSB=()=>DV.o.uni==='stocks'?'SP500':'BTC',RSN=()=>DV.o.uni==='stocks'?'S&P 500':'BTC';
+function rsOf(list){const k=DV.o.uni+list.length;if(RSX.k!==k||now()-RSX.t>1e4){RSX.k=k;RSX.t=now();RSX.v=DVC.strength(c=>{const e=DV.cs.get(c+'|4h');return e&&e.cs},ixU()?[]:list,[],RSB())}return RSX.v}
 const rsPill=o=>`<span class="pill ${o.k>0?'up':o.k<0?'dn':''}">${o.k>0?'Strong':o.k<0?'Weak':'Middle'}</span>`,rsPc=v=>`<span class="${tn(v)}">${pct(v,1)}</span>`;
 /* perp flow, open interest and OKX spot flow for a row, once per closed candle; tried again after 5 minutes when something is missing */
 const STNO={sp:null,pp:null,oi:null,sps:0,pps:0};
@@ -2573,7 +2624,7 @@ function stData(c,tf,e){if(isIdx(c))return STNO;const nC=e.sc.nC,k=c+'|'+tf,t=e.
   DVC.turnData(dvJ,DVHO,c,e.cs,nC,tf,dvSyms(c)).then(x=>{n.x=x},()=>{}).finally(()=>{n.p=0;STX.q--;dvRender(true)});return n.x}
 /* funding per 8h in %, averaged over Binance and Hyperliquid */
 function stFund(c){const s=dvSyms(c),b=s.bnp&&REF.bnP.get(s.bnp),h=s.hl&&REF.hl.get(s.hl),v=[];if(b&&isFinite(b.r))v.push(b.r*8/(REF.fInt[s.bnp]||8)*100);if(h&&isFinite(h.f))v.push(h.f*800);return v.length?v.reduce((a,q)=>a+q,0)/v.length:null}
-function stRender(list){const RS=rsOf(list);const one=tfOne('div'),ok=tfReady(one),Q=sigEp('st'+DV.o.uni,one,dvReady(one)),up=Q.up(r=>r.rk),A=stRows(list,one),R=up?calm('st',A,r=>r.c+'|'+r.side,Q.ep,up):A;
+function stRender(list){const RS=rsOf(list);const one=tfOne('div'),ok=tfReady(one),sd=DV.o.side||'all',kp=keepC('div'),Q=sigEp('st'+DV.o.uni+fqKey('div')+sd,one,dvReady(one)),up=Q.up(r=>r.rk),A=stRows(list,one).filter(r=>kp(r.c)&&(sd==='all'||r.side===sd)),R=up?calm('st',A,r=>r.c+'|'+r.side,Q.ep,up):A;
   const row=r=>{const c=DV.cur=r.c,tf=r.l.tf,e=DV.cs.get(c+'|'+tf),nC=e.sc.nC,X=stData(c,tf,e),bull=r.side==='bull',real=x=>Math.round(bull?100-x:x),wait=(STX.m.get(c+'|'+tf)||{p:1}).p&&!X;
     const T=DVC.turnSigns(e.cs,nC,tf,r.side,{L:r.L,pocs:r.pocs,f8:stFund(c),X}),on=T.filter(x=>x.v===1),has=T.filter(x=>x.v!=null),no=T.filter(x=>x.v==null),nm=L=>L.map(x=>DVC.TSN[x.k]).join(', ');r.sg=[on.length,has.length];
     const fl=isIdx(c)?'<td class="n q-f mute">–</td>':fxTd(c,tf,1),q=RS.by.get(c),rt=q?`${rsPill(q)} <span class="small mute">#${q.r} of ${q.n}</span><div class="small nw">24h ${rsPc(q.d1)} · 7d ${rsPc(q.d7)} · 30d ${rsPc(q.d30)}</div>`:`<span class="mute">${c==='BTC'?'the yardstick':RS.n&&!ixU()?'no reading':'–'}</span>`;
@@ -2583,47 +2634,51 @@ function stRender(list){const RS=rsOf(list);const one=tfOne('div'),ok=tfReady(on
     const x=r.at.l,lt=x?`${esc(x.name)} <b>${dvP(x.p)}</b><div class="mute small">${x.d.toFixed(1)} ATR from ${r.divs.length?`the ${bull?'low':'high'}`:'price'}</div>`:`<span class="mute">${r.at.v===0?'none near':'POCs not loaded'}</span>`;
     return `<tr${isIdx(c)?'':` data-c="${c}"`}><td class="q-c"><b>${c}</b></td>${fl}<td style="white-space:normal;min-width:190px"><span class="pill ${bull?'up':'dn'}">${bull?'Oversold':'Overbought'}</span> <span class="small">RSI ${hot}</span></td><td>${rt}</td><td style="white-space:normal;min-width:230px">${dv}</td><td style="white-space:normal;min-width:170px">${lt}</td><td style="white-space:normal;min-width:190px" title="${esc(T.map(x=>`${x.v===1?'+':x.v===0?'-':'?'} ${DVC.TSN[x.k]}: ${x.t}`).join('\n'))}">${isIdx(c)?'<span class="mute">–</span>':`${has.length?`<b>${on.length} of ${has.length}</b>`:'<span class="mute">no data</span>'}${on.length?` <span class="small">${nm(on)}</span>`:''}${no.length?`<div class="mute small">${wait?'reading':'no data for'} ${nm(no)}</div>`:''}`}</td><td class="n">${dvPx(c)==null?'…':dvP(dvPx(c))}</td></tr>`};
   SR.st={R,RS};const D=R.filter(r=>r.divs.length),W=R.filter(r=>!r.divs.length),sec=(t,L,none)=>`<tr><th colspan="8" style="text-align:left;padding-top:14px"><span class="q-g">${t} (${L.length})</span></th></tr>${L.map(row).join('')||`<tr><td colspan="8" class="mute" style="white-space:normal">${ok?none:'Loading…'}</td></tr>`}`,w=one==='all'?'':` on ${ptTf(one)}`;
-  setH($('#stT'),`<thead><tr><th class="q-c">Coin</th><th class="n q-f">Spot flow</th><th>Stretch</th><th>Strength vs BTC</th><th>Divergence</th><th>Near level</th><th>Turning</th><th class="n">Price</th></tr></thead><tbody>${sec('With a div against it',D,`No stretched ${ixU()?'index':'coin'} has a divergence${w} right now.`)}${sec('Stretched, waiting for a div',W,`None${w} right now.`)}</tbody>`);
+  setH($('#stT'),`<thead><tr><th class="q-c">Coin</th><th class="n q-f">Spot flow</th><th>Stretch</th><th>Strength vs ${esc(RSN())}</th><th>Divergence</th><th>Near level</th><th>Turning</th><th class="n">Price</th></tr></thead><tbody>${sec('With a div against it',D,`No stretched ${ixU()?'index':'coin'} has a divergence${w} right now.`)}${sec('Stretched, waiting for a div',W,`None${w} right now.`)}</tbody>`);
   $('#dvNote').textContent=(up?'':'Still loading. ')+`${R.length} stretched${w}: ${D.length} with a divergence (${D.filter(r=>r.at.v).length} of them at a level), ${W.length} waiting for one. ${R.filter(r=>r.side==='bear').length} overbought, ${R.filter(r=>r.side==='bull').length} oversold. The order holds until the next candle closes; new divergences jump to the top.`}
 /* ---- Strength: the coins that beat BTC the most and the least ---- */
-function rsRender(list){const RS=rsOf(list),one=tfOne('div'),tf=DVC.TF[one]?one:'4h',N=DV.o.uni==='top'?15:10,A=[...RS.by].map(([c,o])=>Object.assign({c},o)).sort((a,b)=>a.r-b.r);
+function rsRender(list){const RS=rsOf(list),one=tfOne('div'),tf=DVC.TF[one]?one:'4h',N=DV.o.uni==='top'?15:DV.o.uni==='stocks'?8:10,kp=keepC('div'),find=!!FQ.div,A=[...RS.by].map(([c,o])=>Object.assign({c},o)).filter(o=>kp(o.c)).sort((a,b)=>a.r-b.r);
   const row=o=>{const c=DV.cur=o.c,S=stRead(c),cell=v=>`<td class="n">${rsPc(v)}</td>`;
     return `<tr data-c="${c}"><td class="q-c"><b>${c}</b> <span class="mute small">#${o.r}</span></td>${fxTd(c,tf,1)}${cell(o.d1)}${cell(o.d7)}${cell(o.d30)}<td>${S.map(r=>`<span class="pill ${r.side==='bull'?'up':'dn'}">${r.side==='bull'?'Oversold':'Overbought'}</span> <span class="mute small">${r.hot.map(q=>q.tf).join(', ')}${r.divs.length?', div':''}</span>`).join(' ')||'<span class="mute">no</span>'}</td><td class="n">${dvPx(c)==null?'…':dvP(dvPx(c))}</td></tr>`};
-  const none=DV.o.uni==='stocks'||ixU()?'Strength vs BTC is for crypto only. Pick Watchlist or Top 500.':'Loading 4h candles…',n=Math.min(N,Math.floor(A.length/2)),top=A.slice(0,n),low=A.slice(A.length-n).reverse(),sec=(t,L)=>`<tr><th colspan="7" style="text-align:left;padding-top:14px"><span class="q-g">${t}</span></th></tr>${L.map(row).join('')||`<tr><td colspan="7" class="mute" style="white-space:normal">${none}</td></tr>`}`;
-  setH($('#rsT'),`<thead><tr><th class="q-c">Coin</th><th class="n q-f">Spot flow</th><th class="n">24h vs BTC</th><th class="n">7d vs BTC</th><th class="n">30d vs BTC</th><th>Stretched</th><th class="n">Price</th></tr></thead><tbody>${sec('Strongest',top)}${sec('Weakest',low)}</tbody>`);SR.rs={top,low};
-  $('#dvNote').textContent=RS.n&&!ixU()?`${RS.n} coins ranked at the 4h close of ${hhmm(RS.E)}, mostly on 30 days, with 7 days counting for a quarter. Coins with less than 30 days of candles are left out. The order changes when the next 4h candle closes.`:none}
+  const none=ixU()?'Strength ranks coins or stocks against each other, so there is none for indexes. Pick another list.':RS.n?'None match.':'Loading 4h candles…',n=Math.min(N,Math.floor(A.length/2)),top=find?A.slice(0,40):A.slice(0,n),low=find?[]:A.slice(A.length-n).reverse(),sec=(t,L)=>`<tr><th colspan="7" style="text-align:left;padding-top:14px"><span class="q-g">${t}</span></th></tr>${L.map(row).join('')||`<tr><td colspan="7" class="mute" style="white-space:normal">${none}</td></tr>`}`;
+  setH($('#rsT'),`<thead><tr><th class="q-c">Coin</th><th class="n q-f">Spot flow</th><th class="n">24h vs ${esc(RSN())}</th><th class="n">7d vs ${esc(RSN())}</th><th class="n">30d vs ${esc(RSN())}</th><th>Stretched</th><th class="n">Price</th></tr></thead><tbody>${find?sec('Matches, strongest first',top):sec('Strongest',top)+sec('Weakest',low)}</tbody>`);SR.rs={top,low,find};
+  $('#dvNote').textContent=RS.n&&!ixU()?`${RS.n} ${DV.o.uni==='stocks'?'stocks':'coins'} ranked at the 4h close of ${hhmm(RS.E)}, mostly on 30 days, with 7 days counting for a quarter. Coins with less than 30 days of candles are left out. The order changes when the next 4h candle closes.`:none}
 function stLogRender(){const box=$('#stLog');if(!box||!$('#stLogD').open)return;const one=tfOne('div'),A=((DV.rec&&DV.rec.tlog)||[]).filter(x=>one==='all'||x.tf===one),p=(a,b)=>b?Math.round(a/b*100)+'%':'–';
   const c=r=>`<td class="n">${r.n}</td><td class="n">${p(r.h50,r.h50n)}</td><td class="n">${p(r.x,r.f)}</td><td class="n">${r.n?dvMv(r.m):'–'}</td>`;
   const tb=(t,L)=>{const G=DVC.turnRates(L);return `<h2 style="margin-top:12px">${t} (${L.length})</h2><div class="scroll"><table><thead><tr><th>Sign</th><th></th><th class="n">Divs</th><th class="n">Hit 50</th><th class="n">Hit 70/30</th><th class="n">Avg</th></tr></thead><tbody>${Object.keys(G).map(k=>`<tr><td><b>${DVC.TSN[k]||{near:'Near a level',str:'Strong oversold, weak overbought'}[k]}</b></td><td>showing</td>${c(G[k].on)}</tr><tr><td></td><td class="mute">not showing</td>${c(G[k].off)}</tr>`).join('')}</tbody></table></div>`};
   setH(box,`<p class="small" style="margin:8px 0 0">Divergences on stretched coins, logged by the GitHub scanner with the signs at that moment: the watchlist on every timeframe, the rest of the Top 500 on 2h and up. A sign without data is left out. ${DV_KEY}</p>${tb('Confirmed divs',A.filter(x=>!x.f))}${tb('Forming divs',A.filter(x=>x.f))}`)}
 function dvRender(force){
-  if(st.view==='dr'){drRender(force);return}if(st.view==='hi'){hiRender();return}
+  if(st.view==='dr'){drRender(force);return}if(st.view==='hi'){hiRender();return}if(st.view!=='div'&&ixU()){(st.view==='pat'?ptRender:st.view==='t25'?tpRender:renderWatch)(force);return}
   const IXV=st.view==='idx';if((st.view!=='div'&&!IXV)||(!force&&now()-DV.rlast<1500))return;DV.rlast=now();
   if(!IXV)dvWkRender();
   const act=!IXV&&DV.o.mode==='active',str=!IXV&&DV.o.mode==='str',rs=!IXV&&DV.o.mode==='rs';if(!IXV){$('#dvAct').hidden=!act;$('#dvStr').hidden=$('#stLogD').hidden=!str;$('#dvCards').hidden=$('#dvQuiet').hidden=act||str||rs;$('#dvRs').hidden=!rs}
-  if(!IXV)trRender($('#dvTr'),dvCoins().shown);
+  const kp=keepC('div'),sd=(IXV?DV.o.ixSide:DV.o.side)||'all';if(!IXV)trRender($('#dvTr'),dvCoins().shown.filter(kp));
   if(act){const {shown}=dvCoins();dvRenderActive(shown);dvLogRender();return}
   if(rs){rsRender(dvCoins().shown);dvLogRender();return}
   if(str){stRender(dvCoins().shown);stLogRender();dvLogRender();return}
-  const {shown}=dvCoins(),list=IXV?DVC.IDX.concat(IDXS):shown,rows=list.map(dvRow).filter(r=>r.px!=null||(!isIdx(r.c)&&(!DV.uni.bn||dvPrim(r.c))));
+  const {shown}=dvCoins(),list=IXV?DVC.IDX.concat(IDXS):shown;let rows=list.map(dvRow).filter(r=>r.px!=null||(!isIdx(r.c)&&(!DV.uni.bn||dvPrim(r.c))));
   if(IXV)trRender($('#ixTr'),list);
-  if(!IXV)for(const r of ixU()?DV.o.alert?WATCH.filter(c=>!isStk(c)&&!IDXS.includes(c)).map(dvRow):[]:rows)for(const s of r.S){if(!s.A)continue;const cl=DVC.fired(s)==='confirmed';if(!cl&&!DVC.regFresh(s,r.px))continue;const x=s.lv[0];DV.cur=r.c;dvAlert(cl?s.key+'|T':r.c+'|'+s.tf+'|'+s.side+'|'+s.ta+'|F',`A setup: ${r.c} ${s.tf} ${SIDE(s.side).toLowerCase()} divergence, ${cl?'CONFIRMED':'FORMING'}`,`At ${x.name} ${dvP(x.p)}. Price ${dvP(r.px)}. ${dvState(s)}.`)}
-  const one=tfOne(st.view),PR=new Map();ptRows(list,true).forEach(p=>(PR.get(p.c)||PR.set(p.c,[]).get(p.c)).push(p));
-  for(const r of rows){r.sig=dvSigs(r,PR.get(r.c)||[]);r.form=(PR.get(r.c)||[]).filter(p=>p.k==='form').sort((a,b)=>a.s.gap-b.s.gap);r.old=(PR.get(r.c)||[]).filter(p=>p.k!=='form'&&!PTC.fresh(p.p,p.tf)).sort((a,b)=>b.p.bt-a.p.bt);tfOnly(r,one);r.k=DVC.stackOf(r.sig);r.A=r.sig.some(x=>x.A);r.As=r.sig.some(x=>x.A&&!x.fast)}
+  if(!IXV)for(const r of ixU()?DV.o.alert?WATCH.filter(c=>!isStk(c)&&!IDXS.includes(c)).map(dvRow):[]:rows)for(const s of r.S){if(!s.A||s.tf==='1h')continue;const cl=DVC.fired(s)==='confirmed';if(!cl&&!DVC.regFresh(s,r.px))continue;const x=s.lv[0];DV.cur=r.c;dvAlert(cl?s.key+'|T':r.c+'|'+s.tf+'|'+s.side+'|'+s.ta+'|F',`A setup: ${r.c} ${s.tf} ${SIDE(s.side).toLowerCase()} divergence, ${cl?'CONFIRMED':'FORMING'}`,`At ${x.name} ${dvP(x.p)}. Price ${dvP(r.px)}. ${dvState(s)}.`)}
+  if(!IXV)rows=rows.filter(r=>kp(r.c));
+  const one=tfOne(st.view),PR=new Map();ptRows(rows.map(r=>r.c),true).forEach(p=>(PR.get(p.c)||PR.set(p.c,[]).get(p.c)).push(p));
+  for(const r of rows){r.sig=dvSigs(r,PR.get(r.c)||[]);r.form=(PR.get(r.c)||[]).filter(p=>p.k==='form').sort((a,b)=>a.s.gap-b.s.gap);r.old=(PR.get(r.c)||[]).filter(p=>p.k!=='form'&&!PTC.fresh(p.p,p.tf)).sort((a,b)=>b.p.bt-a.p.bt);tfOnly(r,one);sdOnly(r,sd);r.k=DVC.stackOf(r.sig);r.A=r.sig.some(x=>x.A);r.As=r.sig.some(x=>x.A&&!x.fast)}
   const busy=rows.filter(r=>r.sig.length||r.br.length),quiet=rows.filter(r=>!r.sig.length&&!r.br.length);
   /* A setups first (30m and up before 5m and 15m), then the most signals pointing one way. Flow does not move a coin up or down. Indexes keep their usual order */
   if(!IXV)busy.sort((a,b)=>(b.A-a.A)||(b.As-a.As)||(!!b.sig.length-!!a.sig.length)||(Math.abs(b.k.up-b.k.dn)-Math.abs(a.k.up-a.k.dn))||(b.sig.length?sigRank(b.sig[0]):-1)-(a.sig.length?sigRank(a.sig[0]):-1)||a.c.localeCompare(b.c));
-  const Q=sigEp('dv'+DV.o.uni,one,dvReady(one)),held=IXV?rows:calm('dv',busy,x=>x.c,Q.ep,Q.up(x=>x.A?2:x.sig.length?1:0));SR.dv=held;
-  dvStack($(IXV?'#ixDv':'#dvCards'),held.map(r=>dvCard(r,IXV)),DV.op,rows.some(r=>r.px!=null)&&tfReady(one)?`No ${one==='all'?'':ptTf(one)+' '}signals right now.`:'');
+  const Q=sigEp('dv'+DV.o.uni+fqKey('div')+sd,one,dvReady(one)),held=IXV?sd==='all'?rows:busy:calm('dv',busy,x=>x.c,Q.ep,Q.up(x=>x.A?2:x.sig.length?1:0));SR.dv=held;
+  dvStack($(IXV?'#ixDv':'#dvCards'),held.map(r=>dvCard(r,IXV)),DV.op,(rows.some(r=>r.px!=null)||!rows.length&&(FQ.div||SC.mine))&&tfReady(one)?`No ${one==='all'?'':ptTf(one)+' '}signals right now.`:'');
   const qt=r=>{DV.cur=r.c;const t=trendOf(r.c);return `<b>${r.c}</b>${t?` <span class="${TRC[t.k][0]}" title="Daily trend ${TRC[t.k][1]} since ${trDay(t.t)}">●</span>`:''} ${r.px==null?'…':dvP(r.px)}${r.armed.length?` <span class="warn">RSI ${r.armed.map(a=>a.tf+(a.side==='bull'?' oversold':' overbought')).join(', ')}, watching for a div</span>`:r.nl?` nearest ${esc(r.nl.name)} ${dvP(r.nl.p)} (${pct(r.nlp,1)})`:''}`};
   if(IXV){renderIdx();return}
-  $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} ${ixU()?'index':'coin'}${quiet.length===1?'':ixU()?'es':'s'} with no ${one==='all'?'':ptTf(one)+' '}signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
+  $('#dvQuiet').innerHTML=quiet.length?`<summary>${quiet.length} ${ixU()?'index':'coin'}${quiet.length===1?'':ixU()?'es':'s'} with no ${one==='all'?'':ptTf(one)+' '}${sd==='all'?'':sd==='bull'?'bullish ':'bearish '}signals</summary>${quiet.map(r=>`<p>${qt(r)}</p>`).join('')}`:'';
   const nS=busy.filter(r=>r.sig.length).length,nA=rows.filter(r=>r.A).length,nM=busy.filter(r=>r.k.up&&r.k.dn).length,rec=DV.rec&&DV.rec.t,pr=PAT.rec&&PAT.rec.t;
   $('#dvNote').textContent=`${nS} ${ixU()?'indexes':'coins'} with ${one==='all'?'':ptTf(one)+' '}signals: ${ixU()?'':`${nA} with an A setup, `}${nM} pointing both ways. Signals are live divergences and patterns that broke or confirmed within their last 20 candles and are still in play. Patterns still forming or older, and broken divs, are listed but not counted. Any div drops off once RSI closes back through 50 on its timeframe. A broken one also goes when a new div forms there, or after 20 of its candles. Pattern types, grades and timeframes follow the Patterns tab's settings. ${rec?'GitHub scanner last ran '+durS(now()-rec)+' ago':'GitHub scanner has not saved anything yet'}${pr?', patterns '+durS(now()-pr)+' ago':''}.`;
   dvLogRender()}
 /* keep one timeframe of a coin's row. hid = other timeframes with a div at a level or a pattern pointing against what is left */
 function tfOnly(r,one){r.one=one;r.hid=[];if(one==='all')return;const on=x=>x.tf===one,F=r.sig;r.sig=F.filter(on);for(const k of ['br','armed','form','old'])r[k]=r[k].filter(on);
   const b=r.sig[0];if(b)r.hid=[...new Set(F.filter(x=>!on(x)&&x.d!==b.d&&(x.at||x.pat)).map(x=>x.tf))].sort((x,y)=>DVC.tfMs(x)-DVC.tfMs(y))}
+/* keep one direction. hid gains the timeframes of what that leaves out and still counts */
+function sdOnly(r,sd){if(sd==='all')return;const d=sd==='bull'?1:-1,on=x=>(x.d||(x.side==='bull'?1:-1))===d,F=r.sig;r.sig=F.filter(on);for(const k of ['br','armed','form','old'])r[k]=r[k].filter(on);
+  r.hid=r.sig.length?[...new Set(r.hid.concat(F.filter(x=>!on(x)&&(x.at||x.pat)).map(x=>x.tf)))].sort((x,y)=>DVC.tfMs(x)-DVC.tfMs(y)):[]}
 /* ---- one card per coin ---- */
 /* a coin's signals, best first: live divergences and patterns past their level. r = dvRow, P = its ptRows */
 const sigRank=x=>(x.A?1000:0)+(x.at||x.pat?200:0)+(x.fast?0:50)+x.rk;
@@ -2631,8 +2686,16 @@ function dvSigs(r,P){const idx=isIdx(r.c)||IDXS.includes(r.c),out=r.S.map(s=>({d
   for(const p of P){if(p.k==='form'||!PTC.fresh(p.p,p.tf))continue;const w=p.p.st&&PAT.rec&&PAT.rec.fw&&PAT.rec.fw[[p.c,p.tf,p.p.n,p.p.kt].join('|')],f=idx?null:ptFlow(p,DV.op.has(p.c)||p.k==='brk'||(WSET.has(p.c)&&!PAT.fq&&!ptFlow(p,false)));
     out.push({d:p.d,side:p.d>0?'bull':'bear',tf:p.tf,f:idx?null:DVC.sigFlow(f&&f.verdict,w&&!w.e&&w.s),pat:true,fast:false,rk:p.k==='brk'?20:10,p,fo:f,col:w&&!w.e&&w.s})}
   return out.sort((a,b)=>sigRank(b)-sigRank(a))}
+/* ---- the filters every list shares: the coin typed (one box per tab), and only what can be traded where the person trades (one tick for all) ---- */
+const FQ={},fqN={t:0,m:null};
+function fqHit(v,c,n){const q=FQ[v];if(!q||clean(c).includes(q))return true;if(n==null){if(fqN.t!==SC.cgT){fqN.t=SC.cgT;fqN.m=new Map((SC.cg||[]).map(x=>[x.s,x.n]))}n=fqN.m&&fqN.m.get(c)}return clean(n).includes(q)}
+let bfS={n:-1};
+function mineOk(c){if(!SC.mine||isIdx(c)||IDXS.includes(c)||isStk(c)||COMMOD.includes(c)||!refsIn())return true;kcLoad();if(bfS.n!==REF.bfCt.size)bfS={n:REF.bfCt.size,s:new Set([...REF.bfCt.keys()].map(x=>x.split('-')[0].replace(SCPRE,'')))};
+  return REF.bnS.has(c+'USDT')||SC.kc.has(c)||REF.hl.has(c)||REF.hl.has('k'+c)||!!(DV.uni.hl&&DV.uni.hl.has(c))||bfS.s.has(c)}
+const keepC=v=>c=>fqHit(v,c)&&mineOk(c),fqKey=v=>[FQ[v]||'',SC.mine?1:''].join('/');
+const SDN={bull:'bullish only',bear:'bearish only'},srFil=v=>[FQ[v]&&'search: '+FQ[v],SC.mine&&!ixU()&&uniOf(v)!=='stocks'&&'where I trade'];
 /* what the log keeps about a coin's other signals when one triggers; nothing if some flow is still unread */
-function dvStackLog(c,t){const S=dvSigs(dvRow(c),ptRows([c],true)).filter(x=>!(x.s&&x.tf===t.tf&&x.side===t.side));return S.some(x=>x.f==null)?null:DVC.agree(S,t.side==='bull'?1:-1)}
+function dvStackLog(c,t){const S=dvSigs(dvRow(c),ptRows([c],true)).filter(x=>x.tf!=='1h'&&!(x.s&&x.tf===t.tf&&x.side===t.side));return S.some(x=>x.f==null)?null:DVC.agree(S,t.side==='bull'?1:-1)}
 const sigPill=x=>`<span class="pill ${x.d>0?'up':'dn'}">${ptTf(x.tf)} ${SIDE(x.side)}</span>`;
 /* a div's status in words */
 function sigState(s){const w=s.side==='bull'?'above':'below',cl=mins(s.closeAt-now()),b=t=>`<b class="sts">${t}</b>`;
@@ -2680,13 +2743,14 @@ function dvLogRender(){const box=$('#dvLog');if(!box||!$('#dvLogD').open)return;
 /* settings panel */
 function dvSettings(){const o=DV.o,cb=(g,k,lab,on)=>`<label class="small" style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0"><input type="checkbox" data-g="${g}" data-k="${k}"${on?' checked':''} style="min-height:18px;width:18px">${lab}</label>`;
   const row=(t,h)=>`<div style="margin:8px 0"><div class="small" style="font-weight:600;margin-bottom:4px">${t}</div>${h}</div>`;
-  $('#dvSetB').innerHTML=row('Timeframes',DVC.TFS.map(t=>cb('tf',t,t+(DVC.TF[t].g==='scalp'?' scalp':' swing'),o.tf[t])).join(''))+
+  $('#dvSetB').innerHTML=row('Timeframes',DVT.map(t=>cb('tf',t,t+(DVC.TF[t].g==='scalp'?' scalp':' swing'),o.tf[t])).join(''))+
     row('Exchanges for POCs',DVC.VENS.map(v=>cb('ven',v,DVC.VEN[v],o.ven[v])).join(''))+
     row('New POCs',DVC.PER.map(p=>cb('new',p,p,o.new[p])).join(''))+row('Naked POCs',DVC.PER.map(p=>cb('naked',p,p,o.naked[p])).join(''))+
     row('Tapped POCs',DVC.TAPPER.map(p=>cb('tapped',p,p,o.tapped[p])).join(''))+
     row('Other levels',cb('x','mon','Monday high / low',o.mon)+cb('x','wo','Weekly open',o.wo)+cb('x','mo','Monthly open',o.mo)+cb('x','yo','Yearly open',o.yo))+
     row('List',`<label class="small">Near a level = within <select id="dvK" style="min-height:30px">${[.5,1,1.5,2].map(k=>`<option value="${k}"${o.k===k?' selected':''}>${k}</option>`).join('')}</select> ATR of the divergence's timeframe</label>`)}
-function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)));document.querySelectorAll('#dvMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===(DV.o.mode||'list'))))}
+function dvUniSet(){document.querySelectorAll('#dvUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===DV.o.uni)));document.querySelectorAll('#dvMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===(DV.o.mode||'list'))));
+  for(const [q,v] of [['#dvSide',DV.o.side],['#ixSide',DV.o.ixSide]])document.querySelectorAll(q+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===(v||'all'))));$('#dvSide').hidden=DV.o.mode==='rs'}
 /* the saved scanner and pattern results are only needed at once on the tabs that list them. On Coin and Watchlist they follow the coin's own data */
 let recP=null;
 function recGo(){if(!recP){recP=dvRecLoad();every(dvRecLoad,120000);ptRecLoad().then(()=>{if(ptOn()&&REF.ready)ptRun()});every(ptRecLoad,180000)}return recP}
@@ -2697,8 +2761,8 @@ async function dvRecLoad(){try{const j=await getJ('https://raw.githubusercontent
    Coins and indexes are read live from the same candles as the Scanner. Stocks, and anything not loaded yet, come from the GitHub
    scanner's last run while that is recent enough for the timeframe. */
 const DR={last:0,html:{}};
-function drRows(){const L=[...new Set(dvCoins().shown.concat(DVC.IDX,IDXS,STOCKS))],S=new Set(L),got=new Set(),out=[];
-  for(const c of L)for(const tf of DVC.TFS){const e=DV.cs.get(c+'|'+tf);if(!e||!e.dr)continue;got.add(c+'|'+tf);for(const s of e.dr)out.push(Object.assign({c,px:e.cs[e.cs.length-1].c,cs:e.cs},s))}
+function drRows(){const kp=keepC('dr'),L=[...new Set(dvCoins().shown.concat(drTop()==='all'?DVC.IDX.concat(IDXS,STOCKS):[]))].filter(kp),S=new Set(L),got=new Set(),out=[];
+  for(const c of L)for(const tf of DVT){const e=DV.cs.get(c+'|'+tf);if(!e||!e.dr)continue;got.add(c+'|'+tf);for(const s of e.dr)out.push(Object.assign({c,px:e.cs[e.cs.length-1].c,cs:e.cs},s))}
   const R=DV.rec;if(R&&R.d3)for(const x of R.d3)if(S.has(x.c)&&!got.has(x.c+'|'+x.tf)&&now()-(x.rt||R.t)<Math.max(3*DVC.TF[x.tf].ms,12e5))out.push(x);
   const one=tfOne('dr'),sd=DV.o.drSide||'all';return out.filter(x=>(one==='all'||x.tf===one)&&(sd==='all'||x.side===sd))}
 /* price on top with its three peaks joined, RSI below with its own three and the 50 line */
@@ -2716,7 +2780,7 @@ function drCard(x){DV.cur=x.c;const bull=x.side==='bull',conf=x.k==='conf',idx=i
 function drRender(force){if(st.view!=='dr'||(!force&&now()-DR.last<1500))return;DR.last=now();
   const A=drRows(),by=k=>A.filter(x=>k.includes(x.k)),age=x=>(now()-x.at)/DVC.TF[x.tf].ms;
   /* newest first counted in each timeframe's own candles, so no timeframe is favoured */
-  const Q=sigEp('dr'+drTop()+(DV.o.drSide||'all'),tfOne('dr'),dvReady(tfOne('dr'))),hold=(k,L)=>calm('dr'+k,L,x=>[x.c,x.tf,x.side,x.d[1].t].join('|'),Q.ep,Q.up(()=>1));
+  const Q=sigEp('dr'+drTop()+(DV.o.drSide||'all')+fqKey('dr'),tfOne('dr'),dvReady(tfOne('dr'))),hold=(k,L)=>calm('dr'+k,L,x=>[x.c,x.tf,x.side,x.d[1].t].join('|'),Q.ep,Q.up(()=>1));
   const conf=hold('c',by(['conf']).sort((a,b)=>age(a)-age(b))),third=hold('t',by(['third']).sort((a,b)=>a.closeAt-b.closeAt)),two=by(['two']).sort((a,b)=>DVC.TF[b.tf].ms-DVC.TF[a.tf].ms||a.c.localeCompare(b.c)),done=by(['stop','reset']).sort((a,b)=>b.end-a.end);
   const row=(x,t)=>{DV.cur=x.c;return `<p class="small"><b>${x.c}</b> ${drPill(x)} ${t(x)}</p>`},one=tfOne('dr'),loading=!DV.uni.bn||!tfReady(one),nr=one==='all'?'None right now.':`None on ${ptTf(one)} right now.`;
   const put=(k,h,n)=>{$('#drN_'+k).textContent=n||'';if(DR.html[k]!==h){DR.html[k]=h;$('#dr_'+k).innerHTML=h}},none=t=>`<p class="mute">${loading?'Reading charts…':t}</p>`;
@@ -2727,10 +2791,10 @@ function drRender(force){if(st.view!=='dr'||(!force&&now()-DR.last<1500))return;
   put('two',two.map(x=>row(x,x=>`third drive starts ${x.side==='bull'?'below':'above'} <b>${dvP(x.beat)}</b>, price ${dvP(x.px)}`)).join('')||none(nr),two.length);
   put('done',done.map(x=>row(x,x=>`${x.k==='stop'?`<span class="dn">stopped</span>, price went ${x.side==='bull'?'below':'above'} ${dvP(x.stop)}`:'RSI closed back through 50'}, ${drAgo(x.end)} ago. Confirmed at ${dvP(x.entry)}, price now ${dvP(x.px)}`)).join('')||none(nr),done.length);
   const D=DVC.D3,rec=DV.rec&&DV.rec.t;
-  $('#drNote').textContent=`${loading?'Still reading charts. ':''}RSI 14. The first peak must reach ${D.ext} (${100-D.ext} for lows), peaks closer than ${D.gap} candles count as one, each at least ${D.step} RSI point weaker than the last, with price peaking within ${D.win} candles of RSI. Forming reads the candle still open, so it can change or vanish. Confirmed needs a candle to close with RSI ${D.back} points off the peak. That one stays until price passes the third peak or RSI closes through 50, then sits under Recently finished for ${D.keep} candles. Stocks come from the GitHub scanner${rec?', last run '+durS(now()-rec)+' ago':''}.`}
+  $('#drNote').textContent=`${loading?'Still reading charts. ':''}RSI 14. The first peak must reach ${D.ext} (${100-D.ext} for lows), peaks closer than ${D.gap} candles count as one, each at least ${D.step} RSI point weaker than the last, with price peaking within ${D.win} candles of RSI. Forming reads the candle still open, so it can change or vanish. Confirmed needs a candle to close with RSI ${D.back} points off the peak. That one stays until price passes the third peak or RSI closes through 50, then sits under Recently finished for ${D.keep} candles. On All, stocks come from the GitHub scanner, which has no 1h; pick Stocks to read them live${rec?', last run '+durS(now()-rec)+' ago':''}.`}
 /* browser alerts for the watchlist and indexes: forming when the third peak shows, confirmed on the close, once each */
 function drAlerts(){if(!DV.o.drAl||typeof Notification==='undefined'||Notification.permission!=='granted')return;
-  for(const [k,e] of DV.cs){const [c,tf]=k.split('|');if(!e.dr||!(WSET.has(c)||isIdx(c)))continue;for(const s of e.dr){const cl=s.k==='conf',key='3d|'+c+'|'+(cl?s.id:[s.tf,s.side,s.d[1].t,'R'].join('|'));if(!cl&&s.k!=='third'||cl&&now()-s.at>2*DVC.TF[tf].ms||DV.sent[key])continue;DV.sent[key]=now();LS.set('dv.sent',DV.sent);DV.cur=c;
+  for(const [k,e] of DV.cs){const [c,tf]=k.split('|');if(!e.dr||tf==='1h'||!(WSET.has(c)||isIdx(c)))continue;for(const s of e.dr){const cl=s.k==='conf',key='3d|'+c+'|'+(cl?s.id:[s.tf,s.side,s.d[1].t,'R'].join('|'));if(!cl&&s.k!=='third'||cl&&now()-s.at>2*DVC.TF[tf].ms||DV.sent[key])continue;DV.sent[key]=now();LS.set('dv.sent',DV.sent);DV.cur=c;
     try{new Notification(`${c} ${ptTf(tf)} ${s.side==='bull'?'bullish':'bearish'} 3 drive: ${cl?'CONFIRMED':'FORMING'}`,{body:cl?`Third peak confirmed at ${dvP(s.entry)}. Stop ${s.side==='bull'?'below':'above'} ${dvP(s.stop)}.`:`Third peak in at ${dvP(s.stop)}, candle closes in ${mins(s.closeAt-now())}.`,tag:key})}catch(er){}}}}
 const drSet=()=>{for(const [id,a,v] of [['drUni','u',drTop()],['drSide','m',DV.o.drSide||'all']])document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[a]===v)))};
 
@@ -3889,7 +3953,7 @@ const ptSave=()=>LS.set('pt.o',PAT.o),ptTf=t=>t==='1d'?'1D':t==='1w'?'1W':t;
 async function ptRecLoad(){try{const j=await getJ('https://raw.githubusercontent.com/TbagDonkey/Flow/patterns/patterns.json?t='+Math.floor(now()/60000));if(!j||!j.t)return;PAT.rec=j;SRC['Pattern scanner']='ran '+durS(now()-j.t)+' ago';
   for(const c in j.c)for(const tf in j.c[c].tf){const e=j.c[c].tf[tf],h=PAT.c[c]&&PAT.c[c][tf];if(h)for(const q of e.p){const o=!q.st&&!q.pk&&h.p.find(x=>x.id===q.id);if(o&&o.pk)q.pk=o.pk}if(!h||e.ce>=h.ce)(PAT.c[c]||(PAT.c[c]={}))[tf]=Object.assign({},e,{rt:j.t})}
   ptRender(true);if(st.view!=='pat')dvRender(true)}catch(e){SRC['Pattern scanner']='not saved yet'}}
-function ptCoins(){const u=PAT.o.uni,cw=WATCH.filter(c=>!isStk(c));if(u==='stocks')return STOCKS.slice();if(u!=='top')return cw;const s=new Set((SC.cg?SC.cg.filter(x=>x.v>=5e6).map(x=>x.s):Object.keys((PAT.rec&&PAT.rec.c)||{})).filter(c=>!isStk(c)));cw.forEach(c=>s.add(c));return [...s]}
+function ptCoins(){const u=PAT.o.uni,cw=WATCH.filter(c=>!isStk(c));if(u==='stocks')return STOCKS.slice();if(u==='idx')return DVC.IDX.concat(IDXS);if(u!=='top')return cw;const s=new Set((SC.cg?SC.cg.filter(x=>x.v>=5e6).map(x=>x.s):Object.keys((PAT.rec&&PAT.rec.c)||{})).filter(c=>!isStk(c)));cw.forEach(c=>s.add(c));return [...s]}
 async function ptPrices(){if(now()-PAT.pxT<15000)return;PAT.pxT=now();try{const m={};(await getJ(DVHO.bn+'/api/v3/ticker/price')).forEach(x=>{m[x.symbol]=+x.price});PAT.px=m}catch(e){}}
 function ptPx(c){const p=dvPrim(c);if(p){if(p.v==='bn'&&PAT.px[p.s])return PAT.px[p.s];if(p.v==='bnp'){const x=REF.bnP.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}if(p.v==='hl'){const x=REF.hl.get(p.s);if(x&&x.mark)return x.mark/(p.m||1)}}
   if(PAT.px[c+'USDT'])return PAT.px[c+'USDT'];let b=null;for(const tf in PAT.c[c]||{}){const e=PAT.c[c][tf];if(e.px&&(!b||e.ce>b.ce))b=e}return b&&b.px}
@@ -3907,7 +3971,7 @@ async function ptRun(){if(PAT.busy||!REF.ready)return;PAT.busy=true;const view=s
   }finally{PAT.busy=false;ptRender(true);if(view!=='pat')dvRender(true);renderSrc();if(st.view==='hi'&&view!=='hi')setTimeout(ptRun,50)}}
 /* price is through a level before the pattern's own candle has closed: has the lower timeframe closed past it yet? */
 async function ptLows(){const L=ptRows(ptScope(),st.view!=='pat').filter(r=>!r.p.st&&r.s&&r.s.gap<=0&&now()-(PAT.lo.get(r.c+'|'+r.tf)||0)>90000).slice(0,25);
-  for(const r of L){const p=dvPrim(r.c);if(!p)continue;PAT.lo.set(r.c+'|'+r.tf,now());try{const cs=await DVC.candles(dvJ,DVHO,p.v,p.s,PTC.TF[r.tf].lo,null,40,p.m),R=PTC.lowState(r.p,r.tf,r.e.ce,cs,now());if(R.brk)r.p.br=R.brk;if(R.fake)r.p.fk=R.fake}catch(e){}await sleep(60)}}
+  for(const r of L){const p=dvPrim(r.c),lo=PTC.TF[r.tf].lo,ix=isIdx(r.c)&&DV.cs.get(r.c+'|'+lo);if(!p&&!ix)continue;PAT.lo.set(r.c+'|'+r.tf,now());try{const cs=ix?ix.cs:await DVC.candles(dvJ,DVHO,p.v,p.s,lo,null,40,p.m),R=PTC.lowState(r.p,r.tf,r.e.ce,cs,now());if(R.brk)r.p.br=R.brk;if(R.fake)r.p.fk=R.fake}catch(e){}await sleep(60)}}
 /* price is through the neckline of a forming head and shoulders right now: note the first time (the scanner notes pokes the page missed) */
 const ptPoke=r=>{if(r.k==='form'&&!r.p.pk&&PTC.early(r.p.n)&&r.s.gap<0)r.p.pk={t:now(),d:r.d}};
 /* the early warning still stands: poked, and the lower timeframe has not closed past the level since */
@@ -3934,17 +3998,17 @@ function ptColLog(tf){ptRepLoad();const L=PAT.rec&&PAT.rec.flowLog,sg=(v,e)=>v==
 const ptTag=r=>`<span class="pill ${r.d>0?'up':'dn'}">${ptTf(r.tf)} ${r.d>0?'Long':'Short'}</span>`;
 /* the log's verdict on this setup and timeframe, once it has enough results */
 function ptCall(n,tf){if(PTC.LOW.includes(tf))return null;const S=PAT.rec&&PAT.rec.stats&&PAT.rec.stats.top&&PAT.rec.stats.top.all;if(!S)return null;const a=S['T|'+n+'|'+tf],b=S['S|'+n],x=a&&PTC.call(a).k!=='early'?a:b;return x?Object.assign({r:x},PTC.call(x)):null}
-function ptNotes(r){const o=r.N.slice(0,2).map(x=>{const w=`${ptTf(x.tf)} ${esc(x.n)}`,at=fmtPx(x.at);
+function ptNotes(r){const o=r.N.slice(0,2).map(x=>{const w=`${ptTf(x.tf)} ${esc(x.n)}`,at=dvP(x.at);
     return x.k==='entry'?`<div class="small warn">${w} target ${at} is inside the entry zone. Look for a ${r.d>0?'bullish':'bearish'} div there</div>`:x.k==='chain'?`<div class="small warn">${w} target ${at} would confirm this</div>`:x.k==='with'?`<div class="small mute">With the ${w}</div>`:`<div class="small dn">Against the ${w}, target ${at}</div>`});
-  if(r.p.st){const a=Math.min(r.p.brk,r.p.stop),b=Math.max(r.p.brk,r.p.stop),dv=((DV.rec&&now()-DV.rec.t<72e5&&DV.rec.live)||[]).find(x=>x.c===r.c&&/m$/.test(x.tf)&&(x.side==='bull')===(r.d>0)&&x.pb>=a&&x.pb<=b);if(dv)o.unshift(`<div class="small up">${dv.tf} ${dv.side==='bull'?'bullish':'bearish'} div in the entry zone at ${fmtPx(dv.pb)}</div>`)}
+  if(r.p.st){const a=Math.min(r.p.brk,r.p.stop),b=Math.max(r.p.brk,r.p.stop),dv=((DV.rec&&now()-DV.rec.t<72e5&&DV.rec.live)||[]).find(x=>x.c===r.c&&/m$/.test(x.tf)&&(x.side==='bull')===(r.d>0)&&x.pb>=a&&x.pb<=b);if(dv)o.unshift(`<div class="small up">${dv.tf} ${dv.side==='bull'?'bullish':'bearish'} div in the entry zone at ${dvP(dv.pb)}</div>`)}
   return o.join('')}
 /* one pattern in pieces, for the cards here and the coin sheet's table */
 function ptBits(r){const p=r.p,v=r.v,ms=PTC.TF[r.tf].ms,cl=mins(r.e.ce+ms-now()),tf=ptTf(r.tf),lv=p.st?p.brk:v.lv,risk=r.d*(r.px-v.stop),rr=risk>0?r.d*(v.tgt-r.px)/risk:null,rr0=p.st?null:Math.abs(v.tgt-v.lv)/Math.abs(v.lv-v.stop),
     hf=p.st===2||(p.st&&r.px!=null&&r.d*(r.px-v.half)>=0),cal=ptCall(p.n,r.tf),word=r.d>0?'above':'below',pc=x=>r.px?`<div class="mute small">${Math.abs(x/r.px-1)<.0005?'0.0%':pct((x/r.px-1)*100,1)}</div>`:'';let s;
   if(r.k==='conf')s=`${hf?'<span class="up">half target reached</span>, ':''}confirmed on the ${tf} close ${mins(now()-p.bt)} ago`;
-  else if(r.k==='brk')s=`<span class="warn">BREAK: ${ptTf(PTC.TF[r.tf].lo)} closed ${word}</span> at ${fmtPx(p.br.c)}, ${tf} closes in ${cl}`;
+  else if(r.k==='brk')s=`<span class="warn">BREAK: ${ptTf(PTC.TF[r.tf].lo)} closed ${word}</span> at ${dvP(p.br.c)}, ${tf} closes in ${cl}`;
   else{const g=r.s.gap*100;s=ptEarly(r)?`<span class="warn">EARLY WARNING: price poked ${word} the neckline</span> ${mins(now()-p.pk.t)} ago, ${g<=0?`no ${ptTf(PTC.TF[r.tf].lo)} close past it yet`:`now back inside, ${g.toFixed(1)}% away`}`:g<=0?`<span class="warn">price is through it</span>, no ${ptTf(PTC.TF[r.tf].lo)} close yet`:`${g.toFixed(1)}% away`;if(p.fk&&p.fk.t>r.e.ce-3*ms)s+=` · <span class="warn">FAKEOUT ${p.fk.d>0?'above':'below'}</span>`}
-  const both=!p.st&&p.s.length>1&&r.k==='form'?(o=>`<div class="mute small">or ${o.d>0?'above':'below'} ${fmtPx(o.lv)}: stop ${fmtPx(o.stop)}, half ${fmtPx(o.half)}, target ${fmtPx(o.tgt)}</div>`)(p.s.find(x=>x.d!==r.d)||p.s[0]):'';
+  const both=!p.st&&p.s.length>1&&r.k==='form'?(o=>`<div class="mute small">or ${o.d>0?'above':'below'} ${dvP(o.lv)}: stop ${dvP(o.stop)}, half ${dvP(o.half)}, target ${dvP(o.tgt)}</div>`)(p.s.find(x=>x.d!==r.d)||p.s[0]):'';
   return {s,both,hf,pc,lv,rr:p.st?rr:rr0,ll:p.st?'Confirmed at':r.k==='brk'?'Break level':'Confirms '+word,call:cal&&cal.k!=='early'&&cal.k!=='mid'?` <span class="small ${cal.k==='good'?'up':'dn'}" title="Average ${cal.r.a}R over ${cal.r.f} finished trades">${cal.t.toLowerCase()}</span>`:''}}
 /* the possible entries under a confirmed pattern's levels, folded until tapped (PAT.op keeps the open ones) */
 const ptPocs=c=>{const e=DV.cs.get(c+'|1d');return DVC.pocs(DV.lv[c],e&&e.cs[e.cs.length-1])},ptLvOk=c=>!!DV.lv[c]&&Object.keys(DV.lv[c]).length>0;
@@ -3956,13 +4020,13 @@ const ptNick=n=>n.replace('Inverse','Inv').replace('Inverted','Inv').replace('He
 const ptNoX=e=>e.p.some(p=>p.st&&p.x==null);
 function ptPk(r){if(!r.p.st)return '';const ok=ptLvOk(r.c),g=PTC.pocket(r.p,r.px,ok?ptPocs(r.c):[]);if(!g)return '';const R=v=>v>0?v.toFixed(1)+'R':'–',k='en|'+r.key,half=r.p.st===2||r.d*(r.px-r.p.half)>=0;
   const mv=(o,t)=>`<span class="pn">${pct((t/o.e-1)*100,1)}</span>`,nm=q=>{const a=q.map(x=>x.P).filter((x,i,A)=>A.indexOf(x)===i),v=q.map(x=>DVC.VEN[x.v]).filter((x,i,A)=>A.indexOf(x)===i);return `${a.slice(0,3).join(', ')} POC · ${v.length>2?v.length+' exchanges':v.join(', ')}`};
-  const low=o=>{const T=PTC.onEntry(r.p,r.tf,g.x,o.e,r.O||[]).sort((a,b)=>ptMs(b)-ptMs(a)),w=[...new Set(T.map(y=>ptNick(y.p.n)))].map(n=>[...new Set(T.filter(y=>ptNick(y.p.n)===n).map(y=>ptTf(y.tf)))].join(', ')+' '+n);return w.length?`<span class="pn warn" title="${esc(T.map(y=>`${ptTf(y.tf)} ${y.p.n} target ${fmtPx(y.p.tgt)}`).join(', '))}">+ ${esc(w.join(' + '))} target</span>`:''};
-  return `<details class="ptk" data-k="${esc(k)}"${PAT.op.has(k)?' open':''}><summary><span>Possible entries${g.at==='in'?' <span class="small warn">price is in the pocket now</span>':''}</span></summary><div class="ph"><span>Golden pocket</span><span>to half</span><span>to target</span></div>${g.L.map(o=>`<div><span><b>${fmtPx(o.e)}</b> <span class="mute small">${pct((o.e/r.px-1)*100,1)}</span>${o.hit?' <span class="small warn">reached</span>':''}<span class="pn">${o.q?`${o.f.toFixed(2)} · ${nm(o.q)}`:`${o.f.toFixed(3)} fib`}</span>${low(o)}</span><span>${half?'<span class="mute small">✓ hit</span>':R(o.hf)}${o.hf>0?mv(o,r.p.half):''}</span><span><b class="${o.ft<1?'warn':'up'}">${R(o.ft)}</b>${mv(o,r.p.tgt)}</span></div>`).join('')}<p class="small">Stop <span class="dn">${fmtPx(r.p.stop)}</span> for all. ${g.poc?'':ok?'No POC in the pocket, so these are the fibs. ':PAT.lvP&&PAT.lvP.has(r.c)?'Loading POCs, fibs until then. ':'No POCs for this coin, so these are the fibs. '}${g.at==='past'?'<span class="warn">Price is past the pocket</span>':`Moves if price makes a new ${r.d>0?'high':'low'}`}</p></details>`}
+  const low=o=>{const T=PTC.onEntry(r.p,r.tf,g.x,o.e,r.O||[]).sort((a,b)=>ptMs(b)-ptMs(a)),w=[...new Set(T.map(y=>ptNick(y.p.n)))].map(n=>[...new Set(T.filter(y=>ptNick(y.p.n)===n).map(y=>ptTf(y.tf)))].join(', ')+' '+n);return w.length?`<span class="pn warn" title="${esc(T.map(y=>`${ptTf(y.tf)} ${y.p.n} target ${dvP(y.p.tgt)}`).join(', '))}">+ ${esc(w.join(' + '))} target</span>`:''};
+  return `<details class="ptk" data-k="${esc(k)}"${PAT.op.has(k)?' open':''}><summary><span>Possible entries${g.at==='in'?' <span class="small warn">price is in the pocket now</span>':''}</span></summary><div class="ph"><span>Golden pocket</span><span>to half</span><span>to target</span></div>${g.L.map(o=>`<div><span><b>${dvP(o.e)}</b> <span class="mute small">${pct((o.e/r.px-1)*100,1)}</span>${o.hit?' <span class="small warn">reached</span>':''}<span class="pn">${o.q?`${o.f.toFixed(2)} · ${nm(o.q)}`:`${o.f.toFixed(3)} fib`}</span>${low(o)}</span><span>${half?'<span class="mute small">✓ hit</span>':R(o.hf)}${o.hf>0?mv(o,r.p.half):''}</span><span><b class="${o.ft<1?'warn':'up'}">${R(o.ft)}</b>${mv(o,r.p.tgt)}</span></div>`).join('')}<p class="small">Stop <span class="dn">${dvP(r.p.stop)}</span> for all. ${g.poc?'':ok?'No POC in the pocket, so these are the fibs. ':PAT.lvP&&PAT.lvP.has(r.c)?'Loading POCs, fibs until then. ':isIdx(r.c)?'Indexes have no POCs, so these are the fibs. ':'No POCs for this coin, so these are the fibs. '}${g.at==='past'?'<span class="warn">Price is past the pocket</span>':`Moves if price makes a new ${r.d>0?'high':'low'}`}</p></details>`}
 const ptGrade=p=>`<span class="mute small" title="A = clean and tall, C = only just qualifies">grade ${p.g}</span>`;
-function ptRowHtml(r){const p=r.p,v=r.v,{s,both,hf,pc,lv,rr,ll,call}=ptBits(r);
-  return `<tr data-c="${r.c}"${r.k==='brk'?' style="background:#211d12"':''}><td class="pc"><b>${r.c}</b><div class="mute small">${r.px==null?'…':fmtPx(r.px)}</div></td>
+function ptRowHtml(r){DV.cur=r.c;const p=r.p,v=r.v,{s,both,hf,pc,lv,rr,ll,call}=ptBits(r);
+  return `<tr data-c="${r.c}"${r.k==='brk'?' style="background:#211d12"':''}><td class="pc"><b>${r.c}</b><div class="mute small">${r.px==null?'…':dvP(r.px)}</div></td>
    <td class="pp">${ptTag(r)} <b>${esc(p.n)}</b> ${ptGrade(p)}${call}<div class="small">${s}</div>${both}${ptNotes(r)}</td>
-   <td class="n" data-l="${ll}">${fmtPx(lv)}${pc(lv)}</td><td class="n" data-l="Stop"><span class="dn">${fmtPx(v.stop)}</span>${pc(v.stop)}</td><td class="n" data-l="Half target">${fmtPx(v.half)}${hf?'<div class="up small">✓ reached</div>':pc(v.half)}</td><td class="n" data-l="Full target"><span class="up">${fmtPx(v.tgt)}</span>${pc(v.tgt)}</td>
+   <td class="n" data-l="${ll}">${dvP(lv)}${pc(lv)}</td><td class="n" data-l="Stop"><span class="dn">${dvP(v.stop)}</span>${pc(v.stop)}</td><td class="n" data-l="Half target">${dvP(v.half)}${hf?'<div class="up small">✓ reached</div>':pc(v.half)}</td><td class="n" data-l="Full target"><span class="up">${dvP(v.tgt)}</span>${pc(v.tgt)}</td>
    <td class="n" data-l="${p.st?'R:R from here':'R:R'}">${rr==null?'–':rr.toFixed(1)}</td><td data-l="Flow" class="pf" style="white-space:normal">${fxLine(r.c,r.tf)||'<span class="mute small">–</span>'}</td></tr>`}
 /* ---- one card per coin ----
    Coins: breaking or just confirmed first (highest timeframe, then most patterns agreeing, then newest), then the rest still in play
@@ -3994,19 +4058,19 @@ function ptStacks(rows){const M=new Map();for(const r of rows){r.q=ptStep(r);(M.
   g.new.sort((a,b)=>ptMs(b.b)-ptMs(a.b)||b.net-a.net||ptCmp(a.b,b.b)||a.c.localeCompare(b.c));
   g.play.sort((a,b)=>b.b.q-a.b.q||b.net-a.net||ptCmp(a.b,b.b)||a.c.localeCompare(b.c));
   g.form.sort((a,b)=>ptCmp(a.b,b.b)||a.c.localeCompare(b.c));return g}
-function ptCard(x){const {c,L,b}=x,op=PAT.op.has(c),px=b.px,rr=t=>t.rr==null?'':`<span class="mute small">R:R</span> <b class="${t.rr<1?'warn':''}">${t.rr.toFixed(1)}</b>`,B=ptBits(b),split=x.up&&x.dn;
+function ptCard(x){DV.cur=x.c;const {c,L,b}=x,op=PAT.op.has(c),px=b.px,rr=t=>t.rr==null?'':`<span class="mute small">R:R</span> <b class="${t.rr<1?'warn':''}">${t.rr.toFixed(1)}</b>`,B=ptBits(b),split=x.up&&x.dn;
   const cnt=[x.up&&`<span class="up">${x.up} long</span>`,x.dn&&`<span class="dn">${x.dn} short</span>`].filter(Boolean).join(', '),rest=[x.old&&x.old+' older',x.form&&x.form+' forming'].filter(Boolean).join(', ');
   const warn=split?'<span class="warn">points both ways</span>':x.other.length?`<span class="warn">${x.other.map(ptTf).join(', ')} ${b.d>0?'short':'long'} too</span>`:x.up+x.dn>1?'all agree':'';
-  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${px==null?'…':fmtPx(px)}</span></span><span class="ckb">${ptTag(b)} <b>${esc(b.p.n)}</b> <span class="small">${B.s}</span>${fxLine(c,b.tf)}</span><span class="ckr">${rr(B)}</span><span class="ckn">${cnt}${warn?`<div class="small">${warn}</div>`:''}${L.slice(1).some(ptEarly)?'<div class="small warn">neckline early warning</div>':''}${rest?`<div class="mute small">${rest}</div>`:''}</span>`;
-  const lv=(t,v,cls,d)=>`<div><span>${t}</span><span class="${cls}">${fmtPx(v)}</span>${d}</div>`;
-  const body=op?`<ul>${L.map(r=>{const t=ptBits(r),v=r.v;return `<li class="pti"><span class="ckb">${ptTag(r)} <b>${esc(r.p.n)}</b> ${ptGrade(r.p)}<div class="small">${t.s}</div>${fxLine(c,r.tf)}<div class="ptl">${lv(t.ll,t.lv,'',t.pc(t.lv))}${lv('Stop',v.stop,'dn',t.pc(v.stop))}${lv('Half target',v.half,'',t.hf?'<div class="up small">✓ reached</div>':t.pc(v.half))}${lv('Full target',v.tgt,'up',t.pc(v.tgt))}</div>${ptPk(r)}${t.both}${ptNotes(r)}</span><span class="ckr">${rr(t)}</span><span class="ckn"></span></li>`}).join('')}</ul><button class="more" data-go="${c}">Open ${c}'s live flow</button>`:'';
+  const head=`<span class="ckc"><b>${c}</b> <span class="mute">${px==null?'…':dvP(px)}</span></span><span class="ckb">${ptTag(b)} <b>${esc(b.p.n)}</b> <span class="small">${B.s}</span>${fxLine(c,b.tf)}</span><span class="ckr">${rr(B)}</span><span class="ckn">${cnt}${warn?`<div class="small">${warn}</div>`:''}${L.slice(1).some(ptEarly)?'<div class="small warn">neckline early warning</div>':''}${rest?`<div class="mute small">${rest}</div>`:''}</span>`;
+  const lv=(t,v,cls,d)=>`<div><span>${t}</span><span class="${cls}">${dvP(v)}</span>${d}</div>`;
+  const body=op?`<ul>${L.map(r=>{const t=ptBits(r),v=r.v;return `<li class="pti"><span class="ckb">${ptTag(r)} <b>${esc(r.p.n)}</b> ${ptGrade(r.p)}<div class="small">${t.s}</div>${fxLine(c,r.tf)}<div class="ptl">${lv(t.ll,t.lv,'',t.pc(t.lv))}${lv('Stop',v.stop,'dn',t.pc(v.stop))}${lv('Half target',v.half,'',t.hf?'<div class="up small">✓ reached</div>':t.pc(v.half))}${lv('Full target',v.tgt,'up',t.pc(v.tgt))}</div>${ptPk(r)}${t.both}${ptNotes(r)}</span><span class="ckr">${rr(t)}</span><span class="ckn"></span></li>`}).join('')}</ul>${isIdx(c)?'':`<button class="more" data-go="${c}">Open ${c}'s live flow</button>`}`:'';
   return {k:c,cls:'ck',head,body}}
 function ptRender(force){if(st.view!=='pat'||(!force&&now()-PAT.rlast<4000))return;PAT.rlast=now();
-  const R=ptRows(),G=ptStacks(R),pc=ptCoins(),Q=sigEp(['pt',PAT.o.uni,PAT.o.show,PAT.o.side,ptPn().join(),(PAT.qw||[]).join(' ')].join('.'),ptTfOne(),pc.filter(c=>PAT.c[c]).length>=pc.length*.8);let tot=0;ptPnFill(R);
+  const R=ptRows(),RM=R.filter(r=>mineOk(r.c)),G=ptStacks(RM),pc=ptCoins(),Q=sigEp(['pt',fqKey('pat'),PAT.o.uni,PAT.o.show,PAT.o.side,ptPn().join(),(PAT.qw||[]).join(' ')].join('.'),ptTfOne(),pc.filter(c=>PAT.c[c]).length>=pc.length*.8);let tot=0;ptPnFill(RM);
   for(const k of ['new','play','form'])G[k]=calm('pt'+k,G[k],x=>x.c,Q.ep,Q.up(()=>1));
   for(const k of ['new','play','form']){const L=G[k],lim=PAT.o.n[k]||40,m=$('#ptM_'+k);tot+=L.length;$('#pt_'+k).hidden=!L.length;$('#ptN_'+k).textContent=L.length;dvStack($('#ptC_'+k),L.slice(0,lim).map(ptCard),PAT.op);
     m.hidden=L.length<=lim;m.textContent=`Show ${Math.min(60,L.length-lim)} more`;m.dataset.n=lim+60}
-  const one=ptTfOne(),load=!Object.keys(PAT.c).length||(PAT.busy&&one!=='all'&&pc.filter(c=>PAT.c[c]&&PAT.c[c][one]).length<pc.length*.8);$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?`Loading ${one==='all'?'':ptTf(one)+' '}patterns…`:`No ${one==='all'?'':ptTf(one)+' '}${!ptPn().length?'pattern':ptPn().length>3?'pattern you ticked':ptPn().join(' or ')}${PAT.q?` matching "${PAT.q}"`:''} on ${{watch:'the Watchlist',top:'the Top 500',stocks:'Stocks'}[PAT.o.uni]} right now with these settings.`;
+  const one=ptTfOne(),load=!Object.keys(PAT.c).length||(PAT.busy&&one!=='all'&&pc.filter(c=>PAT.c[c]&&PAT.c[c][one]).length<pc.length*.8);$('#ptNone').hidden=!!tot;$('#ptNone').textContent=load?`Loading ${one==='all'?'':ptTf(one)+' '}patterns…`:`No ${one==='all'?'':ptTf(one)+' '}${!ptPn().length?'pattern':ptPn().length>3?'pattern you ticked':ptPn().join(' or ')}${PAT.q?` matching "${PAT.q}"`:''} on ${{watch:'the Watchlist',top:'the Top 500',stocks:'Stocks',idx:'Indexes'}[PAT.o.uni]} right now with these settings.`;
   const n=ptCoins().length,have=ptCoins().filter(c=>PAT.c[c]).length,rec=PAT.rec&&PAT.rec.t;$('#ptNote').textContent=`${have} of ${n} coins loaded. Breaking or just confirmed means within the last ${PT_NEW} candles, highest timeframe first. The long and short counts are patterns that broke or confirmed within their last 20 candles; older and forming ones are listed but not counted. Forming ones show once price is within 2 ATR of the level. Patterns that hit their target or stop drop off. ${rec?'GitHub pattern scanner last ran '+durS(now()-rec)+' ago.':'GitHub pattern scanner has not saved anything yet, so this page is loading every chart itself.'}`;
   const al=R.filter(r=>!PTC.LOW.includes(r.tf)).filter(r=>PAT.o.side==='all'||r.d===(PAT.o.side==='long'?1:-1));ptAlerts({early:al.filter(r=>ptEarly(r)&&now()-r.p.pk.t<36e5),brk:al.filter(r=>r.k==='brk'),conf:al.filter(r=>r.k==='conf')});ptLog()}
 function ptAlerts(S){if(!PAT.o.alert||typeof Notification==='undefined'||Notification.permission!=='granted')return;let ch=0;const W=r=>WSET.has(r.c);
@@ -4212,7 +4276,7 @@ $('#shBody').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-w
 /* per timeframe: spot window, the timeframes setups come from, how many hours ago they may have confirmed, the market read's window in
    hours, how many days back trend flips go, and its name */
 const HIP={'15m':{sp:'15m',tf:['15m','30m'],back:2,w:.25,fl:3,t:'Last 15 minutes'},'30m':{sp:'30m',tf:['30m','2h','4h'],back:4,w:.5,fl:3,t:'Last 30 minutes'},
-  '1h':{sp:'1h',tf:['30m','2h','4h'],back:4,w:1,fl:3,t:'Last hour'},'4h':{sp:'last4',tf:['4h','12h'],back:24,w:4,fl:3,t:'Last 4 hours'},
+  '1h':{sp:'1h',tf:['30m','2h','4h'],back:4,w:1,fl:3,t:'Last hour'},'2h':{sp:'last2',tf:['30m','2h','4h'],back:6,w:2,fl:3,t:'Last 2 hours'},'4h':{sp:'last4',tf:['4h','12h'],back:24,w:4,fl:3,t:'Last 4 hours'},
   '12h':{sp:'last12',tf:['4h','12h','1d'],back:24,w:12,fl:3,t:'Last 12 hours'},'1d':{sp:'last24',tf:['4h','12h','1d','1w'],back:24,w:24,fl:3,t:'Last 24 hours'},
   '1w':{sp:'last168',tf:['1d','1w'],back:168,w:168,fl:7,t:'Last 7 days'}};
 const HI={per:(p=>HIP[p]?p:p==='day'?'1d':'1h')(LS.get('hi.per','1h')),since:now(),last:0,url:null,blob:null};
@@ -4423,7 +4487,7 @@ const srCnt=(up,dn,d,too)=>{const a=[[up,'bullish','up'],[dn,'bearish','dn']].fi
 const srCut=(L,f,n=SR_MAX)=>({L:L.slice(0,n).map(f),more:Math.max(0,L.length-n)});
 /* are the candles behind the Scanner's lists in? */
 function srHave(tfs){if(ixU())return tfs.every(t=>t==='1w'||t==='1M'||DV.cs.has('TOTAL|'+t));const L=dvCoins().shown;return !!DV.uni.bn&&L.length>0&&tfs.every(t=>L.filter(c=>DV.cs.has(c+'|'+t)).length>=L.length*.8)}
-const srTfs=v=>{const o=tfOne(v);return o==='all'?DVC.TFS.filter(t=>v==='dr'||DV.o.tf[t]):DVC.TF[o]?[o]:[]};
+const srTfs=v=>{const o=tfOne(v);return o==='all'?DVT.filter(t=>v==='dr'||DV.o.tf[t]):DVC.TF[o]?[o]:[]};
 const srFlTf=v=>{const o=tfOne(v);return DVC.TF[o]?o:'4h'},srBadge=v=>{const o=tfOne(v);return o==='all'?'All TFs':ptTf(o)};
 /* the Scanner's and Indexes' stacked cards. A coin led by a pattern that is not shared shows its next signal */
 function srCards(R){const out=[];for(const r of R){const S=r.sig.filter(x=>x.s||OV_PT.includes(x.p.p.n)),x=S[0];if(!x)continue;DV.cur=r.c;const l=x.s&&x.s.at&&x.s.lv[0];
@@ -4431,39 +4495,44 @@ function srCards(R){const out=[];for(const r of R){const S=r.sig.filter(x=>x.s||
 /* each returns {ok: everything it needs is loaded, m: the picture's contents} */
 const SRB={
   watch(){renderWatch(true);const tab=mkSec();
+    if(st.mg==='idx'){/* the picked candle first, then the fixed windows, as in the table */
+      const {R,tf,ok}=SR.wlx,W=[['c30','30m'],['c4','4h'],['c12','12h'],['d1','24h'],['w1','7d']].filter(x=>x[1]!==ptTf(tf)),c2=(c,v)=>{if(v==null)return ['–','mute'];const t=ixPts(c)?(v>0?'+':'')+v.toFixed(2):hiPct(v),z=!/[1-9]/.test(t);return [z&&ixPts(c)?'0.00':t,z?'':tn(v)]};
+      return {ok,m:{title:'Indexes',tf:ptTf(tf),sub:srFil('watch').filter(Boolean).join(', '),secs:[{h:{bull:'Rising most',bear:'Falling most'}[tab]||'All indexes',r:'Dominance in points',grid:[ptTf(tf),...W.map(x=>x[1])],on:0,L:R.map(r=>[r.c,r.v,[c2(r.c,r.ch),...W.map(x=>c2(r.c,r.w[x[0]]))]])}]}}}
     if(tab==='pre'){const f=r=>({c:r.c,cs:fmtPx(r.px),f:srFlow(r.c,'4h'),m:[[`Setup ${r.s.toFixed(1)}`]],ms:`OI 4h ${hiPct(r.oi4)}${r.vx==null?'':`, volume ${r.vx.toFixed(1)}x`}`,v:[hiPct(r.ch4),tn(r.ch4)],vs:`24h ${hiPct(r.ch24)}`}),cols=['Spot flow 4h','Setup','Change 4h'],L=mkL();
-      return {ok:L.length>0&&L.filter(mkPt).length>=L.length*.8,m:{title:'Pre-move',sub:MKN[st.mg],tf:'4h',secs:[Object.assign({h:'Loading up',cols},srCut(SR.pre[1]||[],f)),Object.assign({h:'Loading down',cols},srCut(SR.pre[-1]||[],f))]}}}
-    const {rows,E}=SR.wl,tf=WTF[st.win],L=rows.filter(r=>r.m.loaded),h=SC.q||SC.mine?'Filtered coins':MKS[tab],w=st.mg==='stocks'&&st.ws&&WXK[st.ws.k]?null:st.ws,by={coin:'name',px:'price',pc:'change',spot:'spot flow',perp:'perp flow',oi:'open interest',fund:'funding',liq:'liquidations',bw:'bid wall',aw:'ask wall',vp:'volume profile',sq:'squeeze',bias:'bias',sig:'signal',v:'spot volume',c30:'30m change',c4:'4h change',c12:'12h change',d1:'24h change',w1:'7d change',r:'rank'};
+      return {ok:L.length>0&&L.filter(mkPt).length>=L.length*.8,m:{title:'Pre-move',sub:[MKN[st.mg],...srFil('watch')].filter(Boolean).join(', '),tf:'4h',secs:[Object.assign({h:'Loading up',cols},srCut(SR.pre[1]||[],f)),Object.assign({h:'Loading down',cols},srCut(SR.pre[-1]||[],f))]}}}
+    const {rows,E}=SR.wl,tf=WTF[st.win],L=rows.filter(r=>r.m.loaded),h=FQ.watch||SC.mine?'Filtered coins':MKS[tab],w=st.mg==='stocks'&&st.ws&&WXK[st.ws.k]?null:st.ws,by={coin:'name',px:'price',pc:'change',spot:'spot flow',perp:'perp flow',oi:'open interest',fund:'funding',liq:'liquidations',bw:'bid wall',aw:'ask wall',vp:'volume profile',sq:'squeeze',bias:'bias',sig:'signal',v:'spot volume',c30:'30m change',c4:'4h change',c12:'12h change',d1:'24h change',w1:'7d change',r:'rank'};
     const so=tab==='bull'||tab==='bear'?'':w&&by[w.k]?`Sorted by ${by[w.k]}`:$('#wlSort').selectedOptions[0].textContent;
     return {ok:!!E&&L.length>=rows.length*.8,m:{title:MKN[st.mg],tf,secs:[Object.assign({h,r:so,cols:['Spot flow '+tf,'Bias','Change '+tf]},srCut(L,({c,m,b,f})=>({c,cs:fmtPx(m.px),f:srFlow(c,tf),m:[[OV_LAB[b>=3?2:b>=1.5?1:b<=-3?-2:b<=-1.5?-1:0]+' '+(b>0?'+':'')+b.toFixed(1),wlK(b)]],ms:m.perp?`Perps ${flowTxt((m.perp.ratio+1)/2)}`:'',v:[pct(m.pc),tn(m.pc)],vs:f&&f.oi!=null?`OI ${hiPct(f.oi)}`:''})))]}}},
-  t25(){tpRender(true);const d=SR.tp,tf=d.w,side={up:'rising only',dn:'falling only'}[TP.sd];
-    return {ok:d.ok&&d.L.length>0&&d.L.filter(r=>{const f=FX.m.get(r.c+'|'+tf);return f&&f.E===d.E}).length>=d.L.length*.8,m:{title:'Top 25 by volume',tf,sub:[side,SC.mine&&'where I trade'].filter(Boolean).join(', '),secs:[Object.assign({h:'Busiest against normal',cols:['Spot flow '+tf,'Volume','Change '+tf]},srCut(d.L,r=>{const s=(d.U.get(r.c)||[]).find(x=>!x.pat||OV_PT.includes(x.n));
+  t25(){tpRender(true);
+    if(TP.uni==='idx'){const {R,tf,ok}=SR.tpx;return {ok,m:{title:'Indexes',tf:ptTf(tf),sub:[{up:'rising only',dn:'falling only'}[TP.sd],...srFil('t25')].filter(Boolean).join(', '),secs:[Object.assign({h:'Biggest move against normal',cols:['','Move','Change '+ptTf(tf)]},srCut(R,r=>{const s=r.S.find(x=>x.s||OV_PT.includes(x.p.p.n));return {c:r.c,cs:r.v,m:[[r.x==null?'–':r.x.toFixed(1)+'x normal']],ms:s?`${ptTf(s.tf)} ${s.d>0?'bullish':'bearish'} ${s.s?'div':s.p.p.n}`:r.rd,v:[ixCh1(r.c,r.ch),tn(r.ch)],vs:r.w.d1==null?'':`24h ${ixCh1(r.c,r.w.d1)}`}}))]}}}
+    const d=SR.tp,tf=d.w,side={up:'rising only',dn:'falling only'}[TP.sd];
+    return {ok:d.ok&&d.L.length>0&&(TP.uni==='stocks'||d.L.filter(r=>{const f=FX.m.get(r.c+'|'+tf);return f&&f.E===d.E}).length>=d.L.length*.8),m:{title:TP.uni==='stocks'?'Stocks by volume':'Top 25 by volume',tf,sub:[TP.uni==='watch'&&'Watchlist',side,...srFil('t25')].filter(Boolean).join(', '),secs:[Object.assign({h:'Busiest against normal',cols:[TP.uni==='stocks'?'':'Spot flow '+tf,'Volume','Change '+tf]},srCut(d.L,r=>{const s=(d.U.get(r.c)||[]).find(x=>!x.pat||OV_PT.includes(x.n));
       const f=FX.m.get(r.c+'|'+tf);return {c:r.c,cs:fmtPx(r.r.px),f:f&&f.buy!=null?srF(f.buy,f.net):null,m:[[r.x.toFixed(1)+'x normal'],[fmtUsd(r.v),'mute']],ms:s?`${ptTf(s.tf)} ${s.d>0?'bullish':'bearish'} ${s.n}, ${s.t}`:'',v:[hiPct(r.wc),tn(r.wc)],vs:r.d1==null?'':`24h ${hiPct(r.d1)}`}}))]}}},
   /* the signal log: each signal at its strongest, and the price since */
   log(){renderScan(true);const {L,cur,ago}=SR.lg,t=now();
-    return {ok:!!HIST.fl,m:{title:MKN[st.mg],tf:'24h',secs:[Object.assign({h:'Signal log',cols:['At its strongest','Signal','Since then']},srCut(L,e=>{const a=e.at||{},p0=e.first&&e.first.px,r=cur.get(e.s),ch=r&&r.px&&p0?(r.px/p0-1)*100:null,on=t-e.l<20*60000,sq=e.k==='sq';
+    return {ok:!!HIST.fl,m:{title:MKN[st.mg],tf:'24h',sub:srFil('watch').filter(Boolean).join(', '),secs:[Object.assign({h:'Signal log',cols:['At its strongest','Signal','Since then']},srCut(L,e=>{const a=e.at||{},p0=e.first&&e.first.px,r=cur.get(e.s),ch=r&&r.px&&p0?(r.px/p0-1)*100:null,on=t-e.l<20*60000,sq=e.k==='sq';
       return {c:e.s,cs:p0?'at '+fmtPx(p0):'',f:sq?a.f8==null?null:{t:`Funding ${(+a.f8).toFixed(3)}%`,k:'',s:a.oi==null?'':`OI ${hiPct(a.oi)}`}:a.buy==null?null:{t:flowTxt(a.buy),k:flowCls(a.buy),s:a.surge==null?'':(+a.surge).toFixed(1)+'x volume'},
         m:[[(sq?'Squeeze':(e.k==='sp'?'Spot bidding ':'Spot selling ')+(e.w||'1h')),on?sq?'up':e.k==='sp'?'fb':'fs':'mute',1]],ms:on?'still on':`ended ${ago(e.l)}`,v:ch==null?null:[hiPct(ch),tn(ch)],vs:`first seen ${ago(e.f)}`}}))]}}},
   scan(){if(mkSec()==='log')return SRB.log();renderScan(true);const d=SR.sc,tf=d.wl,f=r=>({c:r.s,cs:r.r?'#'+r.r:'',f:r.fst==='ok'?Object.assign(srF(r.buy,r.net),r.thin?{k:'mute'}:{}):null}),ch=r=>({v:[hiPct(r.wc),tn(r.wc)],vs:r.d1==null?'':`24h ${hiPct(r.d1)}`});
     const a=r=>Object.assign(f(r),{m:[[r.surge==null?'–':r.surge.toFixed(1)+'x normal','']],ms:r.v1==null?'':fmtUsd(r.v1)},ch(r)),q=r=>Object.assign(f(r),{m:[['Funding '+pct(r.f8,3),'dn']],ms:r.oiw==null?'':`OI ${d.ol} ${hiPct(r.oiw)}${r.oiw>1?', shorts adding':r.oiw<-1?', shorts closing':''}`},ch(r));
     const cols=['Spot flow '+tf,'Spot volume '+tf,'Change '+tf];
-    return {ok:d.ok,m:{title:MKN[st.mg],tf,secs:[Object.assign({h:'Spot bidding',cols},srCut(d.A,a)),Object.assign({h:'Spot selling',cols},srCut(d.S,a)),Object.assign({h:'Short squeeze',cols:[cols[0],'Funding 8h',cols[2]]},srCut(d.B,q))]}}},
-  div(){dvRender(true);const mode=DV.o.mode||'list',ft=mode==='rs'?(DVC.TF[tfOne('div')]?tfOne('div'):'4h'):srFlTf('div'),tf=srBadge('div'),u={watch:'Watchlist',top:'Top 500',stocks:'Stocks',idx:'Indexes'}[DV.o.uni],fl=ixU()?'':'Spot flow '+ft,F=c=>ixU()?null:srFlow(c,ft);
+    return {ok:d.ok,m:{title:MKN[st.mg],tf,sub:srFil('watch').filter(Boolean).join(', '),secs:[Object.assign({h:'Spot bidding',cols},srCut(d.A,a)),Object.assign({h:'Spot selling',cols},srCut(d.S,a)),Object.assign({h:'Short squeeze',cols:[cols[0],'Funding 8h',cols[2]]},srCut(d.B,q))]}}},
+  div(){dvRender(true);const mode=DV.o.mode||'list',ft=mode==='rs'?(DVC.TF[tfOne('div')]?tfOne('div'):'4h'):srFlTf('div'),tf=srBadge('div'),u=[MKN[DV.o.uni],mode!=='rs'&&SDN[DV.o.side],...srFil('div')].filter(Boolean).join(', '),fl=ixU()?'':'Spot flow '+ft,F=c=>ixU()?null:srFlow(c,ft);
     if(mode==='active')return {ok:srHave(srTfs('div')),m:{title:'Active divs',tf,sub:u,secs:[Object.assign({h:'Divs off a level',cols:[fl,'Div','RSI now']},srCut(SR.act,s=>{DV.cur=s.c;const x=s.lv[0];return {c:s.c,cs:dvP(s.px),f:F(s.c),m:[srPill(s.tf,s.side==='bull'?1:-1)],ms:srDiv(s),n:`Off ${x.name} ${dvP(x.p)}`,v:[s.rsi==null?'–':s.rsi.toFixed(0)]}}))]}};
     if(mode==='str'){const {R,RS}=SR.st,f=r=>{const c=DV.cur=r.c,bull=r.side==='bull',q=RS.by.get(c),x=r.at.l,d=r.divs.length?r.l:null;
-        return {c,cs:dvP(dvPx(c)),f:F(c),m:[[bull?'Oversold':'Overbought',bull?'up':'dn',1],['RSI '+r.hot.map(h=>`${ptTf(h.tf)} ${Math.round(bull?100-h.x:h.x)}`).join(', ')]],ms:d?`${ptTf(d.tf)} div: ${srDiv(Object.assign({side:r.side},d.d)).replace(/^./,z=>z.toLowerCase())}`:'No div yet',n:x?`At ${x.name} ${dvP(x.p)}`:'',v:q?[q.k>0?'Strong':q.k<0?'Weak':'Middle',q.k>0?'up':q.k<0?'dn':'']:null,vs:r.sg&&r.sg[1]?`${r.sg[0]} of ${r.sg[1]} signs`:''}},cols=[fl,'Stretch and div','Vs BTC, turning'];
+        return {c,cs:dvP(dvPx(c)),f:F(c),m:[[bull?'Oversold':'Overbought',bull?'up':'dn',1],['RSI '+r.hot.map(h=>`${ptTf(h.tf)} ${Math.round(bull?100-h.x:h.x)}`).join(', ')]],ms:d?`${ptTf(d.tf)} div: ${srDiv(Object.assign({side:r.side},d.d)).replace(/^./,z=>z.toLowerCase())}`:'No div yet',n:x?`At ${x.name} ${dvP(x.p)}`:'',v:q?[q.k>0?'Strong':q.k<0?'Weak':'Middle',q.k>0?'up':q.k<0?'dn':'']:null,vs:r.sg&&r.sg[1]?`${r.sg[0]} of ${r.sg[1]} signs`:''}},cols=[fl,'Stretch and div',`Vs ${RSN()}, turning`];
       return {ok:srHave(srTfs('div')),m:{title:'Stretched',tf,sub:u,secs:[Object.assign({h:'With a div against it',cols},srCut(R.filter(r=>r.divs.length),f)),Object.assign({h:'Waiting for a div',cols},srCut(R.filter(r=>!r.divs.length),f,15))]}}}
-    if(mode==='rs'){const f=o=>{const c=DV.cur=o.c;return {c,cs:'#'+o.r,f:F(c),m:[['24h '+hiPct(o.d1),tn(o.d1)],['7d '+hiPct(o.d7),tn(o.d7)]],v:[pct(o.d30,1),tn(o.d30)]}},cols=[fl,'Against BTC','30d'];return {ok:srHave(['4h']),m:{title:'Strength vs BTC',tf:'30d',sub:u,secs:[Object.assign({h:'Strongest',cols},srCut(SR.rs.top,f)),Object.assign({h:'Weakest',cols},srCut(SR.rs.low,f))]}}}
+    if(mode==='rs'){const f=o=>{const c=DV.cur=o.c;return {c,cs:'#'+o.r,f:F(c),m:[['24h '+hiPct(o.d1),tn(o.d1)],['7d '+hiPct(o.d7),tn(o.d7)]],v:[pct(o.d30,1),tn(o.d30)]}},cols=[fl,'Against '+RSN(),'30d'];return {ok:srHave(['4h']),m:{title:'Strength vs '+RSN(),tf:'30d',sub:u,secs:SR.rs.find?[Object.assign({h:'Matches, strongest first',cols},srCut(SR.rs.top,f))]:[Object.assign({h:'Strongest',cols},srCut(SR.rs.top,f)),Object.assign({h:'Weakest',cols},srCut(SR.rs.low,f))]}}}
     const L=srCards(SR.dv);return {ok:srHave(srTfs('div')),m:{title:'Scanner',tf,sub:u,secs:[Object.assign({h:ixU()?'Divs and patterns by index':'Divs and patterns by coin',cols:[fl,'Lead signal','Signals']},srCut(L,x=>Object.assign(x,{f:F(x.c)})))]}}},
-  dr(){drRender(true);const ft=srFlTf('dr'),f=x=>{DV.cur=x.c;const c=x.k==='conf';return {c:x.c,cs:dvP(x.px),f:srFlow(x.c,ft),m:[srPill(x.tf,x.side==='bull'?1:-1)],ms:c?`Confirmed ${hiAgo(x.at)} ago at ${dvP(x.entry)}`:`Candle closes in ${mins(x.closeAt-now())}`,v:[x.d.map(d=>Math.round(d.r)).join(' · ')]}},cols=['Spot flow '+ft,'3 drives','RSI at each'];
-    return {ok:srHave(srTfs('dr')),m:{title:'3 drives',tf:srBadge('dr'),sub:[drTop()==='top'?'All coins':'Watchlist',{bull:'bullish only',bear:'bearish only'}[DV.o.drSide]].filter(Boolean).join(', '),secs:[Object.assign({h:'Confirmed',cols},srCut(SR.dr.conf,f,20)),Object.assign({h:'Forming',cols},srCut(SR.dr.third,f,20))]}}},
-  pat(){ptRender(true);const G=ptStacks(ptRows().filter(r=>OV_PT.includes(r.p.n))),pc=ptCoins(),o=PAT.o,f=x=>{const b=x.b;return Object.assign({c:x.c,cs:fmtPx(b.px),m:[srPill(b.tf,b.d),[b.p.n]],ms:ovPtTxt(b)},srCnt(x.up,x.dn,b.d,x.other))},cols=['','Lead pattern','Signals'];
-    return {ok:pc.filter(c=>PAT.c[c]).length>=pc.length*.8,m:{title:'Chart patterns',tf:srBadge('pat'),sub:[{watch:'Watchlist',top:'Top 500',stocks:'Stocks'}[o.uni],{long:'bullish only',short:'bearish only'}[o.side],ptPn().length>2?`${ptPn().length} patterns picked`:ptPn().join(' + '),PAT.q&&`search: ${PAT.q}`].filter(Boolean).join(', '),off:[...new Set(ptRows().filter(r=>ptShown(r)&&!OV_PT.includes(r.p.n)).map(r=>r.p.n))],
+  dr(){drRender(true);const ft=srFlTf('dr'),f=x=>{DV.cur=x.c;const c=x.k==='conf';return {c:x.c,cs:dvP(x.px),...(ixU()?{}:{f:srFlow(x.c,ft)}),m:[srPill(x.tf,x.side==='bull'?1:-1)],ms:c?`Confirmed ${hiAgo(x.at)} ago at ${dvP(x.entry)}`:`Candle closes in ${mins(x.closeAt-now())}`,v:[x.d.map(d=>Math.round(d.r)).join(' · ')]}},cols=[ixU()?'':'Spot flow '+ft,'3 drives','RSI at each'];
+    return {ok:srHave(srTfs('dr')),m:{title:'3 drives',tf:srBadge('dr'),sub:[MKN[drTop()]||'All',SDN[DV.o.drSide],...srFil('dr')].filter(Boolean).join(', '),secs:[Object.assign({h:'Confirmed',cols},srCut(SR.dr.conf,f,20)),Object.assign({h:'Forming',cols},srCut(SR.dr.third,f,20))]}}},
+  pat(){ptRender(true);const G=ptStacks(ptRows().filter(r=>OV_PT.includes(r.p.n)&&mineOk(r.c))),pc=ptCoins(),o=PAT.o,f=x=>{const b=x.b;DV.cur=x.c;return Object.assign({c:x.c,cs:dvP(b.px),m:[srPill(b.tf,b.d),[b.p.n]],ms:ovPtTxt(b,dvP)},srCnt(x.up,x.dn,b.d,x.other))},cols=['','Lead pattern','Signals'];
+    return {ok:pc.filter(c=>PAT.c[c]).length>=pc.length*.8,m:{title:'Chart patterns',tf:srBadge('pat'),sub:[MKN[o.uni],{long:'bullish only',short:'bearish only'}[o.side],SC.mine&&'where I trade',ptPn().length>2?`${ptPn().length} patterns picked`:ptPn().join(' + '),PAT.q&&`search: ${PAT.q}`].filter(Boolean).join(', '),off:[...new Set(ptRows().filter(r=>ptShown(r)&&!OV_PT.includes(r.p.n)).map(r=>r.p.n))],
       secs:[o.show!=='form'&&['Breaking or just confirmed',G.new],o.show!=='form'&&['Still in play',G.play],o.show!=='conf'&&['Forming',G.form]].filter(Boolean).map(([h,L])=>Object.assign({h,cols:h==='Forming'?cols.slice(0,2):cols},srCut(L,f,15)))}}},
   idx(){dvRender(true);const w=IX.w,R=IX.c?ixRead(w):{},cols=ixCols(),G=[],c2=(v,t)=>v==null?['–','mute']:[t,/[1-9]/.test(t)?tn(v):''];
     if(IX.c){for(const d of IXK)G.push([d.k,fIx(d,IX.c.V[0][d.k]),cols.map(h=>{const c=ixCh(d.k,h);return !c?['–','mute']:d.u==='d'?c2(c.a,Math.abs(c.a)<.005?'0.00':(c.a>0?'+':'')+c.a.toFixed(2)):c2(c.p,hiPct(c.p))})]);
       for(const k of ['SP500','XYZ100']){const s=stkIx(k);if(s)G.push([k,fmtPx(s.px),cols.map(h=>{const v=s.ch[h]==null?null:(s.px/s.ch[h]-1)*100;return c2(v,hiPct(v))})])}}
-    return {ok:!!R.ok&&srTfs('idx').every(t=>t==='1w'||t==='1M'||DV.cs.has('TOTAL|'+t)),m:{title:'Indexes',tf:srBadge('idx'),lead:R.ok?[R.short,R.cls,`Last ${IXL[w]}`]:null,secs:[{h:'Market',r:'Dominance in points',grid:cols.map(h=>IXL[h]),on:cols.indexOf(w),L:G},Object.assign({h:'Signals',cols:['','Lead signal','Signals']},srCut(srCards(SR.dv||[]),x=>x))]}}}
+    return {ok:!!R.ok&&srTfs('idx').every(t=>t==='1w'||t==='1M'||DV.cs.has('TOTAL|'+t)),m:{title:'Indexes',tf:srBadge('idx'),sub:SDN[DV.o.ixSide]||'',lead:R.ok?[R.short,R.cls,`Last ${IXL[w]}`]:null,secs:[{h:'Market',r:'Dominance in points',grid:cols.map(h=>IXL[h]),on:cols.indexOf(w),L:G},Object.assign({h:'Signals',cols:['','Lead signal','Signals']},srCut(srCards(SR.dv||[]),x=>x))]}}}
 };
 function srDraw(m){const {g,W,P,R,C,wd,T,fit,rect,run}=imgKit(),bg={up:'#12423a',dn:'#4a2630',fb:'#14365a',fs:'#4a3216',mute:'#1d3247'};
   const clip=(s,max,z,w)=>{if(wd(s,z,w)<=max)return s;while(s.length>1&&wd(s+'…',z,w)>max)s=s.slice(0,-1);return s.trimEnd()+'…'},put=(s,x,y,max,z,w,c,al)=>{s=String(s);const q=Math.max(fit(s,max,z,w),20);T(clip(s,max,q,w),x,y,q,w,c,al)};
@@ -4500,12 +4569,12 @@ const VH={coin:'#coin',watch:'#watchlist',scan:'#watchlist',div:'#scanner',pat:'
 function setView(v){const was=st.view;if(v==='watch'||v==='scan')v=mkV();st.view=v;winSync();$('#vHi').hidden=v!=='hi';$('#tHi').setAttribute('aria-pressed',v==='hi');$('#vT25').hidden=v!=='t25';$('#tT25').setAttribute('aria-pressed',v==='t25');$('#vCoin').hidden=v!=='coin';$('#vWatch').hidden=v!=='watch';$('#vScan').hidden=v!=='scan';$('#vDiv').hidden=v!=='div';$('#vPat').hidden=v!=='pat';$('#vDr').hidden=v!=='dr';$('#tDr').setAttribute('aria-pressed',v==='dr');$('#vIdx').hidden=v!=='idx';$('#tIdx').setAttribute('aria-pressed',v==='idx');$('#tPat').setAttribute('aria-pressed',v==='pat');$('#tDiv').setAttribute('aria-pressed',v==='div');$('#tCoin').setAttribute('aria-pressed',v==='coin');const mk=v==='watch'||v==='scan';$('#mkBar').hidden=!mk;$('#tMk').setAttribute('aria-pressed',mk);if(mk){LS.set('mg',st.mg);wlTabSet()}if(v==='watch'&&was!=='watch')MK.t=now();
   const vh=mk?Object.keys(MKG).find(h=>MKG[h]===st.mg):VH[v];if(location.hash!==vh)history.replaceState(null,'',vh);
   if(REF.ready&&v!=='coin'&&v!=='watch')recGo();
-  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch'){renderWatch(true);if(REF.ready&&mkSc())scRun(was==='hi'||was==='t25')}else if(v==='t25'){tpRender(true);if(REF.ready){scRun();tpTick()}}else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready)ptRun()}else if(v==='dr'){drRender(true);if(REF.ready)dvRun()}else if(v==='hi')hiOpen();else{renderScan(true);if(REF.ready)scRun(was==='hi'||was==='t25')}}
+  if(v==='coin'){renderCoin();draw();drawH();drawZ();shRender();shRun()}else if(v==='watch'){renderWatch(true);if(st.mg==='idx'){if(REF.ready){dvRun();recGo()}}else if(REF.ready&&mkSc())scRun(was==='hi'||was==='t25')}else if(v==='t25'){tpRender(true);if(REF.ready){if(ixU())dvRun();else{scRun();tpTick()}}}else if(v==='div'){dvRender(true);if(REF.ready){dvRun();ptRun()}}else if(v==='idx'){renderIdx();drawIx();dvRender(true);if(now()-IX.last>55000)ixRun();if(REF.ready){dvRun();ptRun()}}else if(v==='pat'){ptRender(true);if(REF.ready){ptRun();if(ixU())dvRun()}}else if(v==='dr'){drRender(true);if(REF.ready)dvRun()}else if(v==='hi')hiOpen();else{renderScan(true);if(REF.ready)scRun(was==='hi'||was==='t25')}}
 function hiOpen(){HI.since=now();$('#hiOut').hidden=true;document.querySelectorAll('#hiPer button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===HI.per)));hiRender(true);if(!REF.ready)return;scRun();scTick1();dvRun();ptRun();if(now()-IX.last>55000)ixRun()}
 /* the timeframe picker: on Scanner, 3 drives, Patterns and Indexes it offers All and the timeframes that tab reads, and each keeps
    its own choice. It only filters what is shown: every timeframe is still scanned, logged and alerted */
 const OWNTF={div:1,dr:1,pat:1,idx:1},WTFM=Object.assign({},WTF,{43200:'1M'});
-function tfOpts(v){if(v==='dr')return DVC.TFS;if(v==='pat')return PT_TF.filter(t=>PAT.o.tf[t]);const pat=v==='idx'||!['active','str','rs'].includes(DV.o.mode);
+function tfOpts(v){if(v==='dr')return DVT;if(v==='pat')return PT_TF.filter(t=>PAT.o.tf[t]);const pat=v==='idx'||!['active','str','rs'].includes(DV.o.mode);
   return Object.values(WTFM).filter(t=>(DVC.TF[t]&&DV.o.tf[t])||(pat&&PTC.TFS.includes(t)&&PAT.o.tf[t]))}
 function tfOne(v){const t=v==='pat'?PAT.o.one:DV.o.one[v];return tfOpts(v).includes(t)?t:'all'}
 /* have the candles for what is shown loaded (nearly all coins on the picked timeframe, or the whole pass for All)? */
@@ -4517,19 +4586,23 @@ function tfReady(one){if(one==='all')return !DV.busy;if(ixU())return DV.cs.has('
 function winSync(){const v=st.view;$('#win').hidden=v==='hi';const own=OWNTF[v],one=own&&tfOne(v),op=own&&tfOpts(v);
   document.querySelectorAll('#win button').forEach(b=>{const w=+b.dataset.w,tf=w?WTFM[w]:'all';b.hidden=own?!!w&&!op.includes(tf):!WTF[w];b.setAttribute('aria-pressed',String(own?tf===one:w===st.win))})}
 function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[attr]===val)))}
-function fillCoins(){const list=WATCH.filter(c=>!isStk(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coinSel').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup>`;$('#coinSel').value=st.coin}
+function fillCoins(){const list=WATCH.filter(c=>!isStk(c)&&!IDXS.includes(c)).sort();if(!WATCH.includes(st.coin))list.unshift(st.coin);const o=c=>`<option value="${c}">${c}</option>`;$('#coinSel').innerHTML=`<optgroup label="Crypto">${list.map(o).join('')}</optgroup><optgroup label="Stocks">${STOCKS.map(o).join('')}</optgroup><optgroup label="Indexes">${IDXS.map(o).join('')}</optgroup>`;$('#coinSel').value=st.coin}
 fillCoins();
 $('#coinSel').addEventListener('change',e=>{const c=clean(e.target.value);if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#coinX').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=clean(e.target.value);e.target.value='';if(c&&c!==st.coin){startCoin(c);setView('coin')}});
 $('#tCoin').onclick=()=>setView('coin');$('#tMk').onclick=()=>setView('watch');$('#tDiv').onclick=()=>setView('div');$('#tPat').onclick=()=>setView('pat');$('#tDr').onclick=()=>setView('dr');$('#tIdx').onclick=()=>setView('idx');$('#tHi').onclick=()=>setView('hi');$('#tT25').onclick=()=>setView('t25');
-$('#scMine').checked=!!SC.mine;$('#scMine').addEventListener('change',e=>{SC.mine=$('#tpMine').checked=e.target.checked;LS.set('scm',SC.mine);renderWatch(true)});
-$('#tpMine').checked=!!SC.mine;$('#tpMine').addEventListener('change',e=>{SC.mine=$('#scMine').checked=e.target.checked;LS.set('scm',SC.mine);srHide();tpRender(true)});
-const tpSet=()=>document.querySelectorAll('#tpSide button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===TP.sd)));tpSet();
+/* the shared filters: redraw whichever tab is open */
+const reDraw=()=>{const v=st.view;srHide();if(v==='watch')renderWatch(true);else if(v==='scan')renderScan(true);else if(v==='t25'){tpRender(true);tpTick()}else if(v==='pat'){PAT.o.n={};ptRender(true)}else dvRender(true)};
+document.querySelectorAll('.mine').forEach(e=>{e.checked=!!SC.mine;e.addEventListener('change',()=>{SC.mine=e.checked;LS.set('scm',SC.mine);document.querySelectorAll('.mine').forEach(x=>{x.checked=SC.mine});reDraw()})});
+document.querySelectorAll('.fq').forEach(e=>{e.addEventListener('input',()=>{FQ[e.dataset.v]=clean(e.value);reDraw()});e.addEventListener('keydown',x=>{if(x.key==='Enter')e.blur()})});
+$('#tpUni').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u||u===TP.uni)return;TP.uni=u;LS.set('t25.u',u);tpSet();setView('t25')});
+$('#dvSide').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;DV.o.side=m;dvSave();dvUniSet();dvRender(true)});
+$('#ixSide').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;DV.o.ixSide=m;dvSave();dvUniSet();dvRender(true)});
+const tpSet=()=>{document.querySelectorAll('#tpSide button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===TP.sd)));document.querySelectorAll('#tpUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===TP.uni)))};tpSet();
 $('#tpSide').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;TP.sd=m;LS.set('t25.sd',m);tpSet();tpRender(true)});
-$('#win').addEventListener('click',e=>{if(e.target.dataset.w&&st.view==='t25')setTimeout(()=>{scTick1();tpTick();tpRender(true)})});
+$('#win').addEventListener('click',e=>{if(e.target.dataset.w&&st.view==='t25')setTimeout(()=>{if(ixU())dvRun();else scTick1();tpTick();tpRender(true)})});
 $('#vT25').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 $('#win').addEventListener('click',e=>{if(e.target.dataset.w)setTimeout(()=>{if(st.view!=='scan'||scWinSync()===SC.shown)return;scTick1();renderScan(true)})});
-$('#scQ').addEventListener('input',e=>{SC.q=clean(e.target.value);renderWatch(true)});
 $('#vScan').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 $('#win').addEventListener('click',e=>{const w=+e.target.dataset.w;if(!w||OWNTF[st.view])return;st.win=w;LS.set('win',w);segSet('#win','w',w);renderCoin();loadHK(st.gen);draw();renderWatch(true);shRender();shRun()});
 $('#win').addEventListener('click',e=>{const w=e.target.dataset.w;if(w==null||st.view!=='pat')return;PAT.o.one=+w?WTF[w]:'all';PAT.o.n={};ptSave();winSync();ptRender(true)});
@@ -4539,7 +4612,7 @@ $('#venT').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)ret
 $('#big').value=st.big||'';$('#big').placeholder=String(bigDefault(st.coin));$('#whale').value=st.whale||'';$('#whale').placeholder=String(whaleDefault(st.coin));
 $('#whale').addEventListener('change',e=>{const v=Math.max(0,+String(e.target.value).replace(/[^0-9.]/g,''))||null;st.whale=v;LS.set('whale',v);renderCoin()});
 $('#big').addEventListener('change',e=>{const v=Math.max(0,+String(e.target.value).replace(/[^0-9.]/g,''))||null;st.big=v;LS.set('big',v);renderCoin()});
-function wlTabSet(){document.querySelectorAll('#wlTab button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===mkSec())));document.querySelectorAll('#mkUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===st.mg)));for(const t of ['pre','sig','log'])$(`#wlTab [data-t=${t}]`).hidden=st.mg==='stocks'}
+function wlTabSet(){document.querySelectorAll('#wlTab button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===mkSec())));document.querySelectorAll('#mkUni button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===st.mg)));const ix=st.mg==='idx';for(const t of ['pre','sig','log'])$(`#wlTab [data-t=${t}]`).hidden=st.mg==='stocks'||ix;$('#wlTab [data-t=all]').textContent=ix?'All indexes':st.mg==='stocks'?'All stocks':'All coins';$('#wlTab [data-t=bull]').textContent=ix?'Rising most':'Most bullish';$('#wlTab [data-t=bear]').textContent=ix?'Falling most':'Most bearish'}
 wlTabSet();
 $('#wlTab').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;st.wt=t;LS.set('wt',t);if(t!=='all'){st.ws=null;LS.set('ws',null)}MK.n=100;setView('watch')});
 $('#mkUni').addEventListener('click',e=>{const g=e.target.dataset.g;if(!g||g===st.mg)return;st.mg=g;MK.n=100;MK.t=now();setView('watch')});
@@ -4553,7 +4626,7 @@ $('#wlT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');i
 $('#hiPer').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p||p===HI.per)return;HI.per=p;LS.set('hi.per',p);hiOpen()});
 $('#hiShare').onclick=()=>hiGo(false);$('#hiSave').onclick=()=>hiGo(true);
 $('#hiCopy').hidden=typeof ClipboardItem==='undefined'||!navigator.clipboard;$('#hiCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':HI.blob})]);$('#hiMsg').textContent='Copied.'}catch(e){$('#hiMsg').textContent='Copying was blocked. Save it, or press and hold the picture.'}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(b){srGo(b);return}if(e.target.closest('.seg,.vt,th[data-k]'))srHide()});$('#wlSort').addEventListener('change',()=>srHide());$('#scQ').addEventListener('input',()=>srHide());$('#scMine').addEventListener('change',()=>srHide());
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(b){srGo(b);return}if(e.target.closest('.seg,.vt,th[data-k]'))srHide()});$('#wlSort').addEventListener('change',()=>srHide());
 $('#srSave').onclick=()=>{if(SR.x){hiDown(SR.x);$('#srMsg').textContent='Saved to your downloads.'}};
 $('#srSend').onclick=async()=>{if(SR.x&&await picShare(SR.x)==='no')$('#srMsg').textContent='This browser cannot open a share menu for pictures. Copy or save it.'};
 $('#srCopy').hidden=typeof ClipboardItem==='undefined'||!navigator.clipboard;$('#srCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':SR.x.b})]);$('#srMsg').textContent='Copied.'}catch(e){$('#srMsg').textContent='Copying was blocked. Save it, or press and hold the picture.'}};
@@ -4579,7 +4652,7 @@ for(const id of ['#dvCards','#ixDv']){$(id).addEventListener('click',e=>{const b
   $(id).addEventListener('toggle',e=>{const k=e.target.dataset.k;if(!k||e.target.open===DV.op.has(k))return;if(e.target.open)DV.op.add(k);else DV.op.delete(k);dvRender(true)},true)}
 $('#vDiv').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 ptSettings();segPt();$('#ptAl').checked=!!PAT.o.alert;
-[['ptUni','u','uni'],['ptShow','m','show'],['ptSide','m','side']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.o[k]=v;PAT.o.n={};ptSave();segPt();ptRender(true);if(k==='uni')ptRun()}));
+[['ptUni','u','uni'],['ptShow','m','show'],['ptSide','m','side']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.o[k]=v;PAT.o.n={};ptSave();segPt();ptRender(true);if(k==='uni'){ptRun();if(ixU())dvRun()}}));
 [['ptLu','u','u'],['ptLs','m','src']].forEach(([id,d,k])=>$('#'+id).addEventListener('click',e=>{const v=e.target.dataset[d];if(!v)return;PAT.st[k]=v;segPt();ptLog(true)}));
 const ptFilt=()=>{PAT.o.n={};srHide();ptRender(true)},ptSetQ=v=>{PAT.q=v.trim();PAT.qw=ptWords(PAT.q)};
 $('#ptPnB').addEventListener('change',e=>{const n=e.target.value,P=ptPn().filter(x=>x!==n);PAT.o.pn=e.target.checked?P.concat(n):P;ptSave();ptFilt()});
@@ -4590,7 +4663,7 @@ $('#ptClr').onclick=()=>{PAT.o.pn=[];ptSave();$('#ptQ').value='';ptSetQ('');ptFi
 $('#ptLogD').addEventListener('toggle',()=>ptLog(true));
 $('#ptAl').addEventListener('change',async e=>{PAT.o.alert=e.target.checked;ptSave();if(PAT.o.alert&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}});
 $('#ptSetB').addEventListener('change',e=>{const t=e.target;if(t.id==='ptG')PAT.o.g=t.value;else PAT.o[t.dataset.g][t.dataset.k]=t.checked;ptSave();segPt();ptRender(true);if(t.dataset.g==='tf')ptRun()});
-$('#vPat').addEventListener('click',e=>{if(e.target.closest('.srb,#srOut,.ptf'))return;const m=e.target.closest('button.more');if(m&&m.id){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!m&&!tr)return;const c=m?m.dataset.go:tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
+$('#vPat').addEventListener('click',e=>{if(e.target.closest('.srb,#srOut,.ptf,.fq,.mine'))return;const m=e.target.closest('button.more');if(m&&m.id){PAT.o.n[m.id.slice(4)]=+m.dataset.n;ptRender(true);return}const tr=e.target.closest('tr[data-c]');if(!m&&!tr)return;const c=m?m.dataset.go:tr.dataset.c;if(c!==st.coin)startCoin(c);setView('coin');scrollTo(0,0)});
 $('#vPat').addEventListener('toggle',e=>{const k=e.target.dataset.k;if(!k||e.target.open===PAT.op.has(k))return;if(e.target.open)PAT.op.add(k);else PAT.op.delete(k);ptRender(true);if(e.target.open&&PAT.c[k]){ptOpen(k);if(Object.values(PAT.c[k]).some(ptNoX))ptRun()}},true);
 addEventListener('hashchange',()=>{const g=MKG[location.hash];if(g){st.mg=g;setView('watch')}else setView(viewOf(location.hash))});
 const ro=new ResizeObserver(()=>{draw();drawH();drawZ();drawIx();shDraw()});ro.observe($('#fig'));ro.observe($('#hfig'));ro.observe($('#zfig'));ro.observe($('#shfig'));
