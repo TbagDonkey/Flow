@@ -83,7 +83,7 @@ const put = x => { const id = idOf(x); if (ids.has(id)) { const y = OPEN.find(o 
 /* charts with a new closed candle */
 const C = {}, hist = old.hist || {}, seen = old.seen || {}, FS = old.forms || {}, BR = old.breaks || [], SENT = old.sent || {}, FL = old.fl || {}, msgs = [], fresh = [];
 for (const c of coins) if (old.c && old.c[c]) C[c] = old.c[c];
-const jobs = []; for (const c of coins) for (const tf of PTC.TFS) { const e = C[c] && C[c].tf[tf]; if (!e || T0 >= e.ce + PTC.TF[tf].ms + 5000 || !hist[c + '|' + tf]) jobs.push([c, tf]) }
+const jobs = []; for (const c of coins) for (const tf of PTC.TFS) { const e = C[c] && C[c].tf[tf]; if (!e || T0 >= e.ce + PTC.TF[tf].ms + 5000 || !hist[c + '|' + tf] || e.p.some(q => q.st && q.x == null)) jobs.push([c, tf]) }
 jobs.sort((a, b) => WS.has(b[0]) - WS.has(a[0]));
 const form = n => FS[n] || (FS[n] = { seen: 0, conf: 0, gone: 0 }), tfT = t => t === '1d' ? '1D' : t === '1w' ? '1W' : t;
 let nCh = 0, nHist = 0;
