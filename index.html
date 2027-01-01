@@ -430,7 +430,7 @@ const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
    need that (phone browsers cannot send them); after sleep they catch up the same way. Repeating jobs go through every(), and any
    request made while quiet waits in getJ until the page is back. */
 const PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
-const WK={off:0,n:0,on:0,gap:0,from:0,hold:0,tick:now(),hid:0,p:null,go:null,t:0,ev:[]};
+const WK={net:now(),off:0,n:0,on:0,gap:0,from:0,hold:0,tick:now(),hid:0,p:null,go:null,t:0,ev:[]};
 function every(f,ms){const e={ms,last:now(),id:0,run:()=>{e.last=now();f()}};if(!WK.off)e.id=setInterval(e.run,ms);WK.ev.push(e)}
 function wkOff(){if(WK.off)return;clearTimeout(WK.t);WK.off=now();WK.p=new Promise(r=>WK.go=r);WK.from=D&&D.heard?Math.min(D.fill||Infinity,D.heard):Math.min(WK.tick,WK.off);
   if(D&&D.coin){aoiSave();wliqSave();csSave()}stopCoin();if(LQ.r)LQ.r.end();WK.ev.forEach(e=>clearInterval(e.id))}
@@ -448,7 +448,9 @@ function wkTick(){const t=now(),g=t-WK.tick,hid=PHONE&&document.visibilityState=
 function wkCheck(){const t=now();if(PHONE&&document.visibilityState==='hidden')return;
   for(const k of [...SOK])if(k.ws&&t-k.last>(k.ws.readyState===0?2e4:k.lim))k.drop()}
 /* what the tab on screen is still waiting for after a return, in words; '' when it is up to date */
-function wkTodo(){const t=now();if(navigator.onLine===false)return `No connection. Showing data from ${hhmm(D&&D.heard||WK.tick)}.`;
+function wkTodo(){const t=now(),got=wkGot();
+  /* judged by what arrives: some phones and VPNs report being offline while everything loads, so that report only shortens the wait */
+  if(t-Math.max(got,WK.on)>(navigator.onLine===false?2e4:6e4))return `No connection. Showing data from ${hhmm(got)}.`;
   if(!WK.on||t-WK.on>18e4)return '';const v=st.view,S=WK.on,aw=WK.gap>6e4,ago=aw?` on the last ${durS(WK.gap).replace('.0h','h')}`:'';
   if(v==='coin')return !(D.heard>=S)?(t-S>15e3?`Cannot reach the exchanges yet, still trying. Showing data from ${hhmm(WK.from)}.`:'Reconnecting…'):D.fill?`Catching up${ago}…`:'';
   /* Highlights says itself what it is still loading */
@@ -456,6 +458,10 @@ function wkTodo(){const t=now();if(navigator.onLine===false)return `No connectio
   if(v==='t25'&&TP.uni!=='idx'){const p=(TP.uni==='stocks'?TP.S:TP.pr)[SC.win];return p&&p.E>=scNext()?'':`Catching up${ago}…`}
   if(v==='watch'&&st.mg!=='idx'){const L=mkL(),n=mkSec()==='pre'&&st.mg==='top'?L.length:L.filter(c=>{const k=wlK0(c);return k&&k.t&&(k.t>=S||S-k.t<18e4)}).length;return n<L.length*(st.mg==='top'?.9:1)?`Catching up${ago}: ${n} of ${L.length} coins`:''}
   const d=v==='scan'?SC.fin:v==='pat'?PAT.fin:v==='idx'?(IX.last>=S&&!IX.busy?S:0):DV.fin;return (d||0)<S?`Catching up${ago}…`:''}
+/* when anything last arrived: an answer from any site, or a message on a feed */
+const wkGot=()=>Math.max(WK.net,D&&D.heard||0);
+/* the phone says it is back online: reconnect if the feeds really did go quiet */
+function wkNet(){const t=now();setTimeout(()=>{if(!WK.off&&D&&D.coin&&!(D.heard>t))wkAgain()},3000)}
 function wkNote(){const e=$('#wake'),x=wkTodo();if(e.textContent!==x&&x)e.textContent=x;e.hidden=!x}
 /* the coin tab stays as it was until the missed stretch is in, 5 seconds at most */
 const wkHeld=()=>{if(WK.hold){const r=refId();if(now()-WK.on>5e3||(!D.fill&&r&&D.V[r].last>=WK.on))WK.hold=0}return WK.hold};
@@ -464,7 +470,7 @@ const wkHeld=()=>{if(WK.hold){const r=refId();if(now()-WK.on>5e3||(!D.fill&&r&&D
 const SRC={};
 /* the saved files from GitHub are large, so they get longer to arrive on a weak signal */
 async function getJ(url,opt,label){if(WK.off)await WK.p;const c=new AbortController(),t=setTimeout(()=>c.abort(),url.startsWith('https://raw.githubusercontent.com/')?60000:10000);
-  try{const r=await fetch(url,Object.assign({},opt,{signal:c.signal}));if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(label)SRC[label]='ok';return j}
+  try{const r=await fetch(url,Object.assign({},opt,{signal:c.signal}));WK.net=now();if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(label)SRC[label]='ok';return j}
   catch(e){if(label)SRC[label]=e.name==='AbortError'?'timed out':String(e.message).startsWith('HTTP')?e.message:'blocked by the browser or offline';throw e}
   finally{clearTimeout(t)}}
 /* HLC: when candles were last asked for. Hyperliquid allows about 60 candle requests a minute, so the long Top 500 list holds back at 25 */
@@ -4674,7 +4680,7 @@ resetD();setView(st.view);wliqLoad();
 addEventListener('pagehide',e=>{if(e.persisted)wkOff();else{aoiSave();wliqSave();csSave()}});if(document.visibilityState==='hidden')wkVis();
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')csSave();wkVis()});
 document.addEventListener('freeze',wkOff);document.addEventListener('resume',()=>{if(!PHONE||document.visibilityState==='visible')wkOn()});
-addEventListener('pageshow',e=>{if(e.persisted)wkOn()});addEventListener('online',()=>{if(!WK.off&&D&&D.coin)wkAgain()});addEventListener('offline',wkNote);
+addEventListener('pageshow',e=>{if(e.persisted)wkOn()});addEventListener('online',wkNet);
 (async()=>{
   histLoad();every(histLoad,300000);every(()=>{aoiSave();wliqSave();csSave()},30000);csPrune();
   await openRefs();while(WK.off)await WK.p;renderSrc();
